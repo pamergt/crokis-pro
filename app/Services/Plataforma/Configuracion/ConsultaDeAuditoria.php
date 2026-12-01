@@ -126,7 +126,7 @@ final class ConsultaDeAuditoria
      * @param  Collection<int, RegistroAuditoria>  $registros
      * @return array<int, string> id de taller → nombre
      */
-    public function nombresDeTalleres(Collection $registros): array
+    private function nombresDeTalleres(Collection $registros): array
     {
         $ids = $registros->pluck('taller_id')->filter()->unique()->all();
 

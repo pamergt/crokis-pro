@@ -40,6 +40,7 @@ abstract class PruebaDeInicio extends TestCase
 
     /**
      * Un taller sin dueño ni plan, con las fechas que se pidan («2026-08-25 10:00» o «-3 days»).
+     * No terminó el asistente de alta, salvo que se diga: así no suma novedades de «activó su cuenta».
      *
      * @param  array<string, mixed>  $atributos
      */
@@ -51,12 +52,12 @@ abstract class PruebaDeInicio extends TestCase
             }
         }
 
-        return Taller::factory()->create(['nombre' => $nombre, ...$atributos]);
+        return Taller::factory()->create(['nombre' => $nombre, 'onboarding_completado_at' => null, ...$atributos]);
     }
 
     protected function pendiente(string $nombre, array $atributos = []): Taller
     {
-        return $this->taller($nombre, ['estado' => EstadoTaller::Pendiente, 'onboarding_completado_at' => null, ...$atributos]);
+        return $this->taller($nombre, ['estado' => EstadoTaller::Pendiente, ...$atributos]);
     }
 
     /**

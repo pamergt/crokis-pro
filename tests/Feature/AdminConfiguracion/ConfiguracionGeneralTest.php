@@ -160,6 +160,18 @@ class ConfiguracionGeneralTest extends PruebaDeConfiguracionAdmin
             ->assertSet('logo', null);
     }
 
+    public function test_la_busqueda_deja_a_la_vista_los_ajustes_que_coinciden(): void
+    {
+        $this->pantalla(General::class)
+            ->set('busqueda', 'correo')
+            ->assertSee('Correo general')->assertSee('Correo de soporte')
+            ->assertDontSee('Nombre de la plataforma')->assertDontSee('Teléfono de soporte')->assertDontSee('Logo de la plataforma')
+            ->set('busqueda', '2245')->assertSee('Teléfono de soporte')->assertDontSee('Correo general')
+            ->set('busqueda', 'logo')->assertSee('Logo de la plataforma')->assertDontSee('Teléfono de soporte')
+            ->set('busqueda', 'zzz')->assertSee('Ningún ajuste coincide')
+            ->set('busqueda', '')->assertSee('Nombre de la plataforma')->assertSee('Logo de la plataforma');
+    }
+
     public function test_ajustes_lee_de_la_cache_se_invalida_al_escribir_y_cae_al_valor_por_defecto(): void
     {
         $ajustes = app(Ajustes::class);

@@ -167,7 +167,7 @@ class CambioDePlanTest extends PruebaDePlanes
 
         $this->assertSame(1, Suscripcion::query()->where('taller_id', $taller->id)->count());
         $this->assertTrue($nueva->vigente);
-        $registro = RegistroAuditoria::query()->where('evento', 'plan.suscripcion_cambiada')->sole();
+        $registro = RegistroAuditoria::query()->where('evento', 'taller.plan_cambiado')->sole();
         $this->assertNull($registro->datos['plan_anterior']);
     }
 
@@ -179,7 +179,7 @@ class CambioDePlanTest extends PruebaDePlanes
 
         app(CambioDePlan::class)->cambiar($taller, $this->pro(), 'mensual', $admin);
 
-        $registro = RegistroAuditoria::query()->where('evento', 'plan.suscripcion_cambiada')->sole();
+        $registro = RegistroAuditoria::query()->where('evento', 'taller.plan_cambiado')->sole();
         $this->assertSame('plan', $registro->categoria);
         $this->assertSame($taller->id, $registro->taller_id);
         $this->assertSame($admin->id, $registro->usuario_id);
@@ -209,6 +209,6 @@ class CambioDePlanTest extends PruebaDePlanes
         }
 
         $this->assertTrue($anterior->refresh()->vigente);
-        $this->assertSame(0, RegistroAuditoria::query()->where('evento', 'plan.suscripcion_cambiada')->count());
+        $this->assertSame(0, RegistroAuditoria::query()->where('evento', 'taller.plan_cambiado')->count());
     }
 }

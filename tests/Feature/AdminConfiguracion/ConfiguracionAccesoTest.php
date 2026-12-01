@@ -34,7 +34,8 @@ class ConfiguracionAccesoTest extends PruebaDeConfiguracionAdmin
         $this->get('/admin/configuracion/flags')->assertOk()->assertSee('Buscar función o clave');
         $this->get('/admin/configuracion/auditoria')->assertOk()->assertSee('Buscar en el registro');
         $this->get('/admin/configuracion/transportistas')->assertOk()->assertSee('Buscar transportista');
-        $this->get('/admin/configuracion/general')->assertOk()->assertDontSee('Buscar ajuste');
+        $this->get('/admin/configuracion/general')->assertOk()->assertSee('Buscar ajuste');
+        $this->get('/admin/configuracion/correos')->assertOk()->assertSee('Buscar ajuste');
     }
 
     public function test_soporte_recibe_403_en_todas_las_secciones(): void

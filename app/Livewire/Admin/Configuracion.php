@@ -22,10 +22,10 @@ class Configuracion extends Component
     public const SECCIONES = ['general', 'correos', 'transportistas', 'flags', 'auditoria'];
 
     /**
-     * @var array<string, array{etiqueta: string, corta: string, icono: string, permiso: string, componente: class-string<Component>, buscador: string|null}>
+     * @var array<string, array{etiqueta: string, corta: string, icono: string, permiso: string, componente: class-string<Component>, buscador: string}>
      */
     private const DETALLE = [
-        'general' => ['etiqueta' => 'General', 'corta' => 'General', 'icono' => 'empresa', 'permiso' => 'admin.configuracion.ver', 'componente' => General::class, 'buscador' => null],
+        'general' => ['etiqueta' => 'General', 'corta' => 'General', 'icono' => 'empresa', 'permiso' => 'admin.configuracion.ver', 'componente' => General::class, 'buscador' => 'Buscar ajuste'],
         'correos' => ['etiqueta' => 'Correos del sistema', 'corta' => 'Correos', 'icono' => 'sobre', 'permiso' => 'admin.configuracion.ver', 'componente' => Correos::class, 'buscador' => 'Buscar ajuste'],
         'transportistas' => ['etiqueta' => 'Transportistas', 'corta' => 'Transportistas', 'icono' => 'camion', 'permiso' => 'admin.configuracion.ver', 'componente' => Transportistas::class, 'buscador' => 'Buscar transportista'],
         'flags' => ['etiqueta' => 'Feature flags', 'corta' => 'Feature flags', 'icono' => 'flag', 'permiso' => 'admin.configuracion.ver', 'componente' => Flags::class, 'buscador' => 'Buscar función o clave'],

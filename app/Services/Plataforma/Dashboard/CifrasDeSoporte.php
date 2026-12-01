@@ -10,8 +10,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Los números de soporte del dashboard. El panel ve los tickets de todos los
- * talleres (ámbito de plataforma). «Abierto» es lo que cuenta la insignia de
- * Soporte en el menú: un ticket en proceso ya lo atiende alguien.
+ * talleres (ámbito de plataforma). «Abierto» y «en proceso» se cuentan por
+ * separado, como las dibuja el diseño; la insignia de Soporte en el menú suma
+ * los dos (todo lo que sigue sin resolver).
  */
 final class CifrasDeSoporte
 {

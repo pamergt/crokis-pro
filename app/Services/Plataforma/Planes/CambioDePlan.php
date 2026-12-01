@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  *
  * El cambio cierra la suscripción en curso (queda como historial, con
  * `vigente = false`) y abre otra, todo en una transacción y con bitácora
- * (`plan.suscripcion_cambiada`). Quien llama ya comprobó su permiso: este
+ * (`taller.plan_cambiado`). Quien llama ya comprobó su permiso: este
  * servicio no lo mira, porque tanto Planes como Talleres lo usan.
  *
  * La suscripción nueva arranca hoy y se arma según el ciclo:
@@ -68,31 +68,11 @@ final class CambioDePlan
 
             $actual?->forceFill(['vigente' => false])->save();
 
-            $hoy = today();
-            $nueva = Suscripcion::query()->create([
-                'taller_id' => $taller->getKey(),
-                'plan_id' => $plan->getKey(),
-                'ciclo' => $ciclo->value,
-                'estado' => $ciclo === CicloDeSuscripcion::Prueba ? EstadoSuscripcion::Prueba : EstadoSuscripcion::AlDia,
-                'monto_centavos' => match ($ciclo) {
-                    CicloDeSuscripcion::Anual => $plan->precio_anual_centavos,
-                    CicloDeSuscripcion::SinCobro => 0,
-                    default => $plan->precio_mensual_centavos,
-                },
-                'vigente' => true,
-                'inicia_el' => $hoy,
-                'proximo_cobro_el' => match ($ciclo) {
-                    CicloDeSuscripcion::Mensual => $hoy->copy()->addMonthNoOverflow(),
-                    CicloDeSuscripcion::Anual => $hoy->copy()->addYearNoOverflow(),
-                    CicloDeSuscripcion::Prueba => $hoy->copy()->addDays(CicloDeSuscripcion::DIAS_DE_PRUEBA),
-                    CicloDeSuscripcion::SinCobro => null,
-                },
-                'prueba_termina_el' => $ciclo === CicloDeSuscripcion::Prueba ? $hoy->copy()->addDays(CicloDeSuscripcion::DIAS_DE_PRUEBA) : null,
-            ]);
+            $nueva = $this->abrir($taller, $plan, $ciclo);
 
             $this->bitacora->registrar(
                 Bitacora::CATEGORIA_PLAN,
-                'plan.suscripcion_cambiada',
+                'taller.plan_cambiado',
                 "Cambió el plan de {$taller->nombre} a {$plan->nombre}",
                 'Ciclo: '.$ciclo->etiqueta(),
                 $nueva,
@@ -108,6 +88,41 @@ final class CambioDePlan
 
             return $nueva;
         });
+    }
+
+    /**
+     * Abre la suscripción de un taller en un plan y ciclo, sin cerrar ni anotar nada:
+     * es el paso que comparten el cambio de plan y el alta de un taller nuevo.
+     * Valida que la combinación de plan y ciclo se pueda asignar.
+     *
+     * @throws ValidationException
+     */
+    public function abrir(Taller $taller, Plan $plan, CicloDeSuscripcion $ciclo): Suscripcion
+    {
+        $this->exigirCombinacion($plan, $ciclo);
+
+        $hoy = today();
+
+        return Suscripcion::query()->create([
+            'taller_id' => $taller->getKey(),
+            'plan_id' => $plan->getKey(),
+            'ciclo' => $ciclo->value,
+            'estado' => $ciclo === CicloDeSuscripcion::Prueba ? EstadoSuscripcion::Prueba : EstadoSuscripcion::AlDia,
+            'monto_centavos' => match ($ciclo) {
+                CicloDeSuscripcion::Anual => $plan->precio_anual_centavos,
+                CicloDeSuscripcion::SinCobro => 0,
+                default => $plan->precio_mensual_centavos,
+            },
+            'vigente' => true,
+            'inicia_el' => $hoy,
+            'proximo_cobro_el' => match ($ciclo) {
+                CicloDeSuscripcion::Mensual => $hoy->copy()->addMonthNoOverflow(),
+                CicloDeSuscripcion::Anual => $hoy->copy()->addYearNoOverflow(),
+                CicloDeSuscripcion::Prueba => $hoy->copy()->addDays(CicloDeSuscripcion::DIAS_DE_PRUEBA),
+                CicloDeSuscripcion::SinCobro => null,
+            },
+            'prueba_termina_el' => $ciclo === CicloDeSuscripcion::Prueba ? $hoy->copy()->addDays(CicloDeSuscripcion::DIAS_DE_PRUEBA) : null,
+        ]);
     }
 
     /**

@@ -2,9 +2,8 @@
 
 namespace App\Services\Plataforma\Talleres;
 
-use App\Enums\EstadoSuscripcion;
+use App\Enums\CicloDeSuscripcion;
 use App\Models\Plataforma\Plan;
-use App\Models\Plataforma\Suscripcion;
 use App\Models\Plataforma\Taller;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +14,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class PlanesDelTaller
 {
-    public const DIAS_DE_PRUEBA = 30;
+    public const DIAS_DE_PRUEBA = CicloDeSuscripcion::DIAS_DE_PRUEBA;
 
     /** Sufijo de la opción del alta que pide la prueba de 30 días: «pro:prueba». */
     private const SUFIJO_DE_PRUEBA = ':prueba';
@@ -85,39 +84,5 @@ final class PlanesDelTaller
     public static function cicloPredeterminado(Plan $plan): string
     {
         return self::ciclosDe($plan)[0];
-    }
-
-    /**
-     * Abre la suscripción vigente de un taller. Quien llama cierra antes la
-     * anterior: solo puede haber una vigente por taller.
-     *
-     * @throws ValidationException si el ciclo no es de ese plan
-     */
-    public function abrir(Taller $taller, Plan $plan, string $ciclo): Suscripcion
-    {
-        if (! in_array($ciclo, self::ciclosDe($plan), true)) {
-            throw ValidationException::withMessages(['ciclo' => 'Ese ciclo no corresponde al plan.']);
-        }
-
-        $hoy = now()->startOfDay();
-
-        [$estado, $monto, $proximoCobro, $terminaLaPrueba] = match ($ciclo) {
-            'prueba' => [EstadoSuscripcion::Prueba, 0, $hoy->copy()->addDays(self::DIAS_DE_PRUEBA), $hoy->copy()->addDays(self::DIAS_DE_PRUEBA)],
-            'sin_cobro' => [EstadoSuscripcion::AlDia, 0, null, null],
-            'anual' => [EstadoSuscripcion::Pendiente, $plan->precio_anual_centavos, $hoy, null],
-            default => [EstadoSuscripcion::Pendiente, $plan->precio_mensual_centavos, $hoy, null],
-        };
-
-        return Suscripcion::query()->create([
-            'taller_id' => $taller->getKey(),
-            'plan_id' => $plan->getKey(),
-            'ciclo' => $ciclo,
-            'estado' => $estado,
-            'monto_centavos' => $monto,
-            'inicia_el' => $hoy,
-            'proximo_cobro_el' => $proximoCobro,
-            'prueba_termina_el' => $terminaLaPrueba,
-            'vigente' => true,
-        ]);
     }
 }

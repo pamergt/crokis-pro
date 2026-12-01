@@ -22,6 +22,8 @@ class General extends Component
 {
     use EdicionDeConfiguracion, WithFileUploads;
 
+    private const LARGO_BUSQUEDA = 80;
+
     private const REGLAS_LOGO = ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'];
 
     private const MENSAJES = [
@@ -47,6 +49,8 @@ class General extends Component
     public string $correoGeneral = '';
 
     public string $correoSoporte = '';
+
+    public string $busqueda = '';
 
     /** @var TemporaryUploadedFile|null logo recién subido, todavía sin guardar */
     public $logo = null;
@@ -116,6 +120,7 @@ class General extends Component
     public function render(Ajustes $ajustes): View
     {
         return view('livewire.admin.configuracion.general', [
+            'visibles' => $this->visibles(),
             'logoUrl' => $this->logoUrl($ajustes),
             'puedeGestionar' => Auth::user()->can('admin.configuracion.gestionar'),
             'talleres' => $this->cantidadDeTalleres(),
@@ -132,6 +137,25 @@ class General extends Component
         $this->correoSoporte = (string) $ajustes->get(Ajustes::CORREO_SOPORTE, config('crokis.soporte.correo'));
 
         $this->descartarLogo();
+    }
+
+    /**
+     * Qué ajustes muestra la búsqueda de la topbar: los que nombran lo buscado o lo tienen escrito.
+     *
+     * @return array{logo: bool, nombre: bool, telefono: bool, correoGeneral: bool, correoSoporte: bool}
+     */
+    private function visibles(): array
+    {
+        $texto = mb_strtolower(mb_substr(trim($this->busqueda), 0, self::LARGO_BUSQUEDA));
+        $coincide = static fn (string ...$textos): bool => $texto === '' || str_contains(mb_strtolower(implode(' ', $textos)), $texto);
+
+        return [
+            'logo' => $coincide('Logo de la plataforma', 'Cambiar logo'),
+            'nombre' => $coincide('Nombre de la plataforma', $this->nombre),
+            'telefono' => $coincide('Teléfono de soporte', $this->telefono),
+            'correoGeneral' => $coincide('Correo general', $this->correoGeneral),
+            'correoSoporte' => $coincide('Correo de soporte', $this->correoSoporte),
+        ];
     }
 
     /**

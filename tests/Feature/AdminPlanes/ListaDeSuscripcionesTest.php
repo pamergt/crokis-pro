@@ -205,7 +205,7 @@ class ListaDeSuscripcionesTest extends PruebaDePlanes
         $nueva = $taller->suscripcionVigente()->firstOrFail();
         $this->assertSame($pro->id, $nueva->plan_id);
         $this->assertSame('anual', $nueva->ciclo);
-        $this->assertSame(1, RegistroAuditoria::query()->where('evento', 'plan.suscripcion_cambiada')->count());
+        $this->assertSame(1, RegistroAuditoria::query()->where('evento', 'taller.plan_cambiado')->count());
     }
 
     public function test_al_elegir_un_plan_gratuito_el_ciclo_pasa_a_sin_cobro(): void

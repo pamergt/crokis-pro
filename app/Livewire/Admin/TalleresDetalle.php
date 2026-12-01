@@ -7,8 +7,8 @@ use App\Models\Plataforma\Suscripcion;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
 use App\Services\Acceso\GestorImpersonacion;
+use App\Services\Plataforma\Planes\CambioDePlan;
 use App\Services\Plataforma\Talleres\ActivacionDelDueno;
-use App\Services\Plataforma\Talleres\CambioDePlan;
 use App\Services\Plataforma\Talleres\DetalleDelTaller;
 use App\Services\Plataforma\Talleres\EstadoDelTaller;
 use App\Services\Plataforma\Talleres\PlanesDelTaller;
@@ -160,6 +160,10 @@ class TalleresDetalle extends Component
 
         if ($plan === null) {
             throw ValidationException::withMessages(['plan' => 'Ese plan no existe.']);
+        }
+
+        if (! in_array($this->ciclo, PlanesDelTaller::ciclosDe($plan), true)) {
+            throw ValidationException::withMessages(['ciclo' => 'Ese ciclo no corresponde al plan.']);
         }
 
         $cambio->cambiar($this->taller(), $plan, $this->ciclo, $this->actor());

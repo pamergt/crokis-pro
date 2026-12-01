@@ -2,6 +2,7 @@
 
 namespace App\Services\Plataforma\Talleres;
 
+use App\Enums\CicloDeSuscripcion;
 use App\Enums\ClaveRol;
 use App\Enums\EstadoTaller;
 use App\Enums\EstadoUsuario;
@@ -12,6 +13,7 @@ use App\Models\Seguridad\Rol;
 use App\Models\Seguridad\Usuario;
 use App\Services\Acceso\GestorInvitaciones;
 use App\Services\Auditoria\Bitacora;
+use App\Services\Plataforma\Planes\CambioDePlan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,7 +27,7 @@ use Illuminate\Validation\ValidationException;
 final class AltaDeTaller
 {
     public function __construct(
-        private readonly PlanesDelTaller $planes,
+        private readonly CambioDePlan $planes,
         private readonly GestorInvitaciones $invitaciones,
         private readonly Bitacora $bitacora,
     ) {}
@@ -49,7 +51,7 @@ final class AltaDeTaller
 
             $taller->forceFill(['estado' => EstadoTaller::Pendiente, 'creado_por_id' => $actor->getKey()])->save();
 
-            $this->planes->abrir($taller, $datos->plan, $datos->ciclo);
+            $this->planes->abrir($taller, $datos->plan, CicloDeSuscripcion::from($datos->ciclo));
             $this->prepararAlDueno($datos);
 
             $this->bitacora->registrar(

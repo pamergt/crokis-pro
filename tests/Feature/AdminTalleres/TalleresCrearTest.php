@@ -133,11 +133,11 @@ class TalleresCrearTest extends PruebaDeTalleres
         $this->assertSame('pro', $suscripcion->plan->clave);
         $this->assertSame('prueba', $suscripcion->ciclo);
         $this->assertSame(EstadoSuscripcion::Prueba, $suscripcion->estado);
-        $this->assertSame(0, $suscripcion->monto_centavos);
+        $this->assertSame(34_900, $suscripcion->monto_centavos, 'el precio mensual que se cobra al terminar la prueba');
         $this->assertSame('2026-10-09', $suscripcion->prueba_termina_el->toDateString());
     }
 
-    public function test_un_plan_de_pago_sin_prueba_queda_mensual_con_el_pago_pendiente(): void
+    public function test_un_plan_de_pago_sin_prueba_queda_mensual_y_al_dia(): void
     {
         Notification::fake();
 
@@ -146,7 +146,7 @@ class TalleresCrearTest extends PruebaDeTalleres
         $suscripcion = Taller::query()->where('nombre', 'Bordados Xela')->firstOrFail()->suscripcionVigente()->firstOrFail();
 
         $this->assertSame('mensual', $suscripcion->ciclo);
-        $this->assertSame(EstadoSuscripcion::Pendiente, $suscripcion->estado);
+        $this->assertSame(EstadoSuscripcion::AlDia, $suscripcion->estado);
         $this->assertSame(59_900, $suscripcion->monto_centavos);
         $this->assertNull($suscripcion->prueba_termina_el);
     }

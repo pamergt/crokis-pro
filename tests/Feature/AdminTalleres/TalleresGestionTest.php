@@ -204,11 +204,11 @@ class TalleresGestionTest extends PruebaDeTalleres
         $this->assertSame('pro', $nueva->plan->clave);
         $this->assertSame('mensual', $nueva->ciclo);
         $this->assertSame(34_900, $nueva->monto_centavos);
-        $this->assertSame(EstadoSuscripcion::Pendiente, $nueva->estado);
+        $this->assertSame(EstadoSuscripcion::AlDia, $nueva->estado);
         $this->assertSame('2026-09-09', $nueva->inicia_el->toDateString());
 
         $registro = RegistroAuditoria::query()->where('evento', 'taller.plan_cambiado')->sole();
-        $this->assertSame('Cambió el plan de Gratis a Crokis Pro · Taller', $registro->descripcion);
+        $this->assertSame('Cambió el plan de Rotulación Pérez a Crokis Pro · Taller', $registro->descripcion);
         $this->assertSame('plan', $registro->categoria);
         $this->assertSame($taller->getKey(), $registro->taller_id);
         $this->assertSame($admin->getKey(), $registro->usuario_id);
@@ -250,7 +250,7 @@ class TalleresGestionTest extends PruebaDeTalleres
         $taller = $this->tallerDe('Mono Branding', [], 'pro', 'mensual');
 
         $this->detalle($this->crearInterno(), $taller)->call('abrirCambioDePlan')->call('cambiarPlan')
-            ->assertHasErrors('plan')->assertSee('El taller ya tiene ese plan con ese ciclo.');
+            ->assertHasErrors('plan')->assertSee('El taller ya tiene ese plan con ese ciclo de cobro.');
 
         $this->assertSame(1, Suscripcion::query()->where('taller_id', $taller->getKey())->count());
         $this->assertSame(0, RegistroAuditoria::query()->count());
@@ -278,7 +278,7 @@ class TalleresGestionTest extends PruebaDeTalleres
 
         $this->detalle($this->crearInterno(), $taller)->call('abrirCambioDePlan')->set('plan', 'pro')->call('cambiarPlan')->assertHasNoErrors();
 
-        $this->assertSame('Asignó el plan Crokis Pro · Taller', RegistroAuditoria::query()->where('evento', 'taller.plan_cambiado')->sole()->descripcion);
+        $this->assertSame('Cambió el plan de Mono Branding a Crokis Pro · Taller', RegistroAuditoria::query()->where('evento', 'taller.plan_cambiado')->sole()->descripcion);
     }
 
     // --- Reenviar el enlace -------------------------------------------------

@@ -20,7 +20,7 @@ class ConfiguracionAuditoriaTest extends PruebaDeConfiguracionAdmin
      *
      * @param  array<string, mixed>  $datos
      */
-    private function registro(string $evento, string $texto, ?string $detalle = null, string $autor = 'Julio Mendoza', ?Carbon $cuando = null, ?Taller $taller = null, array $datos = []): void
+    private function registro(string $evento, string $texto, ?string $detalle = null, ?string $autor = 'Julio Mendoza', ?Carbon $cuando = null, ?Taller $taller = null, array $datos = []): void
     {
         DB::table('auditoria.registros')->insert([
             'taller_id' => $taller?->getKey(),
@@ -211,8 +211,8 @@ class ConfiguracionAuditoriaTest extends PruebaDeConfiguracionAdmin
 
         $this->assertSame(30, collect($pantalla->viewData('chips'))->firstWhere('id', 'plataforma')['cantidad']);
 
-        // Buscar o cambiar de filtro vuelve a la primera página.
-        $pantalla->set('busqueda', 'taller 2')->assertSee('Página 1')->assertSee('Creó el taller 2');
+        // Buscar vuelve a la primera página (y con pocos resultados ya no hay páginas).
+        $pantalla->set('busqueda', 'taller 2')->assertSee('Creó el taller 2')->assertDontSee('Página');
     }
 
     public function test_la_bitacora_es_de_solo_lectura_para_el_panel(): void
@@ -247,9 +247,11 @@ class ConfiguracionAuditoriaTest extends PruebaDeConfiguracionAdmin
         $filas = array_map('str_getcsv', explode("\n", trim(substr($csv, 3))));
 
         $this->assertSame(['Fecha', 'Tipo', 'Evento', 'Descripción', 'Detalle', 'Autor', 'Taller'], $filas[0]);
-        $this->assertSame(['2026-12-02 14:30:00', 'Taller creado', 'taller.creado', 'Creó el taller Mono Branding', 'Plan Gratis · admin: Rodrigo', 'Julio Mendoza', 'Mono Branding'], $filas[1]);
-        // Con el filtro de entrada (plataforma) no sale el pedido.
-        $this->assertCount(2, $filas);
+
+        // Con el filtro de entrada (plataforma) no sale el pedido; sí la propia exportación, que es de plataforma.
+        $this->assertCount(3, $filas);
+        $this->assertSame('configuracion.exportacion', $filas[1][2]);
+        $this->assertSame(['2026-12-02 14:30:00', 'Taller creado', 'taller.creado', 'Creó el taller Mono Branding', 'Plan Gratis · admin: Rodrigo', 'Julio Mendoza', 'Mono Branding'], $filas[2]);
 
         $registro = $this->bitacora('configuracion.exportacion')->sole();
 
@@ -307,15 +309,16 @@ class ConfiguracionAuditoriaTest extends PruebaDeConfiguracionAdmin
         $this->assertCount(3, $this->bitacora('configuracion.exportacion'));
     }
 
-    public function test_el_filtro_se_valida_con_la_consulta(): void
+    public function test_la_consulta_cuenta_lo_mismo_que_los_chips(): void
     {
         $this->bitacoraVariada();
 
         $consulta = app(ConsultaDeAuditoria::class);
 
-        $this->assertSame(12, $consulta->consulta('todos')->count());
-        $this->assertSame(9, $consulta->consulta('plataforma')->count());
-        $this->assertSame(6, $consulta->consulta('otros')->count());
-        $this->assertSame(0, $consulta->consulta('no-existe-pero-no-rompe')->count() - 12);
+        foreach (['todos' => 12, 'plataforma' => 9, 'otros' => 6, 'taller' => 1, 'suspension' => 2, 'impersonar' => 1, 'plan' => 1, 'interno' => 1] as $filtro => $cantidad) {
+            $this->assertSame($cantidad, $consulta->consulta($filtro)->count(), $filtro);
+        }
+
+        $this->assertSame($consulta->conteos()['todos'], $consulta->consulta('todos')->count());
     }
 }

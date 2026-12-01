@@ -4,7 +4,6 @@ namespace App\Models\Comunicacion;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -34,14 +33,6 @@ class EnvioCorreo extends Model
     protected function casts(): array
     {
         return ['es_prueba' => 'boolean'];
-    }
-
-    /**
-     * @return BelongsTo<PlantillaCorreo, $this>
-     */
-    public function plantilla(): BelongsTo
-    {
-        return $this->belongsTo(PlantillaCorreo::class, 'plantilla_id');
     }
 
     /**

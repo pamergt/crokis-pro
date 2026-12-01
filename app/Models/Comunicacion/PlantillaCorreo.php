@@ -4,7 +4,6 @@ namespace App\Models\Comunicacion;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Correo transaccional que administra el equipo de Crokis. Asunto y cuerpo
@@ -37,14 +36,6 @@ class PlantillaCorreo extends Model
     protected function casts(): array
     {
         return ['variables' => 'array', 'critico' => 'boolean', 'activo' => 'boolean'];
-    }
-
-    /**
-     * @return HasMany<EnvioCorreo, $this>
-     */
-    public function envios(): HasMany
-    {
-        return $this->hasMany(EnvioCorreo::class, 'plantilla_id');
     }
 
     /**
