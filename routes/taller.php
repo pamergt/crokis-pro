@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\ModuloPendienteController;
 use App\Livewire\Taller\Configuracion;
 use App\Livewire\Taller\Inicio;
 use App\Livewire\Taller\MiCuenta;
@@ -32,6 +31,3 @@ Route::get('/mi-cuenta/{seccion?}', MiCuenta::class)
 foreach (glob(__DIR__.'/taller/*.php') ?: [] as $archivo) {
     require $archivo;
 }
-
-// Módulos que todavía no tienen pantalla: mismo shell, estado «en construcción».
-Route::get('/modulo/{modulo}', [ModuloPendienteController::class, 'taller'])->name('modulo');

@@ -12,7 +12,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Lazy;
@@ -96,7 +95,7 @@ class Entregas extends Component
             report($error);
 
             return view('livewire.taller.pedidos.entregas-error', [
-                'urlAyuda' => Route::has('taller.ayuda') ? route('taller.ayuda') : route('taller.modulo', ['modulo' => 'ayuda']),
+                'urlAyuda' => route('taller.ayuda'),
             ]);
         }
 

@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\ModuloPendienteController;
 use App\Livewire\Admin\Inicio;
 use App\Livewire\Admin\UsuariosInternos;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +25,3 @@ Route::get('/usuarios-internos', UsuariosInternos::class)
 foreach (glob(__DIR__.'/admin/*.php') ?: [] as $archivo) {
     require $archivo;
 }
-
-// Módulos que todavía no tienen pantalla: mismo shell, estado «en construcción».
-Route::get('/modulo/{modulo}', [ModuloPendienteController::class, 'admin'])->name('modulo');

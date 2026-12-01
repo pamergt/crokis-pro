@@ -4,11 +4,10 @@ namespace App\Support\Navegacion;
 
 use App\Models\Seguridad\Usuario;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
 
 /**
  * Arma el menú de un shell para la persona actual: filtra por permisos y
- * resuelve a dónde lleva cada ítem.
+ * resuelve a dónde lleva cada ítem (la ruta de `config/navegacion.php`, que existe).
  */
 final class Menu
 {
@@ -54,10 +53,8 @@ final class Menu
     {
         return collect($items)
             ->filter(static fn (array $item): bool => Gate::forUser($usuario)->any($item['permisos']))
-            ->map(static function (array $item) use ($shell): array {
-                $item['url'] = $item['ruta'] !== null && Route::has($item['ruta'])
-                    ? route($item['ruta'])
-                    : route("{$shell}.modulo", ['modulo' => $item['id']]);
+            ->map(static function (array $item): array {
+                $item['url'] = route($item['ruta']);
 
                 return $item;
             })

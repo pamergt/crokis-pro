@@ -20,7 +20,7 @@ class ShellAdminTest extends TestCase
 
         $respuesta
             ->assertSee(route('admin.internos'))
-            ->assertSee(route('admin.modulo', 'planes'))
+            ->assertSee(route('admin.planes'))
             // Barra inferior del móvil: etiquetas cortas.
             ->assertSee('Config')
             // Menú de usuario: quién es, con qué rol y la salida.
@@ -38,17 +38,17 @@ class ShellAdminTest extends TestCase
         $this->entrarComo($soporte)->get('/admin')
             ->assertOk()
             ->assertSee(route('admin.inicio'))
-            ->assertSee(route('admin.modulo', 'talleres'))
-            ->assertSee(route('admin.modulo', 'soporte'))
+            ->assertSee(route('admin.talleres'))
+            ->assertSee(route('admin.soporte'))
             ->assertDontSee(route('admin.internos'))
-            ->assertDontSee(route('admin.modulo', 'planes'))
-            ->assertDontSee(route('admin.modulo', 'configuracion'))
+            ->assertDontSee(route('admin.planes'))
+            ->assertDontSee(route('admin.configuracion'))
             ->assertDontSee('Usuarios internos')
             ->assertDontSee('Planes')
             ->assertDontSee('Configuración');
 
         // Ocultar el menú es comodidad: la ruta responde 403 igual.
-        $this->get('/admin/modulo/planes')->assertForbidden();
+        $this->get(route('admin.planes'))->assertForbidden();
         $this->get('/admin/usuarios-internos')->assertForbidden();
     }
 
@@ -80,24 +80,12 @@ class ShellAdminTest extends TestCase
             ->assertDontSee('tabular-nums', false);
     }
 
-    public function test_los_modulos_sin_pantalla_se_muestran_dentro_del_shell(): void
+    public function test_el_buscador_de_la_topbar_aparece_en_las_pantallas_que_buscan(): void
     {
         $this->entrarComo($this->crearInterno());
 
-        $this->get('/admin/modulo/talleres')
-            ->assertOk()
-            ->assertSee('aria-current="page"', false)
-            ->assertSee('La pantalla llega en la siguiente entrega.')
-            ->assertSee('Volver a Inicio');
-
-        $this->get('/admin/modulo/no-existe')->assertNotFound();
-    }
-
-    public function test_el_buscador_de_la_topbar_solo_aparece_en_las_pantallas_que_buscan(): void
-    {
-        $this->entrarComo($this->crearInterno());
-
-        $this->get('/admin')->assertOk()->assertDontSee('role="search"', false);
+        $this->get('/admin')->assertOk()->assertSee('role="search"', false);
+        $this->get(route('admin.talleres'))->assertOk()->assertSee('role="search"', false);
 
         $this->get('/admin/usuarios-internos')
             ->assertOk()

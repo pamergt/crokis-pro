@@ -121,8 +121,8 @@ class PermisosTest extends TestCase
         $this->entrarComo($this->crearMiembro($taller, ClaveRol::Operario));
         $this->get('/')->assertOk();
         $this->get('/configuracion')->assertForbidden();
-        $this->get('/modulo/finanzas')->assertForbidden();
-        $this->get('/modulo/pedidos')->assertOk();
+        $this->get(route('taller.finanzas'))->assertForbidden();
+        $this->get(route('taller.pedidos'))->assertOk();
     }
 
     public function test_los_dos_mundos_no_se_cruzan(): void

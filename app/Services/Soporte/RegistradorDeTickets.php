@@ -21,7 +21,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -148,7 +147,7 @@ final class RegistradorDeTickets
 
     private function avisarAlEquipo(Ticket $ticket, Taller $taller): void
     {
-        $url = Route::has('admin.soporte') ? route('admin.soporte') : route('admin.modulo', ['modulo' => 'soporte']);
+        $url = route('admin.soporte');
 
         foreach ($this->quienesAtienden() as $persona) {
             $this->notificador->avisar(

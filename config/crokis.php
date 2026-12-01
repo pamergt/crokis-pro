@@ -66,14 +66,4 @@ return [
         'correo' => env('CROKIS_CORREO_SOPORTE', 'hola@crokis.com'),
     ],
 
-    // Módulos del workspace que ya tienen pantalla. Los demás muestran el
-    // estado «en construcción» dentro del mismo shell.
-    'modulos_disponibles' => [
-        'inicio', 'configuracion', 'cuenta',
-    ],
-
-    'admin_modulos_disponibles' => [
-        'inicio', 'internos',
-    ],
-
 ];
