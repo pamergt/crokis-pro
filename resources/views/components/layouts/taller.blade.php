@@ -18,7 +18,24 @@
 @endphp
 
 <x-layouts.base :titulo="$titulo">
-    <div class="w-full h-dvh overflow-hidden bg-white flex">
+    <div class="w-full h-dvh overflow-hidden bg-white flex flex-col">
+
+    {{-- Modo soporte: alguien del equipo de Crokis está dentro de este taller --}}
+    @if ($impersonador)
+        <div role="status" class="flex-none flex flex-wrap items-center gap-x-[14px] gap-y-1 px-[18px] py-2 lg:px-7 bg-ambar-suave border-b border-ambar-borde text-ambar-fuerte">
+            <x-icono nombre="candado" tamano="16" trazo="2" />
+            <p class="m-0 flex-1 min-w-[220px] text-[13px] leading-[1.4]">
+                <strong class="font-semibold">Modo soporte.</strong>
+                Estás en {{ $taller->nombre }} como {{ $impersonador->nombre }}, del equipo de Crokis. La sesión termina a las {{ $impersonacionTermina->timezone(config('app.timezone'))->format('H:i') }}.
+            </p>
+            <form method="POST" action="{{ route('acceso.impersonacion.terminar') }}">
+                @csrf
+                <button type="submit" class="min-h-11 lg:min-h-0 px-[14px] py-[6px] rounded-[8px] border border-ambar-fuerte bg-transparent text-[13px] font-semibold text-ambar-fuerte hover:bg-white">Salir del taller</button>
+            </form>
+        </div>
+    @endif
+
+    <div class="flex-1 min-h-0 flex">
 
         {{-- Sidebar (escritorio) --}}
         <aside class="hidden lg:flex flex-[0_0_253px] h-full bg-superficie border-r border-borde flex-col overflow-hidden">
@@ -105,10 +122,12 @@
                                 <x-icono nombre="perfil" tamano="17" trazo="1.9" />
                                 <span class="text-[13.5px] font-medium">Mi cuenta</span>
                             </a>
-                            <a href="{{ route('taller.cuenta', 'seguridad') }}" class="flex items-center gap-[11px] px-[11px] py-[10px] rounded-[9px] no-underline text-tinta hover:text-tinta hover:bg-superficie">
-                                <x-icono nombre="candado" tamano="17" trazo="1.9" />
-                                <span class="text-[13.5px] font-medium">Cambiar contraseña</span>
-                            </a>
+                            @unless ($impersonador)
+                                <a href="{{ route('taller.cuenta', 'seguridad') }}" class="flex items-center gap-[11px] px-[11px] py-[10px] rounded-[9px] no-underline text-tinta hover:text-tinta hover:bg-superficie">
+                                    <x-icono nombre="candado" tamano="17" trazo="1.9" />
+                                    <span class="text-[13.5px] font-medium">Cambiar contraseña</span>
+                                </a>
+                            @endunless
                             @if ($tieneVariosTalleres)
                                 <a href="{{ route('acceso.talleres') }}" class="flex items-center gap-[11px] px-[11px] py-[10px] rounded-[9px] no-underline text-tinta hover:text-tinta hover:bg-superficie">
                                     <x-icono nombre="cambiar" tamano="17" trazo="1.9" />
@@ -154,5 +173,6 @@
                 </a>
             </nav>
         </div>
+    </div>
     </div>
 </x-layouts.base>

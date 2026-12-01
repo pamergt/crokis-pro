@@ -19,6 +19,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $agente_usuario
  * @property Carbon $ultimo_uso_at
  * @property Carbon $expira_at
+ * @property int|null $impersonador_id
+ * @property int|null $impersonacion_taller_id
+ * @property string|null $impersonacion_motivo
  * @property Carbon|null $revocado_at
  * @property string|null $motivo_revocacion
  * @property Carbon $created_at
@@ -55,6 +58,21 @@ class TokenSesion extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(Usuario::class);
+    }
+
+    /**
+     * Quien del equipo interno está detrás, si es una sesión de impersonación.
+     *
+     * @return BelongsTo<Usuario, $this>
+     */
+    public function impersonador(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'impersonador_id');
+    }
+
+    public function esImpersonacion(): bool
+    {
+        return $this->impersonador_id !== null;
     }
 
     /**

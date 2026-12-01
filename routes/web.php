@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Acceso\ConfirmacionDeCorreoController;
+use App\Http\Controllers\Acceso\ImpersonacionController;
 use App\Http\Controllers\Acceso\IngresoController;
 use App\Http\Controllers\Acceso\InvitacionController;
 use App\Http\Controllers\Acceso\RecuperacionController;
@@ -56,6 +57,9 @@ Route::get('/legal/{documento?}', LegalController::class)
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/salir', [IngresoController::class, 'salir'])->name('acceso.salir');
+
+    // Salida de «Entrar como este taller»: la sesión del taller vuelve al panel.
+    Route::post('/impersonacion/terminar', [ImpersonacionController::class, 'terminar'])->name('acceso.impersonacion.terminar');
 
     Route::middleware('tipo:taller')->group(function (): void {
         Route::get('/talleres', [SeleccionTallerController::class, 'mostrar'])->name('acceso.talleres');

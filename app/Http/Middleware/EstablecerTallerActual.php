@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Seguridad\Membresia;
 use App\Models\Seguridad\Usuario;
+use App\Services\Acceso\GestorSesiones;
 use App\Services\Acceso\ServicioIngreso;
 use App\Support\Tenencia\ContextoTaller;
 use Closure;
@@ -25,6 +26,7 @@ final class EstablecerTallerActual
     public function __construct(
         private readonly ContextoTaller $contexto,
         private readonly ServicioIngreso $ingreso,
+        private readonly GestorSesiones $sesiones,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -32,6 +34,13 @@ final class EstablecerTallerActual
         /** @var Usuario $usuario */
         $usuario = $request->user();
         $membresia = $this->membresiaElegida($usuario, $request);
+
+        if ($membresia === null && $this->sesiones->impersonadorDe($request) !== null) {
+            // Entró como soporte y el taller ya no tiene a ese dueño: se corta la sesión.
+            $this->ingreso->salir($request);
+
+            return redirect()->route('acceso.ingresar');
+        }
 
         if ($membresia === null) {
             $vigentes = $usuario->membresiasVigentes()->with(['taller', 'rol'])->get();
@@ -74,7 +83,9 @@ final class EstablecerTallerActual
 
     private function membresiaElegida(Usuario $usuario, Request $request): ?Membresia
     {
-        $tallerId = $request->session()->get(ServicioIngreso::SESION_TALLER);
+        // En una impersonación el taller lo fija el token (el servidor), no la sesión.
+        $tallerId = $this->sesiones->tokenDe($request)?->impersonacion_taller_id
+            ?? $request->session()->get(ServicioIngreso::SESION_TALLER);
 
         if (! is_int($tallerId)) {
             return null;

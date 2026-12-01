@@ -159,6 +159,8 @@ final class GestorEquipoTaller
      */
     private function exigirMismoTaller(Membresia $membresia, Usuario $actor): void
     {
+        $this->sesiones->exigirSesionPropia(request());
+
         $esDelTaller = Membresia::query()
             ->where('taller_id', $membresia->taller_id)
             ->where('usuario_id', $actor->getKey())

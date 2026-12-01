@@ -4,6 +4,7 @@ namespace App\Services\Auditoria;
 
 use App\Models\Auditoria\RegistroAuditoria;
 use App\Models\Seguridad\Usuario;
+use App\Services\Acceso\GestorSesiones;
 use App\Support\Tenencia\ContextoTaller;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ final class Bitacora
     public function __construct(
         private readonly ContextoTaller $contexto,
         private readonly Request $request,
+        private readonly GestorSesiones $sesiones,
     ) {}
 
     /**
@@ -45,6 +47,16 @@ final class Bitacora
         ?int $tallerId = null,
     ): RegistroAuditoria {
         $actor ??= Auth::user();
+
+        // Mientras alguien del equipo interno está «dentro» de un taller, lo que
+        // hace queda a SU nombre —no al del dueño—, y se anota a quién representaba.
+        $impersonador = $this->sesiones->impersonadorDe($this->request);
+
+        if ($impersonador !== null && ! $impersonador->is($actor)) {
+            $datos['impersonando'] = $actor?->nombre;
+            $detalle = trim('Como '.($actor?->nombre ?? 'el dueño').'. '.$detalle);
+            $actor = $impersonador;
+        }
 
         return RegistroAuditoria::query()->create([
             'taller_id' => $tallerId ?? $this->contexto->tallerId(),

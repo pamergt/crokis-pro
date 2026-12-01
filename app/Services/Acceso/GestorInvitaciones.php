@@ -30,6 +30,7 @@ final class GestorInvitaciones
     public function __construct(
         private readonly Bitacora $bitacora,
         private readonly Notificador $notificador,
+        private readonly GestorSesiones $sesiones,
     ) {}
 
     /**
@@ -39,6 +40,8 @@ final class GestorInvitaciones
      */
     public function invitarATaller(Taller $taller, string $correo, Rol $rol, Usuario $invitador, bool $esPrincipal = false): Invitacion
     {
+        $this->sesiones->exigirSesionPropia(request());
+
         $correo = mb_strtolower(trim($correo));
 
         if ($rol->ambito !== AmbitoRol::Taller) {

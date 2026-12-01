@@ -40,6 +40,8 @@ final class GestorCuenta
      */
     public function cambiarPassword(Usuario $usuario, string $actual, string $nueva, Request $request): void
     {
+        $this->sesiones->exigirSesionPropia($request);
+
         if (! Hash::check($actual, (string) $usuario->password)) {
             throw ValidationException::withMessages(['actual' => 'La contraseña actual no coincide.']);
         }
@@ -97,6 +99,8 @@ final class GestorCuenta
      */
     public function solicitarCambioDeCorreo(Usuario $usuario, string $correoNuevo): CambioCorreo
     {
+        $this->sesiones->exigirSesionPropia(request());
+
         $correoNuevo = mb_strtolower(trim($correoNuevo));
         $limite = 'cuenta:cambio-correo:'.$usuario->getKey();
 

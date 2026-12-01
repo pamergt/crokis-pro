@@ -2,8 +2,10 @@
 
 namespace App\View\Composers;
 
+use App\Services\Acceso\GestorSesiones;
 use App\Support\Navegacion\Menu;
 use App\Support\Tenencia\ContextoTaller;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -16,12 +18,18 @@ final class ShellTallerComposer
 {
     private const ESTADOS_ACTIVOS = ['recibido', 'aprobado', 'en_produccion', 'listo', 'listo_para_entregar'];
 
-    public function __construct(private readonly ContextoTaller $contexto) {}
+    public function __construct(
+        private readonly ContextoTaller $contexto,
+        private readonly GestorSesiones $sesiones,
+        private readonly Request $request,
+    ) {}
 
     public function compose(View $view): void
     {
         $usuario = Auth::user();
         $rol = $this->contexto->membresia()?->rol;
+        $token = $this->sesiones->tokenDe($this->request);
+        $impersonando = $token?->esImpersonacion() === true;
 
         $view->with([
             'usuario' => $usuario,
@@ -29,7 +37,9 @@ final class ShellTallerComposer
             'rolCorto' => $rol?->nombreCorto(),
             'menu' => Menu::para('taller', $usuario),
             'insignias' => ['pedidos' => $this->pedidosActivos()],
-            'tieneVariosTalleres' => $usuario->membresiasVigentes()->count() > 1,
+            'tieneVariosTalleres' => ! $impersonando && $usuario->membresiasVigentes()->count() > 1,
+            'impersonador' => $impersonando ? $token->impersonador : null,
+            'impersonacionTermina' => $impersonando ? $token->expira_at : null,
         ]);
     }
 

@@ -8,6 +8,7 @@ use App\Models\Seguridad\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Cookie as CookieHttp;
 
 /**
@@ -25,6 +26,8 @@ final class GestorSesiones
     public const MOTIVO_CAMBIO_PASSWORD = 'cambio_password';
 
     public const MOTIVO_DESACTIVACION = 'desactivacion';
+
+    public const MOTIVO_IMPERSONACION = 'impersonacion';
 
     private const LARGO_TOKEN = 64;
 
@@ -64,6 +67,69 @@ final class GestorSesiones
         $request->attributes->set(self::ATRIBUTO_PETICION, $token);
 
         return $token;
+    }
+
+    /**
+     * Emite el token de una sesión de impersonación: el de `$objetivo`, con
+     * vencimiento duro (no se renueva con el uso) y marcado con quién hay detrás.
+     * La cookie muere al cerrar el navegador.
+     */
+    public function emitirImpersonacion(
+        Usuario $objetivo,
+        Usuario $impersonador,
+        int $tallerId,
+        string $motivo,
+        Request $request,
+        int $minutos,
+    ): TokenSesion {
+        $plano = Str::random(self::LARGO_TOKEN);
+        $ahora = now();
+
+        $token = new TokenSesion([
+            'usuario_id' => $objetivo->getKey(),
+            'token_hash' => self::hash($plano),
+            'recordada' => false,
+            'ip' => $request->ip(),
+            'agente_usuario' => Str::limit((string) $request->userAgent(), 500, ''),
+            'ultimo_uso_at' => $ahora,
+            'expira_at' => $ahora->copy()->addMinutes($minutos),
+        ]);
+        $token->forceFill([
+            'impersonador_id' => $impersonador->getKey(),
+            'impersonacion_taller_id' => $tallerId,
+            'impersonacion_motivo' => Str::limit($motivo, 200, ''),
+        ])->save();
+
+        Cookie::queue($this->cookie($plano, 0));
+        $request->attributes->set(self::ATRIBUTO_PETICION, $token->setRelation('usuario', $objetivo)->setRelation('impersonador', $impersonador));
+
+        return $token;
+    }
+
+    /**
+     * Quien del equipo interno hay detrás de esta petición, si es una impersonación.
+     */
+    public function impersonadorDe(Request $request): ?Usuario
+    {
+        $token = $this->tokenDe($request);
+
+        return $token?->esImpersonacion() ? $token->impersonador : null;
+    }
+
+    /**
+     * Frena una acción que solo puede hacer la propia persona (cambiar su
+     * contraseña o su correo, administrar al equipo) cuando alguien del
+     * equipo interno está «dentro» de su taller.
+     *
+     * @throws ValidationException
+     */
+    public function exigirSesionPropia(Request $request): void
+    {
+        if ($this->impersonadorDe($request) !== null) {
+            throw ValidationException::withMessages([
+                'impersonacion' => 'No se puede hacer mientras estás dentro del taller como soporte de Crokis.',
+            ]);
+        }
     }
 
     /**
@@ -139,11 +205,16 @@ final class GestorSesiones
         }
 
         $token = TokenSesion::query()
-            ->with('usuario')
+            ->with(['usuario', 'impersonador'])
             ->where('token_hash', self::hash($plano))
             ->first();
 
         if ($token === null || ! $this->estaVigente($token) || ! $token->usuario?->estaActivo()) {
+            return null;
+        }
+
+        // Una impersonación deja de valer en cuanto quien la inició deja de estar activo.
+        if ($token->esImpersonacion() && ! $token->impersonador?->estaActivo()) {
             return null;
         }
 
@@ -156,6 +227,11 @@ final class GestorSesiones
     {
         if ($token->revocado_at !== null || $token->expira_at->isPast()) {
             return false;
+        }
+
+        // El vencimiento de una impersonación es duro: no depende de la inactividad.
+        if ($token->esImpersonacion()) {
+            return true;
         }
 
         if ($token->recordada) {
