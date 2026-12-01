@@ -1,0 +1,125 @@
+# Crokis Pro
+
+Plataforma SaaS para talleres de personalización textil y promocional de Guatemala (serigrafía, bordado, sublimación, vinil, transfer): pedidos, producción, inventario, clientes, entregas y finanzas en un solo lugar.
+
+Un mismo proyecto contiene dos aplicaciones:
+
+- **Workspace del taller** (`/`): lo usa cada taller. Multi-taller, con roles Dueño / Admin, Gerente / Producción, Ventas / Recepción y Operario.
+- **Panel de administración de Crokis** (`/admin`): lo usa el equipo interno. Roles Super-admin y Soporte.
+
+Ambos entran por el mismo login; el tipo de cuenta decide a dónde va cada persona y ninguna ve el otro mundo.
+
+## Stack
+
+| Capa | Tecnología |
+|---|---|
+| Backend | Laravel 13 · PHP 8.3 |
+| Base de datos | PostgreSQL 16+ (esquemas por dominio y Row-Level Security) |
+| Interfaz | Blade · Livewire 4 · Alpine.js · Tailwind CSS 4 · Vite |
+| Pruebas | PHPUnit contra PostgreSQL real |
+
+## Puesta en marcha
+
+Requisitos: PHP 8.3 con `pdo_pgsql`, Composer, Node 22 y PostgreSQL (o Docker).
+
+```bash
+# 1. Servicios (PostgreSQL + buzón de correo de prueba). Si ya tenés PostgreSQL local, saltá este paso
+#    y creá el rol y las bases con docker/postgres/init.sql.
+docker compose up -d
+
+# 2. Dependencias y entorno
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+
+# 3. Base de datos: esquemas, tablas, roles, catálogos y datos de demostración
+php artisan migrate --seed
+
+# 4. Assets y servidor
+npm run build          # o `npm run dev` mientras desarrollás
+php artisan storage:link
+php artisan serve
+```
+
+Con [Laravel Herd](https://herd.laravel.com) en Mac: `herd link crokis && herd secure`, y en `.env` poné `APP_URL=https://crokis.test` y `SESSION_SECURE_COOKIE=true`.
+
+### Cuentas de demostración
+
+Solo se siembran en entorno `local`. Contraseña de todas: `CrokisDemo2026`.
+
+| Correo | Quién es |
+|---|---|
+| `paolo@monobranding.gt` | Dueño de Mono Branding (plan de pago) |
+| `luis@monobranding.gt` | Gerente / Producción |
+| `marta@monobranding.gt` | Ventas / Recepción |
+| `sofia@elquetzal.gt` | Acceso a tres talleres (pantalla «Elegí tu taller») |
+| `julio@crokis.com` | Super-admin del panel |
+| `carlos@crokis.com` | Soporte del panel |
+
+El primer ingreso desde un navegador pide un **código de 6 dígitos** que llega por correo. En local, con `MAIL_MAILER=log`, el correo queda en `storage/logs/laravel.log`; con Docker, usá Mailpit (`MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`) y abrí <http://localhost:8025>.
+
+### Primer administrador en producción
+
+No hay registro abierto. La primera cuenta se crea por consola y el resto se invita desde el panel:
+
+```bash
+php artisan migrate --seed --force      # en producción no siembra datos de demostración
+php artisan crokis:crear-admin "Nombre Apellido" correo@crokis.com
+```
+
+## Seguridad
+
+- **Login tokenizado.** Al iniciar sesión se emite un token aleatorio que viaja en una cookie cifrada, `HttpOnly` y `SameSite`. La base guarda solo su SHA-256 (`seguridad.tokens_sesion`) y cada petición se valida contra esa fila: cerrar sesión, cambiar la contraseña o desactivar a alguien revoca sus sesiones al instante.
+- **Verificación en dos pasos por dispositivo.** Un navegador nuevo pide un código de 6 dígitos enviado al correo (5 minutos de vigencia, 5 intentos). Después queda como dispositivo de confianza durante 30 días.
+- **Bloqueo por intentos.** Cinco contraseñas incorrectas bloquean ese correo 15 minutos. El mensaje de error nunca revela si un correo existe.
+- **Sin registro abierto.** Las cuentas nacen de una invitación con enlace de un solo uso.
+- **Permisos en el servidor.** Cada rol es un conjunto de permisos guardado en la base (`seguridad.rol_permiso`); rutas y acciones los validan siempre, además de ocultar el menú.
+- **Aislamiento entre talleres en dos capas**: scope global de Eloquent y Row-Level Security de PostgreSQL. Una consulta que olvide el filtro tampoco puede leer ni escribir datos de otro taller.
+- **Bitácora de solo inserción** (`auditoria.registros`): la base rechaza cualquier `UPDATE` o `DELETE`.
+- Cabeceras de seguridad y Content Security Policy con nonce en toda respuesta.
+
+> El rol de PostgreSQL de la aplicación **no debe ser superusuario ni tener `BYPASSRLS`**: esos roles se saltan Row-Level Security. `docker/postgres/init.sql` lo crea bien.
+
+### Lista para producción
+
+- `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` con `https`.
+- `SESSION_SECURE_COOKIE=true` (las cookies de sesión, token y dispositivo solo viajan por HTTPS).
+- Un servicio de correo real (`MAIL_*`): sin correo no llegan códigos ni invitaciones.
+- Cron: `* * * * * php artisan schedule:run` (depura tokens y códigos vencidos).
+- `php artisan config:cache route:cache view:cache` en cada despliegue.
+
+## Base de datos
+
+Un esquema por dominio; `public` queda para la infraestructura del framework.
+
+| Esquema | Contiene |
+|---|---|
+| `seguridad` | usuarios, roles, permisos, membresías, invitaciones, tokens de sesión, dispositivos de confianza, códigos |
+| `plataforma` | talleres, horarios, planes, cupones, suscripciones, facturas, transportistas, feature flags |
+| `comunicacion` | notificaciones, preferencias de aviso, plantillas de correo y de mensajes |
+| `auditoria` | bitácora de acciones sensibles |
+| `catalogo` | técnicas, categorías, características, servicios, escalas de precio |
+| `ventas` | clientes, pedidos, ítems, mockups, historial |
+| `produccion` | máquinas, capacidad por técnica, programación |
+| `logistica` | envíos y sus fases |
+| `inventario` | insumos y movimientos |
+| `finanzas` | pagos y gastos |
+| `soporte` | centro de ayuda y tickets |
+
+Todo monto se guarda como entero en centavos.
+
+## Desarrollo
+
+```bash
+php artisan test          # pruebas (base crokis_test)
+vendor/bin/pint           # formato de código
+```
+
+Las convenciones del proyecto (idioma del código, tenencia, permisos y cómo portar una pantalla del diseño) están en [`CLAUDE.md`](CLAUDE.md). El contexto de negocio, en [`docs/contexto-del-producto.md`](docs/contexto-del-producto.md).
+
+## Estado
+
+**Fase 1 (esta entrega):** base del proyecto, base de datos completa, login tokenizado, usuarios, roles y permisos, shell del workspace y del panel, pantallas de acceso, Inicio, Configuración del taller, Mi cuenta y Usuarios internos.
+
+**Siguientes fases**, en el orden del documento de contexto: catálogo, clientes y máquinas → pedidos → producción → entregas → inventario, finanzas y reportes → panel admin (talleres, planes, soporte, configuración) → facturación del plan. Los módulos pendientes ya tienen su lugar en el menú, sus tablas y sus permisos.

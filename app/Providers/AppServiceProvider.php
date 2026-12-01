@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Providers;
+
+use App\Http\Middleware\EstablecerTallerActual;
+use App\Http\Middleware\ExigirTipoDeUsuario;
+use App\Http\Middleware\UsarAmbitoDePlataforma;
+use App\Models\Seguridad\Usuario;
+use App\Services\Acceso\GestorSesiones;
+use App\Support\Tenencia\ContextoTaller;
+use App\View\Composers\ShellAdminComposer;
+use App\View\Composers\ShellTallerComposer;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // Una instancia por petición (o por trabajo de cola): nunca se filtra entre ejecuciones.
+        $this->app->scoped(ContextoTaller::class);
+    }
+
+    public function boot(): void
+    {
+        $this->endurecerElFramework();
+        $this->registrarAutenticacion();
+        $this->registrarAutorizacion();
+        $this->registrarLimites();
+        $this->registrarAmbitoDeDatos();
+        $this->registrarVistas();
+    }
+
+    private function endurecerElFramework(): void
+    {
+        // En desarrollo y pruebas: prohíbe la carga perezosa y los atributos que no existen.
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        // En producción nadie puede vaciar la base con un comando.
+        DB::prohibitDestructiveCommands($this->app->isProduction());
+
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https');
+        }
+    }
+
+    /**
+     * Guard `token-sesion`: la identidad sale del token de la cookie,
+     * validado contra seguridad.tokens_sesion en cada petición.
+     */
+    private function registrarAutenticacion(): void
+    {
+        Auth::viaRequest('token-sesion', static function (Request $request): ?Usuario {
+            return app(GestorSesiones::class)->usuarioDe($request);
+        });
+    }
+
+    /**
+     * Los permisos viven en la base. Toda habilidad que coincida con una
+     * clave de permiso del rol actual se concede; el resto sigue su curso
+     * normal (policies), y lo que nadie concede queda denegado.
+     */
+    private function registrarAutorizacion(): void
+    {
+        Gate::before(static function (Usuario $usuario, string $habilidad): ?bool {
+            return $usuario->tienePermiso($habilidad) ? true : null;
+        });
+    }
+
+    private function registrarVistas(): void
+    {
+        View::composer('components.layouts.taller', ShellTallerComposer::class);
+        View::composer('components.layouts.admin', ShellAdminComposer::class);
+
+        // Las peticiones de actualización de Livewire no pasan por la ruta
+        // original: estos middleware se reaplican en cada una, para que el
+        // tipo de cuenta, el taller y el ámbito de datos sigan vigentes.
+        Livewire::addPersistentMiddleware([
+            ExigirTipoDeUsuario::class,
+            EstablecerTallerActual::class,
+            UsarAmbitoDePlataforma::class,
+        ]);
+    }
+
+    private function registrarLimites(): void
+    {
+        RateLimiter::for('acceso', static function (Request $request): Limit {
+            return Limit::perMinute((int) config('crokis.acceso.intentos_por_ip_por_minuto'))->by($request->ip());
+        });
+
+        // Formularios que disparan correos: más estrictos.
+        RateLimiter::for('acceso-correo', static function (Request $request): Limit {
+            return Limit::perMinute(6)->by($request->ip());
+        });
+    }
+
+    /**
+     * Mantiene `app.ambito` / `app.taller_id` en la conexión para las
+     * políticas de Row-Level Security. En consola (migraciones, seeders,
+     * colas, tinker) el ámbito por defecto es la plataforma completa.
+     */
+    private function registrarAmbitoDeDatos(): void
+    {
+        Event::listen(ConnectionEstablished::class, function (): void {
+            $this->app->make(ContextoTaller::class)->reaplicarEnConexion();
+        });
+
+        if ($this->app->runningInConsole() && ! $this->app->runningUnitTests()) {
+            $this->app->make(ContextoTaller::class)->usarPlataforma();
+        }
+    }
+}

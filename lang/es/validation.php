@@ -1,0 +1,83 @@
+<?php
+
+/*
+| Mensajes de validación en español de Guatemala (voseo), para cuando un
+| formulario no define su propio mensaje.
+*/
+
+return [
+    'accepted' => 'Tenés que aceptar :attribute.',
+    'array' => ':attribute no tiene un formato válido.',
+    'between' => [
+        'numeric' => ':attribute debe estar entre :min y :max.',
+        'string' => ':attribute debe tener entre :min y :max caracteres.',
+        'array' => ':attribute debe tener entre :min y :max elementos.',
+        'file' => ':attribute debe pesar entre :min y :max KB.',
+    ],
+    'boolean' => ':attribute no tiene un valor válido.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'current_password' => 'La contraseña no es correcta.',
+    'date' => ':attribute no es una fecha válida.',
+    'date_format' => ':attribute no tiene el formato :format.',
+    'after' => ':attribute debe ser posterior a :date.',
+    'after_or_equal' => ':attribute debe ser igual o posterior a :date.',
+    'before' => ':attribute debe ser anterior a :date.',
+    'before_or_equal' => ':attribute debe ser igual o anterior a :date.',
+    'different' => ':attribute y :other deben ser distintos.',
+    'digits' => ':attribute debe tener :digits dígitos.',
+    'digits_between' => ':attribute debe tener entre :min y :max dígitos.',
+    'email' => 'Escribí un correo válido, por ejemplo nombre@taller.com',
+    'exists' => ':attribute no es válido.',
+    'file' => ':attribute debe ser un archivo.',
+    'image' => ':attribute debe ser una imagen.',
+    'in' => ':attribute no es una opción válida.',
+    'integer' => ':attribute debe ser un número entero.',
+    'max' => [
+        'numeric' => ':attribute no puede ser mayor que :max.',
+        'string' => ':attribute no puede tener más de :max caracteres.',
+        'array' => ':attribute no puede tener más de :max elementos.',
+        'file' => ':attribute no puede pesar más de :max KB.',
+    ],
+    'mimes' => ':attribute debe ser un archivo :values.',
+    'mimetypes' => ':attribute debe ser un archivo :values.',
+    'min' => [
+        'numeric' => ':attribute debe ser al menos :min.',
+        'string' => ':attribute debe tener al menos :min caracteres.',
+        'array' => ':attribute debe tener al menos :min elementos.',
+        'file' => ':attribute debe pesar al menos :min KB.',
+    ],
+    'not_in' => ':attribute no es una opción válida.',
+    'numeric' => ':attribute debe ser un número.',
+    'regex' => ':attribute no tiene un formato válido.',
+    'required' => 'Completá :attribute.',
+    'required_if' => 'Completá :attribute.',
+    'required_with' => 'Completá :attribute.',
+    'required_without' => 'Completá :attribute.',
+    'same' => ':attribute y :other deben coincidir.',
+    'size' => [
+        'numeric' => ':attribute debe ser :size.',
+        'string' => ':attribute debe tener :size caracteres.',
+        'array' => ':attribute debe tener :size elementos.',
+        'file' => ':attribute debe pesar :size KB.',
+    ],
+    'string' => ':attribute debe ser texto.',
+    'timezone' => ':attribute no es una zona horaria válida.',
+    'unique' => 'Ese valor de :attribute ya está en uso.',
+    'uploaded' => 'No se pudo subir :attribute. Probá de nuevo.',
+    'url' => ':attribute no es una dirección válida.',
+    'uuid' => ':attribute no es válido.',
+
+    'attributes' => [
+        'nombre' => 'el nombre',
+        'correo' => 'el correo',
+        'telefono' => 'el teléfono',
+        'whatsapp' => 'el WhatsApp',
+        'direccion' => 'la dirección',
+        'descripcion' => 'la descripción',
+        'password' => 'la contraseña',
+        'rol' => 'el rol',
+        'foto' => 'la foto',
+        'logo' => 'el logo',
+        'terminos' => 'los términos',
+    ],
+];

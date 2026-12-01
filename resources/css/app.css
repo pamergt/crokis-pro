@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+
+/* Poppins servida desde la propia aplicación: sin llamadas a terceros. */
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-700.css';
+
+@source '../views';
+@source '../../app';
+@source '../../config/navegacion.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+/*
+|--------------------------------------------------------------------------
+| Tokens del diseño de Crokis Pro
+|--------------------------------------------------------------------------
+| Valores exactos de los prototipos. Los colores poco frecuentes se usan
+| como valor arbitrario en la clase (por ejemplo `bg-[#FFFDF8]`).
+*/
+@theme {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+    /* Primario (teal) */
+    --color-primario: #0e7480;
+    --color-primario-fuerte: #0b5f68;
+    --color-primario-noche: #0b2a30;
+    --color-primario-suave: #e4f1f2;
+    --color-primario-borde: #cfe1e3;
+    --color-primario-linea: #c9e2e5;
+    --color-primario-apagado: #7fb5bb;
+    --color-primario-inactivo: #b9d4d7;
+
+    /* Texto */
+    --color-tinta: #12333a;
+    --color-tinta-suave: #3f5b60;
+    --color-gris: #667a7e;
+    --color-gris-suave: #8fa3a6;
+    --color-gris-linea: #cbd8d8;
+
+    /* Superficies y bordes */
+    --color-borde: #e3eaea;
+    --color-borde-suave: #eff4f4;
+    --color-borde-tenue: #edf3f3;
+    --color-superficie: #f4f8f8;
+    --color-superficie-clara: #f9fcfc;
+    --color-lienzo: #edf2f2;
+
+    /* Semánticos */
+    --color-coral: #ff5a3c;
+    --color-coral-fuerte: #c4462a;
+    --color-coral-suave: #fff0ec;
+    --color-coral-borde: #ffd3c7;
+    --color-exito: #2e9e6b;
+    --color-exito-fuerte: #1f7a50;
+    --color-exito-suave: #eef9f3;
+    --color-exito-borde: #cdebdc;
+    --color-ambar: #f3a712;
+    --color-ambar-fuerte: #a5690a;
+    --color-ambar-suave: #fef7ea;
+    --color-ambar-borde: #f7e3be;
+    --color-error: #e5484d;
+    --color-error-suave: #fdf0f0;
+    --color-error-borde: #f6cfd0;
+
+    /* Sombras */
+    --shadow-boton: 0 2px 6px rgba(14, 116, 128, 0.24);
+    --shadow-tarjeta: 0 1px 2px rgba(18, 51, 58, 0.04), 0 10px 28px rgba(18, 51, 58, 0.07);
+    --shadow-flotante: 0 14px 38px rgba(18, 51, 58, 0.16);
+    --shadow-foco: 0 0 0 3px rgba(14, 116, 128, 0.16);
+
+    /* Animaciones */
+    --animate-girar: crokis-girar 700ms linear infinite;
+    --animate-pulso: crokis-pulso 1.4s ease-in-out infinite;
+
+    @keyframes crokis-girar {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes crokis-pulso {
+        0%,
+        100% {
+            opacity: 0.55;
+        }
+        50% {
+            opacity: 1;
+        }
+    }
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        color: var(--color-tinta);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    a {
+        color: var(--color-primario);
+    }
+
+    a:hover {
+        color: var(--color-primario-fuerte);
+    }
+
+    button,
+    [role='button'] {
+        cursor: pointer;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+    }
+
+    /* Foco visible con teclado en todo control (accesibilidad AA). */
+    :focus-visible {
+        outline: 2px solid var(--color-primario);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
