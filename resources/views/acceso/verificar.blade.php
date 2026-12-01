@@ -1,5 +1,5 @@
-<x-layouts.acceso titulo="Verificación en dos pasos">
-    <x-acceso.encabezado titulo="Verificación en dos pasos" texto="Ingresá el código que te enviamos al correo {{ $correo }}." />
+<x-layouts.acceso titulo="Verificación en dos pasos" marca="texto">
+    <x-acceso.encabezado logo-siempre titulo="Verificación en dos pasos" texto="Ingresá el código que te enviamos al correo {{ $correo }}." />
 
     @if (session('estado'))
         <x-alerta tipo="exito">{{ session('estado') }}</x-alerta>

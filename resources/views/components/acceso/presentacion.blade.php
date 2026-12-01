@@ -1,6 +1,6 @@
 {{--
     Cabecera de la tarjeta en «Recuperar contraseña» y «Activar cuenta»:
-    logo (móvil), ícono de estado, insignia, título y bajada, con las medidas
+    logo, ícono de estado, insignia, título y bajada, con las medidas
     de esos prototipos (distintas de las del login, que usa <x-acceso.encabezado>).
 
     icono:  correo | listo | alerta (círculo de 60px sobre el título)
@@ -27,7 +27,7 @@
 @endphp
 
 <div {{ $attributes->class('flex flex-col items-center gap-4 text-center leading-[normal]') }}>
-    <img src="{{ asset('img/crokis-pro.png') }}" alt="crokis pro" class="h-[30px] w-auto block lg:hidden">
+    <img src="{{ asset('img/crokis-pro.png') }}" alt="crokis pro" class="h-[30px] lg:h-[34px] w-auto block">
 
     @if ($icono)
         <div class="size-[60px] mt-0.5 rounded-full flex items-center justify-center {{ $circulos[$icono] }}">

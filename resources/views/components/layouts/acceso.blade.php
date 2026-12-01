@@ -5,6 +5,8 @@
 --}}
 @props([
     'titulo' => null,
+    // Marca del panel: `logo` (el login) o `texto` («● CROKIS PRO», el resto de pantallas, que llevan el logo en la tarjeta).
+    'marca' => 'logo',
     'panelTitulo' => 'Tu taller ordenado, de la cotización a la entrega.',
     'panelTexto' => 'Órdenes de impresión y bordado, tiempos y entregas en un solo lugar. Cada quien ve lo que le toca hacer.',
 ])
@@ -20,9 +22,16 @@
             <div class="absolute -right-[100px] top-24 size-[340px] border-2 border-white/20 rounded-full"></div>
             <div class="absolute right-9 -bottom-[150px] size-[280px] border-2 border-white/[.13] rounded-full"></div>
 
-            <div class="relative flex items-center">
-                <img src="{{ asset('img/crokis-pro-blanco.png') }}" alt="crokis pro" class="h-12 w-auto block">
-            </div>
+            @if ($marca === 'texto')
+                <div class="relative flex items-center gap-[9px]">
+                    <div class="size-[10px] rounded-full bg-coral"></div>
+                    <span class="text-[13px] font-semibold tracking-[.14em] uppercase text-white/[.82]">crokis pro</span>
+                </div>
+            @else
+                <div class="relative flex items-center">
+                    <img src="{{ asset('img/crokis-pro-blanco.png') }}" alt="crokis pro" class="h-12 w-auto block">
+                </div>
+            @endif
             <div class="relative flex flex-col gap-[26px] max-w-[380px]">
                 <h2 class="m-0 text-[37px] leading-[1.16] font-semibold text-white tracking-[-.01em] text-pretty">{{ $panelTitulo }}</h2>
                 <p class="m-0 text-[15.5px] leading-[1.6] text-white/[.86]">{{ $panelTexto }}</p>

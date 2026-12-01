@@ -3,7 +3,7 @@
     solicitar → enviado → definir → listo, o invalido si el enlace ya no sirve.
     Los enlaces de solo texto llevan `py-3 -my-3`: 44px de zona táctil sin mover nada.
 --}}
-<x-layouts.acceso titulo="Recuperar contraseña"
+<x-layouts.acceso titulo="Recuperar contraseña" marca="texto"
                   panel-titulo="Recuperá tu acceso en un par de pasos."
                   panel-texto="Te enviamos un enlace al correo con el que entrás a tu taller. Creá una contraseña nueva y seguí trabajando.">
 

@@ -19,7 +19,7 @@
     };
 @endphp
 
-<x-layouts.acceso titulo="Activar cuenta" :panel-titulo="$panelTitulo" :panel-texto="$panelTexto">
+<x-layouts.acceso titulo="Activar cuenta" marca="texto" :panel-titulo="$panelTitulo" :panel-texto="$panelTexto">
 
     @if (in_array($variante, ['admin', 'empleado'], true))
         @php

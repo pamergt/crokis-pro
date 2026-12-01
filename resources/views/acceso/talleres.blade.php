@@ -8,8 +8,8 @@
     ];
 @endphp
 
-<x-layouts.acceso titulo="Elegí tu taller">
-    <x-acceso.encabezado titulo="Elegí tu taller" texto="Tenés acceso a varios talleres. Escogé con cuál querés trabajar hoy." />
+<x-layouts.acceso titulo="Elegí tu taller" marca="texto">
+    <x-acceso.encabezado logo-siempre titulo="Elegí tu taller" texto="Tenés acceso a varios talleres. Escogé con cuál querés trabajar hoy." />
 
     <form method="POST" action="{{ route('acceso.talleres') }}" class="flex flex-col gap-3">
         @csrf
