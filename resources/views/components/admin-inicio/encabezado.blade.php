@@ -9,7 +9,7 @@
     <div class="flex flex-col gap-0.5 min-w-0">
         <h2 class="m-0 text-[16px] font-semibold tracking-[-.01em]">Panel interno de Crokis</h2>
         @if ($cargando)
-            <span class="h-[19px] flex items-center" aria-hidden="true"><span class="block h-[13px] w-[210px] rounded-[5px] bg-borde-tenue animate-pulso [animation-duration:1.3s]"></span></span>
+            <span class="h-[18.75px] flex items-center" aria-hidden="true"><span class="block h-[13px] w-[210px] rounded-[5px] bg-borde-tenue animate-pulso [animation-duration:1.3s]"></span></span>
         @elseif ($contexto)
             <span class="text-[12.5px] text-gris">{{ $contexto }}</span>
         @endif

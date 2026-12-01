@@ -30,7 +30,7 @@
                 <div class="flex-none flex flex-col items-end gap-0.5">
                     <span class="px-[9px] py-[3px] rounded-full text-[10.5px] font-semibold whitespace-nowrap {{ $encendida ? 'bg-exito-suave text-exito' : 'bg-superficie text-tinta-suave' }}">{{ $encendida ? 'Encendida' : 'Apagada' }}</span>
                     <button type="button" wire:click="abrirAlcance('{{ $flag->clave }}')" @disabled(! $editando) aria-label="Cambiar el alcance de {{ $flag->etiqueta }}"
-                            class="max-w-[220px] min-h-[44px] lg:min-h-0 text-[10.5px] text-gris text-right tabular-nums enabled:text-primario enabled:hover:underline disabled:cursor-not-allowed">{{ $encendida ? $flag->textoDeAlcance() : 'Apagado' }}</button>
+                            class="relative max-w-[220px] text-[10.5px] text-gris text-right tabular-nums enabled:text-primario enabled:hover:underline disabled:cursor-not-allowed max-lg:before:absolute max-lg:before:-inset-x-2 max-lg:before:-inset-y-3.5 max-lg:before:content-['']">{{ $encendida ? $flag->textoDeAlcance() : 'Apagado' }}</button>
                 </div>
             </div>
         @endforeach

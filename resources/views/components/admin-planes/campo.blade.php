@@ -7,7 +7,7 @@
 
 @php($error = $nombre ? $errors->first($nombre) : '')
 
-<div class="min-w-0 flex flex-col gap-[6px]">
+<div {{ $attributes->class('min-w-0 flex flex-col gap-[6px]') }}>
     <label for="{{ $id }}" class="text-[12.5px] font-medium text-tinta {{ $sinSaltos ? 'whitespace-nowrap' : '' }}">{{ $etiqueta }}</label>
     {{ $slot }}
     @if (filled($error))

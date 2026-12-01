@@ -41,15 +41,18 @@
                     @endif
                 </div>
 
-                <div class="flex-none flex flex-col items-end gap-0.5">
-                    <span class="px-[9px] py-[3px] rounded-full text-[10.5px] font-semibold whitespace-nowrap {{ $disponible ? 'bg-exito-suave text-exito-fuerte' : 'bg-superficie text-gris' }}">{{ $disponible ? 'Disponible' : 'Oculto' }}</span>
-                    <span class="text-[10.5px] text-gris tabular-nums whitespace-nowrap">{{ $talleresQueLoUsan === 1 ? '1 taller lo usa' : $talleresQueLoUsan.' talleres lo usan' }}</span>
-                </div>
+                {{-- En móvil esta franja baja a la línea de abajo, con el botón de editar al lado. --}}
+                <div class="flex-none flex items-center gap-3">
+                    <div class="flex flex-col items-end gap-0.5">
+                        <span class="px-[9px] py-[3px] rounded-full text-[10.5px] font-semibold whitespace-nowrap {{ $disponible ? 'bg-exito-suave text-exito-fuerte' : 'bg-superficie text-gris' }}">{{ $disponible ? 'Disponible' : 'Oculto' }}</span>
+                        <span class="text-[10.5px] text-gris tabular-nums whitespace-nowrap">{{ $talleresQueLoUsan === 1 ? '1 taller lo usa' : $talleresQueLoUsan.' talleres lo usan' }}</span>
+                    </div>
 
-                <button type="button" wire:click="editarTransportista('{{ $transportista->clave }}')" @disabled(! $editando) aria-label="Editar {{ $transportista->nombre }}"
-                        class="size-[44px] lg:size-[34px] flex-none flex items-center justify-center bg-white border-[1.5px] border-borde rounded-lg enabled:text-primario enabled:hover:border-primario text-gris-suave disabled:cursor-not-allowed">
-                    <x-icono nombre="lapiz" tamano="14" trazo="2" />
-                </button>
+                    <button type="button" wire:click="editarTransportista('{{ $transportista->clave }}')" @disabled(! $editando) aria-label="Editar {{ $transportista->nombre }}"
+                            class="size-[44px] lg:size-[34px] flex-none flex items-center justify-center bg-white border-[1.5px] border-borde rounded-lg enabled:text-primario enabled:hover:border-primario text-gris-suave disabled:cursor-not-allowed">
+                        <x-icono nombre="lapiz" tamano="14" trazo="2" />
+                    </button>
+                </div>
             </div>
         @endforeach
     </div>
