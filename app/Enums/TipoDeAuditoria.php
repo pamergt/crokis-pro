@@ -66,6 +66,12 @@ enum TipoDeAuditoria: string
         };
     }
 
+    /** Clase de fondo de la fila: la suspensión se tiñe de coral tenue para que se note. */
+    public function fondoDeFila(): string
+    {
+        return $this === self::Suspension ? 'bg-[#FFFAF8]' : 'bg-white';
+    }
+
     /**
      * Eventos exactos del tipo.
      *

@@ -52,11 +52,11 @@ class ShellAdminTest extends TestCase
         $this->get('/admin/usuarios-internos')->assertForbidden();
     }
 
-    public function test_el_contador_de_soporte_muestra_los_tickets_abiertos(): void
+    public function test_el_contador_de_soporte_cuenta_los_tickets_abiertos_y_en_progreso(): void
     {
         $taller = $this->crearTaller();
 
-        foreach (['abierto', 'abierto', 'resuelto'] as $estado) {
+        foreach (['abierto', 'en_progreso', 'resuelto'] as $estado) {
             DB::table('soporte.tickets')->insert([
                 'taller_id' => $taller->id,
                 'asunto' => 'No puedo imprimir la orden',

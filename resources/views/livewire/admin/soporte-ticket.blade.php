@@ -127,8 +127,10 @@
                     <x-admin-soporte.dato etiqueta="Quien escribe" :valor="$autor" />
 
                     <div class="flex flex-col gap-2 pt-[11px] border-t border-borde-suave">
-                        <a href="{{ $urlDeTalleres }}"
-                           class="flex items-center justify-center min-h-10 bg-white text-primario border-[1.5px] border-borde rounded-[9px] no-underline text-[12.5px] font-semibold hover:border-primario">Ver el taller en el panel</a>
+                        @if ($urlDelTaller)
+                            <a href="{{ $urlDelTaller }}" wire:navigate
+                               class="flex items-center justify-center min-h-[43px] bg-white text-primario border-[1.5px] border-borde rounded-[9px] no-underline text-[12.5px] font-semibold hover:border-primario">Ver el taller en el panel</a>
+                        @endif
                         @if ($puedeEntrarComo)
                             <button type="button"
                                     class="flex items-center justify-center gap-2 min-h-10 bg-primario-noche text-white border-0 rounded-[9px] text-[12.5px] font-semibold hover:brightness-[1.25]">

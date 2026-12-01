@@ -38,6 +38,10 @@ use RuntimeException;
  */
 class DemoSoporteSeeder extends Seeder
 {
+    private const TALLER_BASE = 'Mono Branding';
+
+    private const AUTOR_BASE = 'paolo@monobranding.gt';
+
     /**
      * Talleres que el prototipo menciona. Los que ya existen (por otra semilla)
      * no se modifican; los que faltan se crean con estos datos y su plan.
@@ -45,7 +49,7 @@ class DemoSoporteSeeder extends Seeder
      * @var array<string, array{departamento: string|null, zona: string|null, plan: string, ciclo: string}>
      */
     private const TALLERES = [
-        'Mono Branding' => ['departamento' => 'Guatemala', 'zona' => 'Zona 9', 'plan' => 'pro', 'ciclo' => 'mensual'],
+        self::TALLER_BASE => ['departamento' => 'Guatemala', 'zona' => 'Zona 9', 'plan' => 'pro', 'ciclo' => 'mensual'],
         'Uniformes del Sur' => ['departamento' => 'Escuintla', 'zona' => null, 'plan' => 'pro', 'ciclo' => 'mensual'],
         'Serigrafía El Quetzal' => ['departamento' => 'Guatemala', 'zona' => 'Zona 12', 'plan' => 'gratis', 'ciclo' => 'sin_cobro'],
         'Bordados Xela' => ['departamento' => 'Quetzaltenango', 'zona' => 'Centro', 'plan' => 'pro', 'ciclo' => 'prueba'],
@@ -58,7 +62,7 @@ class DemoSoporteSeeder extends Seeder
      * @var array<string, array{0: string, 1: string, 2: ClaveRol, 3: EstadoMembresia}>
      */
     private const PERSONAS = [
-        'paolo@monobranding.gt' => ['Paolo López', 'Mono Branding', ClaveRol::Dueno, EstadoMembresia::Activo],
+        self::AUTOR_BASE => ['Paolo López', self::TALLER_BASE, ClaveRol::Dueno, EstadoMembresia::Activo],
         'cecilia@uniformesdelsur.gt' => ['Cecilia Aguilar', 'Uniformes del Sur', ClaveRol::Dueno, EstadoMembresia::Activo],
         'oscar@serigrafiaelquetzal.gt' => ['Óscar Chávez', 'Serigrafía El Quetzal', ClaveRol::Gerente, EstadoMembresia::Activo],
         'rosa@serigrafiaelquetzal.gt' => ['Rosa Tzoc', 'Serigrafía El Quetzal', ClaveRol::Ventas, EstadoMembresia::Activo],
@@ -94,7 +98,7 @@ class DemoSoporteSeeder extends Seeder
         ],
         [
             480, 'El cálculo de capacidad no cuadra con mis horas', TemaDeTicket::Produccion, EstadoDeTicket::EnProgreso,
-            PrioridadDeTicket::Media, CanalDeTicket::Hilo, 'oscar@serigrafiaelquetzal.gt', 'julio@crokis.com', 26 * 60,
+            PrioridadDeTicket::Media, CanalDeTicket::Hilo, 'oscar@serigrafiaelquetzal.gt', 'julio@crokis.com', 20 * 60,
             [
                 [OrigenDeMensaje::Taller, 0, 'Declaré 40 horas en el pulpo pero el sistema me dice que llevo 44 usadas y no me deja programar más. ¿Cómo lo ajusto?'],
                 [OrigenDeMensaje::Crokis, 50, 'Ya lo estoy viendo, don Óscar. Parece que dos pedidos quedaron contados dos veces al reprogramarlos. Le confirmo hoy mismo.'],
@@ -102,14 +106,14 @@ class DemoSoporteSeeder extends Seeder
         ],
         [
             478, 'Quiero agregar dos operarios más', TemaDeTicket::Otro, EstadoDeTicket::Abierto,
-            PrioridadDeTicket::Baja, CanalDeTicket::Hilo, 'elena@bordadosxela.gt', null, 20 * 60,
+            PrioridadDeTicket::Baja, CanalDeTicket::Hilo, 'elena@bordadosxela.gt', null, 26 * 60,
             [
                 [OrigenDeMensaje::Taller, 0, 'Estoy en la prueba de 30 días. ¿Puedo invitar a dos operarios más o eso ya es del plan de pago?'],
             ],
         ],
         [
             476, 'Consulta sobre el punto de reorden del inventario', TemaDeTicket::Otro, EstadoDeTicket::Resuelto,
-            PrioridadDeTicket::Baja, CanalDeTicket::Hilo, 'elena@bordadosxela.gt', 'carlos@crokis.com', 72 * 60,
+            PrioridadDeTicket::Baja, CanalDeTicket::Hilo, 'elena@bordadosxela.gt', 'carlos@crokis.com', 47 * 60,
             [
                 [OrigenDeMensaje::Taller, 0, '¿El punto de reorden lo pongo en conos o en metros de hilo?'],
                 [OrigenDeMensaje::Crokis, 25, 'En la unidad con la que compra, doña Elena. Si compra por conos, en conos. Así la alerta le llega cuando le queden los conos que puso.'],
@@ -118,7 +122,7 @@ class DemoSoporteSeeder extends Seeder
         ],
         [
             475, 'No me llegó el enlace para activar la cuenta', TemaDeTicket::Otro, EstadoDeTicket::Abierto,
-            PrioridadDeTicket::Alta, CanalDeTicket::Correo, 'karla@textilesmixco.gt', 'julio@crokis.com', 48 * 60,
+            PrioridadDeTicket::Alta, CanalDeTicket::Correo, 'karla@textilesmixco.gt', 'julio@crokis.com', 49 * 60,
             [
                 [OrigenDeMensaje::Taller, 0, 'Buenas tardes, me dijeron que me llegaría un correo para entrar al sistema pero no aparece nada, ni en spam.'],
             ],
@@ -147,6 +151,11 @@ class DemoSoporteSeeder extends Seeder
             throw new RuntimeException('El DemoSoporteSeeder no se ejecuta en producción.');
         }
 
+        // Los tickets cuelgan de la base de DemoSeeder: sin «Mono Branding» y sin Paolo no hay nada que sembrar.
+        if (! Taller::query()->where('nombre', self::TALLER_BASE)->exists() || ! Usuario::query()->where('correo', self::AUTOR_BASE)->exists()) {
+            return;
+        }
+
         DB::transaction(function (): void {
             $talleres = collect(self::TALLERES)->map(fn (array $datos, string $nombre): Taller => $this->taller($nombre, $datos));
             $autores = collect(self::PERSONAS)->map(fn (array $datos, string $correo): Usuario => $this->autor($correo, $datos, $talleres));
@@ -171,7 +180,12 @@ class DemoSoporteSeeder extends Seeder
         $taller = new Taller(['nombre' => $nombre, 'departamento' => $datos['departamento'], 'municipio_zona' => $datos['zona']]);
         $taller->forceFill(['estado' => EstadoTaller::Activo, 'onboarding_completado_at' => now()])->save();
 
-        $plan = Plan::query()->where('clave', $datos['plan'])->firstOrFail();
+        $plan = Plan::query()->where('clave', $datos['plan'])->first();
+
+        if ($plan === null) {
+            return $taller;
+        }
+
         $prueba = $datos['ciclo'] === 'prueba';
 
         Suscripcion::query()->create([

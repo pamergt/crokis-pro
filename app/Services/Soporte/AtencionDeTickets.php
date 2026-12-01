@@ -124,7 +124,7 @@ final class AtencionDeTickets
             return $ticket;
         });
 
-        $this->avisarAlAutor($ticket);
+        $this->avisarAlAutor($ticket, $texto);
 
         return $ticket;
     }
@@ -211,7 +211,7 @@ final class AtencionDeTickets
      * La respuesta ya quedó guardada: si un aviso falla, se reporta y la
      * pantalla sigue (no se deshace lo que el equipo escribió).
      */
-    private function avisarAlAutor(Ticket $ticket): void
+    private function avisarAlAutor(Ticket $ticket, string $respuesta): void
     {
         $autor = $ticket->load('autor')->autor;
 
@@ -232,7 +232,7 @@ final class AtencionDeTickets
 
         // El correo es la contestación a su propia consulta: no se apaga desde «Mi cuenta».
         if ($autor->estado !== EstadoUsuario::Desactivado) {
-            $this->sinInterrumpir(fn () => $autor->notify(new RespuestaDeSoporte($ticket->numero)));
+            $this->sinInterrumpir(fn () => $autor->notify(new RespuestaDeSoporte($ticket->numero, $ticket->taller_id, $respuesta)));
         }
     }
 

@@ -76,7 +76,7 @@ class AyudaSemillasTest extends TestCase
         );
     }
 
-    public function test_la_semilla_de_demostracion_crea_los_dos_tickets_de_mono_branding(): void
+    public function test_la_semilla_de_demostracion_crea_los_ocho_tickets_del_prototipo_sin_duplicarlos(): void
     {
         $taller = $this->crearTaller(['nombre' => 'Mono Branding']);
         $paolo = Usuario::factory()->create(['correo' => 'paolo@monobranding.gt'])->refresh();
@@ -87,7 +87,8 @@ class AyudaSemillasTest extends TestCase
         $this->seed(DemoSoporteSeeder::class);
         $this->seed(DemoSoporteSeeder::class);
 
-        $this->assertSame(2, Ticket::query()->count());
+        $this->assertSame(8, Ticket::query()->count());
+        $this->assertSame(2, Ticket::query()->where('taller_id', $taller->id)->count());
         $this->assertSame(0, Ticket::query()->where('taller_id', $otro->id)->count());
 
         $abierto = Ticket::query()->with('mensajes')->where('numero', 482)->sole();

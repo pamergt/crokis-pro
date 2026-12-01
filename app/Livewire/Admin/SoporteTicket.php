@@ -12,7 +12,6 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -44,7 +43,7 @@ class SoporteTicket extends Component
 
     /** Uuid del ticket: lo único que viaja del navegador, nunca el id numérico. */
     #[Locked]
-    public string $ticket = '';
+    public string $uuid = '';
 
     /** La respuesta que se está escribiendo. */
     public string $borrador = '';
@@ -65,7 +64,7 @@ class SoporteTicket extends Component
         // Un ticket que no existe es un 404 desde la primera carga.
         $detalle->ver($ticket);
 
-        $this->ticket = $ticket;
+        $this->uuid = $ticket;
     }
 
     public function responder(bool $resolver, AtencionDeTickets $atencion): void
@@ -73,7 +72,7 @@ class SoporteTicket extends Component
         $this->authorize(self::PERMISO_ATENDER);
         $this->aviso = null;
 
-        $atencion->responder($this->ticket, $this->usuario(), $this->borrador, $resolver);
+        $atencion->responder($this->uuid, $this->usuario(), $this->borrador, $resolver);
 
         $this->reset('borrador');
     }
@@ -83,7 +82,7 @@ class SoporteTicket extends Component
         $this->authorize(self::PERMISO_ATENDER);
 
         $this->sobreElTicket(fn () => $atencion->cambiarEstado(
-            $this->ticket,
+            $this->uuid,
             $this->usuario(),
             EstadoDeTicket::tryFrom($estado) ?? throw ValidationException::withMessages(['estado' => 'Ese estado no existe.']),
         ));
@@ -96,7 +95,7 @@ class SoporteTicket extends Component
     {
         $this->authorize(self::PERMISO_ATENDER);
 
-        $this->sobreElTicket(fn () => $atencion->asignar($this->ticket, $this->usuario(), $agente === '' ? null : $agente));
+        $this->sobreElTicket(fn () => $atencion->asignar($this->uuid, $this->usuario(), $agente === '' ? null : $agente));
     }
 
     /**
@@ -111,7 +110,7 @@ class SoporteTicket extends Component
 
     public function render(AtencionDetalleDeTicket $detalle, AtencionDeTickets $atencion): View
     {
-        $ficha = $detalle->ver($this->ticket);
+        $ficha = $detalle->ver($this->uuid);
         $ticket = $ficha['ticket'];
         $puedeAtender = $this->usuario()->can(self::PERMISO_ATENDER);
 
@@ -121,7 +120,7 @@ class SoporteTicket extends Component
             'estados' => EstadoDeTicket::cases(),
             'opcionesDeAsignacion' => $this->opcionesDeAsignacion($ticket, $atencion),
             'respuestasRapidas' => RespuestasRapidas::todas(),
-            'urlDeTalleres' => Route::has('admin.talleres') ? route('admin.talleres') : route('admin.modulo', ['modulo' => 'talleres']),
+            'urlDelTaller' => $this->usuario()->can('admin.talleres.ver') ? route('admin.talleres.detalle', $ticket->taller) : null,
             'puedeEntrarComo' => $this->usuario()->can('admin.talleres.entrar_como'),
         ])->layoutData(['subtitulo' => "Ticket {$ticket->numeroVisible()}"]);
     }

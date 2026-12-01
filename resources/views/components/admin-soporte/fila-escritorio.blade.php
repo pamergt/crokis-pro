@@ -10,7 +10,7 @@
 @endphp
 
 <a href="{{ $fila['url'] }}" wire:navigate wire:key="fila-{{ $fila['uuid'] }}"
-   class="min-w-[1010px] grid {{ $columnas }} gap-3 items-center px-4 py-[11px] border-b border-borde-suave no-underline hover:bg-superficie-clara {{ $fila['sinAtender'] ? 'bg-[#FFFDFB]' : 'bg-white' }}">
+   class="min-w-[1042px] grid {{ $columnas }} gap-3 items-center px-4 py-[11px] border-b border-borde-suave no-underline hover:bg-superficie-clara {{ $fila['sinAtender'] ? 'bg-[#FFFDFB]' : 'bg-white' }}">
     <span class="flex items-center gap-2">
         <span class="w-[5px] h-[26px] flex-none rounded-full" style="background:{{ $prioridad['barra'] }}"></span>
         <span class="text-[12px] font-semibold text-primario tabular-nums">{{ $fila['numero'] }}</span>

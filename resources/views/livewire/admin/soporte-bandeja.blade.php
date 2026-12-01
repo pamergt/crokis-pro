@@ -62,7 +62,7 @@
         <div wire:loading.remove.delay wire:target="busqueda,filtrarPorEstado,asignacion,verMas" class="flex flex-col gap-[14px]">
             {{-- Escritorio: tabla --}}
             <div class="hidden lg:block border border-borde rounded-[14px] overflow-auto bg-white">
-                <div aria-hidden="true" class="min-w-[1010px] grid {{ $columnas }} gap-3 px-4 py-[10px] bg-superficie border-b border-borde text-[11px] font-semibold tracking-[.07em] uppercase text-gris">
+                <div aria-hidden="true" class="min-w-[1042px] grid {{ $columnas }} gap-3 px-4 py-[10px] bg-superficie border-b border-borde text-[11px] font-semibold tracking-[.07em] uppercase text-gris">
                     <span>Ticket</span>
                     <span>Asunto</span>
                     <span>Taller</span>

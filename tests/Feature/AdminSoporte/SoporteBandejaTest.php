@@ -9,7 +9,7 @@ use App\Enums\PrioridadDeTicket;
 use App\Models\Seguridad\Usuario;
 use App\Services\Soporte\BandejaDeTickets;
 use Illuminate\Support\Facades\DB;
-use Livewire\Exceptions\CannotUpdateLockedPropertyException;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 
 /**
  * La bandeja ya cargada: los números de arriba, los chips, los filtros, el
@@ -162,9 +162,9 @@ class SoporteBandejaTest extends PruebaDeSoporte
         $ana = Usuario::factory()->interno()->create(['nombre' => 'Ana Ruano']);
         Usuario::factory()->interno(ClaveRol::Soporte)->desactivado()->create(['nombre' => 'Diego Solís']);
 
-        $this->ticket($taller, null, ['asunto' => 'Mío', 'asignado_a_id' => $yo->getKey()]);
-        $this->ticket($taller, null, ['asunto' => 'De Ana', 'asignado_a_id' => $ana->getKey()]);
-        $this->ticket($taller, null, ['asunto' => 'Huérfano']);
+        $this->ticket($taller, null, ['asunto' => 'Ticket mío', 'asignado_a_id' => $yo->getKey()]);
+        $this->ticket($taller, null, ['asunto' => 'Ticket de otra persona', 'asignado_a_id' => $ana->getKey()]);
+        $this->ticket($taller, null, ['asunto' => 'Ticket huérfano']);
 
         $bandeja = $this->bandeja($yo)
             ->assertSee('Toda la bandeja')
@@ -172,13 +172,13 @@ class SoporteBandejaTest extends PruebaDeSoporte
             ->assertSee('De Ana Ruano')
             ->assertDontSee('Diego Solís');
 
-        $bandeja->set('asignacion', 'mios')->assertSee('Mío')->assertDontSee('De Ana')->assertDontSee('Huérfano');
-        $bandeja->set('asignacion', 'sin')->assertSee('Huérfano')->assertDontSee('De Ana')->assertDontSee('Mío');
-        $bandeja->set('asignacion', $ana->uuid)->assertSee('De Ana')->assertDontSee('Huérfano');
+        $bandeja->set('asignacion', 'mios')->assertSee('Ticket mío')->assertDontSee('Ticket de otra persona')->assertDontSee('Ticket huérfano');
+        $bandeja->set('asignacion', 'sin')->assertSee('Ticket huérfano')->assertDontSee('Ticket de otra persona')->assertDontSee('Ticket mío');
+        $bandeja->set('asignacion', $ana->uuid)->assertSee('Ticket de otra persona')->assertDontSee('Ticket huérfano')->assertDontSee('Ticket mío');
 
         // Lo que no es una opción de la lista vuelve a «Toda la bandeja», sin error de la base.
-        $bandeja->set('asignacion', 'no-es-un-uuid')->assertSee('Mío')->assertSee('De Ana')->assertSee('Huérfano');
-        $bandeja->set('asignacion', '8c4b0a1e-0000-4000-8000-000000000000')->assertSee('Huérfano');
+        $bandeja->set('asignacion', 'no-es-un-uuid')->assertSee('Ticket mío')->assertSee('Ticket de otra persona')->assertSee('Ticket huérfano');
+        $bandeja->set('asignacion', '8c4b0a1e-0000-4000-8000-000000000000')->assertSee('Ticket huérfano');
     }
 
     public function test_el_buscador_encuentra_por_numero_asunto_taller_y_autor(): void
@@ -300,6 +300,7 @@ class SoporteBandejaTest extends PruebaDeSoporte
             $ticket = $this->ticket($taller, null, ['asignado_a_id' => $agente->getKey()]);
             $this->mensaje($ticket, OrigenDeMensaje::Crokis, 'Respuesta', $agente);
         }
+        $contar(); // la primera vez llena las cachés (permisos del rol)
         $con3 = $contar();
 
         foreach (range(1, 12) as $n) {

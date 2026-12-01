@@ -30,6 +30,6 @@ final class ShellAdminComposer
             return 0;
         }
 
-        return DB::table('soporte.tickets')->where('estado', 'abierto')->count();
+        return DB::table('soporte.tickets')->whereIn('estado', ['abierto', 'en_progreso'])->count();
     }
 }
