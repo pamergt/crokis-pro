@@ -46,21 +46,19 @@ class EntregasAccesoTest extends PruebaDeEntregas
     {
         $interno = $this->crearInterno();
 
-        $this->actingAs($interno)->get(route('taller.pedidos.entregas.solo'))->assertForbidden();
+        // El workspace responde 404 a una cuenta interna: no revela que existe.
+        $this->actingAs($interno)->get(route('taller.pedidos.entregas.solo'))->assertNotFound();
     }
 
-    public function test_la_carga_diferida_responde_con_el_skeleton_y_despues_trae_el_tablero(): void
+    public function test_la_carga_diferida_trae_el_tablero_despues_del_skeleton(): void
     {
         SupportLazyLoading::$disableWhileTesting = false;
         $this->pedido(['cliente' => 'Gimnasio Titán']);
 
-        $html = $this->entrarComo($this->duenio, $this->taller)->get(route('taller.pedidos.entregas.solo'))->assertOk()->getContent();
-
-        $this->assertStringContainsString('Cargando las entregas', $html);
-        $this->assertStringNotContainsString('Gimnasio Titán', $html);
-
         $this->trabajarEn($this->taller, $this->duenio);
-        $componente = Livewire::test(Entregas::class);
+        $componente = Livewire::test(Entregas::class)
+            ->assertSee('Cargando las entregas')
+            ->assertDontSee('Gimnasio Titán');
         preg_match("/__lazyLoad\('([^']+)'\)/", html_entity_decode($componente->html()), $carga);
 
         $this->assertNotEmpty($carga, 'El skeleton debería traer la llamada que carga el tablero.');

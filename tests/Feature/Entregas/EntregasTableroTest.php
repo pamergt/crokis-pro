@@ -8,6 +8,7 @@ use App\Enums\FaseDeEnvio;
 use App\Livewire\Taller\Pedidos\Entregas;
 use App\Models\Logistica\Envio;
 use App\Models\Logistica\EnvioHistorial;
+use App\Models\Ventas\Pedido;
 use App\Services\Logistica\GestorDeEnvios;
 use App\Services\Logistica\Tablero;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ class EntregasTableroTest extends PruebaDeEntregas
      *
      * @param  array<string, mixed>  $cambios
      */
-    private function envio(\App\Models\Ventas\Pedido $pedido, string $fase, array $cambios = []): Envio
+    private function envio(Pedido $pedido, string $fase, array $cambios = []): Envio
     {
         $this->contexto()->usarTaller($this->taller);
 

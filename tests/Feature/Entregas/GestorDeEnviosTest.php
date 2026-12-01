@@ -10,7 +10,9 @@ use App\Models\Logistica\Envio;
 use App\Models\Logistica\EnvioHistorial;
 use App\Models\Plataforma\Transportista;
 use App\Services\Logistica\GestorDeEnvios;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Las reglas de los envíos: qué pedidos tienen envío, cómo se mueven las
@@ -94,7 +96,7 @@ class GestorDeEnviosTest extends PruebaDeEntregas
 
         $this->trabajarEn($this->taller, $this->duenio);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $this->expectException(ModelNotFoundException::class);
         $this->envios->mover($ajeno, FaseDeEnvio::Empacado, $this->duenio);
     }
 
@@ -291,7 +293,7 @@ class GestorDeEnviosTest extends PruebaDeEntregas
     /**
      * @param  array<string, mixed>  $cambios
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('datosInvalidos')]
+    #[DataProvider('datosInvalidos')]
     public function test_rechaza_los_datos_invalidos_con_el_error_en_su_campo(array $cambios, string $campo): void
     {
         try {

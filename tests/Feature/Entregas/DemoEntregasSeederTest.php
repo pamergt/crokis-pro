@@ -6,6 +6,7 @@ use App\Enums\EstadoPedido;
 use App\Enums\FaseDeEnvio;
 use App\Models\Logistica\Envio;
 use App\Models\Plataforma\Taller;
+use App\Models\Plataforma\Transportista;
 use App\Models\Ventas\Pedido;
 use Database\Seeders\DemoEntregasSeeder;
 
@@ -88,7 +89,7 @@ class DemoEntregasSeederTest extends PruebaDeEntregas
 
     private function envioDeTransportista(string $clave): int
     {
-        return \App\Models\Plataforma\Transportista::query()->where('clave', $clave)->value('id');
+        return Transportista::query()->where('clave', $clave)->value('id');
     }
 
     public function test_no_corre_en_produccion(): void
@@ -96,6 +97,6 @@ class DemoEntregasSeederTest extends PruebaDeEntregas
         $this->app->detectEnvironment(fn () => 'production');
 
         $this->expectException(\RuntimeException::class);
-        $this->seed(DemoEntregasSeeder::class);
+        app(DemoEntregasSeeder::class)->run();
     }
 }

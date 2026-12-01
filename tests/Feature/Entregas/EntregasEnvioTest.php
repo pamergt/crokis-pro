@@ -7,10 +7,14 @@ use App\Enums\EstadoPedido;
 use App\Enums\FaseDeEnvio;
 use App\Livewire\Taller\Pedidos\EntregasEnvio;
 use App\Models\Auditoria\RegistroAuditoria;
+use App\Models\Comunicacion\PlantillaMensaje;
 use App\Models\Logistica\Envio;
 use App\Models\Seguridad\Permiso;
 use App\Models\Seguridad\Rol;
+use App\Models\Seguridad\Usuario;
 use App\Services\Logistica\GestorDeEnvios;
+use Illuminate\Support\Facades\Cache;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 /**
@@ -27,9 +31,9 @@ class EntregasEnvioTest extends PruebaDeEntregas
     }
 
     /**
-     * @return \Livewire\Features\SupportTesting\Testable
+     * @return Testable
      */
-    private function panel(?\App\Models\Seguridad\Usuario $persona = null)
+    private function panel(?Usuario $persona = null)
     {
         $this->trabajarEn($this->taller, $persona ?? $this->duenio);
 
@@ -286,7 +290,7 @@ class EntregasEnvioTest extends PruebaDeEntregas
         // A Ventas se le quita el permiso de ver precios: el costo ni sale del servidor.
         $ventas = $this->crearMiembro($this->taller, ClaveRol::Ventas);
         Rol::porClave(ClaveRol::Ventas)->permisos()->detach(Permiso::query()->where('clave', 'pedidos.ver_precios')->value('id'));
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
 
         $this->panel($ventas)
             ->dispatch('abrir-envio', pedido: $pedido->uuid)
@@ -325,7 +329,7 @@ class EntregasEnvioTest extends PruebaDeEntregas
     {
         $this->taller->forceFill(['nombre' => 'Mono Branding', 'formato_fecha' => 'D MMM AAAA'])->save();
         $this->contexto()->usarTaller($this->taller);
-        \App\Models\Comunicacion\PlantillaMensaje::query()->create([
+        PlantillaMensaje::query()->create([
             'taller_id' => $this->taller->getKey(), 'clave' => 'listo', 'etiqueta' => 'Listo para entrega',
             'texto' => '{taller}: {cliente}, tu pedido {pedido} ({producto}) va en camino. Fecha: {fecha}. {saldo}',
         ]);
