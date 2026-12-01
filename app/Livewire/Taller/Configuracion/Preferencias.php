@@ -104,20 +104,21 @@ class Preferencias extends Component
     public function render(ConfiguracionDelTaller $configuracion): View
     {
         $taller = $this->taller();
-        $plantillas = $configuracion->plantillasDe($taller);
+        $etiquetas = array_map(static fn (array $plantilla): string => $plantilla['etiqueta'], $configuracion->plantillasDe($taller));
 
         return view('livewire.taller.configuracion.preferencias', [
             'modosDeIva' => Taller::MODOS_IVA,
             'formatosDeFecha' => ConfiguracionDelTaller::FORMATOS_FECHA,
             'formatosDeNumero' => ConfiguracionDelTaller::FORMATOS_NUMERO,
             'zonasHorarias' => $configuracion->zonasHorarias($taller),
-            'etiquetas' => array_map(static fn (array $plantilla): string => $plantilla['etiqueta'], $plantillas),
+            'etiquetas' => $etiquetas,
             'actual' => array_key_exists($this->plantillaActual, $this->plantillas) ? $this->plantillaActual : array_key_first($this->plantillas),
             'variables' => PlantillaMensaje::VARIABLES,
             'vistaPrevia' => $this->vistaPrevia($taller),
             'largoMaximo' => self::LARGO_MAXIMO_DE_PLANTILLA,
             'ejemplo' => 'Q '.$this->formatoNumero.' · '.(self::FECHAS_DE_EJEMPLO[$this->formatoFecha] ?? ''),
             'muestras' => [
+                'etiquetas' => $etiquetas,
                 'fijas' => [...self::MUESTRAS, 'taller' => $taller->nombre],
                 'fechas' => self::FECHAS_DE_EJEMPLO,
                 'saldos' => self::SALDOS_DE_EJEMPLO,

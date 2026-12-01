@@ -17,7 +17,8 @@
     @if ($icono)
         <x-icono :nombre="$icono" tamano="18" trazo="2" />
     @else
-        <span class="size-[23px] flex-none rounded-full border-[2.5px] border-primario-borde border-t-primario animate-girar [animation-duration:.8s]"></span>
+        {{-- Caja de contenido, como en el diseño: el navegador ajusta el borde de 2.5 px a píxeles enteros y la suma cambia con la pantalla. --}}
+        <span class="box-content size-[18px] flex-none rounded-full border-[2.5px] border-primario-borde border-t-primario animate-girar [animation-duration:.8s]"></span>
     @endif
     <span class="flex-1 min-w-0 text-[13.5px] leading-[1.45] font-medium text-pretty">{{ $slot }}</span>
 </div>

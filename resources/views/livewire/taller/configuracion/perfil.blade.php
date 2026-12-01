@@ -4,7 +4,7 @@
     $accion = 'min-h-[38px] px-[14px] bg-white border-[1.5px] border-borde rounded-[9px] text-[13px] font-semibold';
 @endphp
 
-<form wire:submit="guardar" novalidate class="min-w-0 flex flex-col gap-4"
+<div class="min-w-0 flex flex-col gap-4"
       x-on:configuracion-con-errores="setTimeout(() => $el.querySelector('[aria-invalid=true]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)">
 
     @if ($editando)
@@ -98,12 +98,13 @@
     </x-configuracion.tarjeta>
 
     <x-configuracion.tarjeta titulo="Contacto y horarios">
+        {{-- Los ejemplos solo aparecen al editar: en solo lectura parecerían datos del taller. --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-[14px]">
-            <x-configuracion.campo id="cf-tel" etiqueta="Teléfono del taller" wire:model="telefono" inputmode="tel" placeholder="2245 8890" maxlength="20"
+            <x-configuracion.campo id="cf-tel" etiqueta="Teléfono del taller" wire:model="telefono" inputmode="tel" :placeholder="$editando ? '2245 8890' : null" maxlength="20"
                                    :editable="$editando" :error="$errors->first('telefono')" />
-            <x-configuracion.campo id="cf-wa" etiqueta="WhatsApp" wire:model="whatsapp" inputmode="tel" placeholder="5548 2210" maxlength="20"
+            <x-configuracion.campo id="cf-wa" etiqueta="WhatsApp" wire:model="whatsapp" inputmode="tel" :placeholder="$editando ? '5548 2210' : null" maxlength="20"
                                    :editable="$editando" :error="$errors->first('whatsapp')" />
-            <x-configuracion.campo id="cf-correo" etiqueta="Correo de contacto" type="email" wire:model="correo" placeholder="hola@tutaller.com" maxlength="190"
+            <x-configuracion.campo id="cf-correo" etiqueta="Correo de contacto" type="email" wire:model="correo" :placeholder="$editando ? 'hola@tutaller.com' : null" maxlength="190"
                                    :editable="$editando" :error="$errors->first('correo')" />
         </div>
 
@@ -138,4 +139,4 @@
     </x-configuracion.tarjeta>
 
     <x-configuracion.pie :editando="$editando" :con-errores="$errors->any()" />
-</form>
+</div>

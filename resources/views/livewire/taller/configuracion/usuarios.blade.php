@@ -32,7 +32,7 @@
                 <span class="text-[12.5px] text-gris">{{ $resumen }}</span>
             </div>
             @if ($puedeGestionar)
-                <button type="button" x-on:click="$wire.correo = ''; $wire.rol = @js(\App\Enums\ClaveRol::Operario->value); $wire.invitando = true"
+                <button type="button" x-on:click="$wire.correo = ''; $wire.rol = @js($rolSugerido); $wire.invitando = true"
                         class="flex items-center justify-center gap-[9px] flex-none min-h-11 w-full lg:w-auto px-[17px] bg-primario text-white rounded-[10px] text-[14px] font-semibold shadow-boton hover:brightness-[1.08] hover:-translate-y-px">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"></path><path d="M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M18 8v6M15 11h6"></path></svg>
                     Invitar usuario
@@ -105,8 +105,10 @@
         <x-configuracion.ventana id="cf-invitar" titulo="Invitar usuario" descripcion="Le llega un correo con un enlace para activar su cuenta en tu taller."
                                  abierta="$wire.invitando" cerrar="$wire.invitando = false">
             {{-- El correo se revisa mientras se escribe; el servidor lo vuelve a validar al enviar. --}}
-            <form wire:submit="invitar" novalidate class="flex-1 min-h-0 flex flex-col"
+            <form novalidate class="flex-1 min-h-0 flex flex-col"
+                  x-on:submit.prevent="if (listo && ! enviando) { enviando = true; $wire.invitar().finally(() => enviando = false) }"
                   x-data="{
+                      enviando: false,
                       get listo() { return /.+@.+\..+/.test($wire.correo) },
                       get malEscrito() { return $wire.correo !== '' && ! this.listo },
                       get rechazado() { return @js($errors->has('correo')) && $wire.correo === @js($correo) },
@@ -143,12 +145,10 @@
                 </div>
 
                 <div class="flex-none flex gap-[10px] px-5 pt-4 pb-5 border-t border-borde">
-                    <button type="submit" x-bind:disabled="! listo"
+                    <button type="submit" x-bind:disabled="! listo || enviando"
                             x-bind:class="{ 'bg-primario': listo, 'bg-primario-borde': ! listo }"
-                            class="flex-1 min-h-12 text-white rounded-[10px] text-[15px] font-semibold enabled:hover:brightness-[1.08] {{ filter_var($correo, FILTER_VALIDATE_EMAIL) ? 'bg-primario' : 'bg-primario-borde' }}">
-                        <span wire:loading.remove wire:target="invitar">Enviar invitación</span>
-                        <span wire:loading wire:target="invitar">Enviando…</span>
-                    </button>
+                            class="flex-1 min-h-12 text-white rounded-[10px] text-[15px] font-semibold enabled:hover:brightness-[1.08] {{ filter_var($correo, FILTER_VALIDATE_EMAIL) ? 'bg-primario' : 'bg-primario-borde' }}"
+                            x-text="enviando ? 'Enviando…' : 'Enviar invitación'">Enviar invitación</button>
                     <button type="button" x-on:click="$wire.invitando = false"
                             class="flex-none min-h-12 px-[18px] bg-white text-gris border-[1.5px] border-borde rounded-[10px] text-[14.5px] font-medium hover:border-primario">Cancelar</button>
                 </div>

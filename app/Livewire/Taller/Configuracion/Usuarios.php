@@ -156,6 +156,7 @@ class Usuarios extends Component
         return view('livewire.taller.configuracion.usuarios', [
             'yo' => Auth::id(),
             'puedeGestionar' => Auth::user()->can('usuarios.gestionar'),
+            'rolSugerido' => self::ROL_SUGERIDO->value,
             'resumen' => self::resumen($membresias),
             'conteoPorRol' => $membresias->countBy('rol_id'),
         ]);

@@ -4,11 +4,12 @@
  * vista previa con datos de muestra). El estado vive en Livewire (`$wire`);
  * acá solo se calcula lo que se ve.
  *
- *   <form x-data="preferenciasDelTaller({ fijas, fechas, saldos })">
+ *   <div x-data="preferenciasDelTaller({ etiquetas, fijas, fechas, saldos })">
+ *       <label x-text="titulo"></label>
  *       <textarea x-ref="texto" x-model="$wire.plantillas[clave]" x-on:blur="recordarCursor($el)"></textarea>
  *       <button x-on:click="insertar('{cliente}', 600)">{cliente}</button>
  *       <span x-text="vistaPrevia"></span>
- *   </form>
+ *   </div>
  */
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('preferenciasDelTaller', (muestras) => ({
@@ -17,6 +18,10 @@ document.addEventListener('alpine:init', () => {
 
         get clave() {
             return this.$wire.plantillaActual;
+        },
+
+        get titulo() {
+            return `Mensaje de "${muestras.etiquetas[this.clave] ?? ''}"`;
         },
 
         get texto() {

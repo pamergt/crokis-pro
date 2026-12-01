@@ -13,7 +13,7 @@
     $puntos = ['confirmado' => 'bg-primario', 'produccion' => 'bg-ambar', 'listo' => 'bg-exito', 'saldo' => 'bg-coral'];
 @endphp
 
-<form wire:submit="guardar" novalidate class="min-w-0 flex flex-col gap-4" x-data="preferenciasDelTaller(@js($muestras))"
+<div class="min-w-0 flex flex-col gap-4" x-data="preferenciasDelTaller(@js($muestras))"
       x-on:configuracion-con-errores="setTimeout(() => $el.querySelector('[aria-invalid=true]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)">
 
     @if ($editando)
@@ -116,13 +116,13 @@
             @endforeach
         </div>
 
-        <div class="flex flex-col gap-[7px]" x-data="{ etiquetas: @js($etiquetas) }">
-            <label for="cf-plantilla" class="text-[13px] font-medium text-tinta" x-text="'Mensaje de &quot;' + etiquetas[clave] + '&quot;'">Mensaje de "{{ $etiquetas[$actual] }}"</label>
+        <div class="flex flex-col gap-[7px]">
+            <label for="cf-plantilla" class="text-[13px] font-medium text-tinta" x-text="titulo">Mensaje de "{{ $etiquetas[$actual] }}"</label>
             <textarea id="cf-plantilla" x-ref="texto" x-model="$wire.plantillas[clave]" x-on:blur="recordarCursor($el)" rows="4" maxlength="{{ $largoMaximo }}" @readonly(! $editando)
                       aria-invalid="{{ $errors->has('plantillas.*') ? 'true' : 'false' }}"
                       class="w-full box-border px-[13px] py-3 text-[14.5px] leading-[1.55] border-[1.5px] rounded-[10px] outline-none resize-y focus:border-primario focus:shadow-foco {{ $control }} {{ $errors->has("plantillas.{$actual}") ? 'border-error' : 'border-borde' }}">{{ $plantillas[$actual] }}</textarea>
             @foreach ($etiquetas as $clave => $etiqueta)
-                <x-configuracion.error-campo :mensaje="$errors->first('plantillas.'.$clave)" x-show="clave === '{{ $clave }}'" />
+                <x-configuracion.error-campo :mensaje="$errors->first('plantillas.'.$clave)" :x-show="'clave === '.\Illuminate\Support\Js::from($clave)" />
             @endforeach
         </div>
 
@@ -130,7 +130,7 @@
             <span class="text-[12.5px] text-gris">Tocá una variable para insertarla</span>
             <div class="flex flex-wrap gap-2">
                 @foreach ($variables as $variable)
-                    <button type="button" @disabled(! $editando) x-on:click="insertar('{{ $variable }}', {{ $largoMaximo }})"
+                    <button type="button" @disabled(! $editando) x-on:click="insertar(@js($variable), {{ $largoMaximo }})"
                             class="min-h-[34px] px-[11px] bg-superficie text-primario border border-borde rounded-lg text-[12px] font-semibold enabled:hover:border-primario enabled:hover:bg-primario-suave">{{ $variable }}</button>
                 @endforeach
             </div>
@@ -143,4 +143,4 @@
     </x-configuracion.tarjeta>
 
     <x-configuracion.pie :editando="$editando" :con-errores="$errors->any()" guardar="Guardar" />
-</form>
+</div>
