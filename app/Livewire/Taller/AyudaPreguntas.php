@@ -43,9 +43,11 @@ class AyudaPreguntas extends Component
      */
     public function placeholder(): View
     {
+        $centro = app(CentroDeAyuda::class);
+
         return view('livewire.taller.ayuda-preguntas-cargando', [
-            'temas' => app(CentroDeAyuda::class)->temas(),
-            'total' => app(CentroDeAyuda::class)->total(),
+            'temas' => $centro->temas(),
+            'total' => $centro->total(),
         ]);
     }
 
