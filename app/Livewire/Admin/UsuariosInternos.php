@@ -156,11 +156,7 @@ class UsuariosInternos extends Component
         $this->validate(
             [
                 'nombre' => ['required', 'string', 'min:3', 'max:120'],
-                'correo' => [
-                    'bail', 'required', 'string', 'email', 'max:190',
-                    $this->reglaDeDominioInterno(),
-                    Rule::unique(Usuario::class, 'correo')->ignore($usuario),
-                ],
+                'correo' => ['bail', 'required', 'string', 'email', 'max:190', Rule::unique(Usuario::class, 'correo')->ignore($usuario)],
                 'rol' => $this->reglasDeRol(),
             ],
             [
@@ -212,11 +208,6 @@ class UsuariosInternos extends Component
 
             $this->reenviados = array_values(array_unique([...$this->reenviados, $usuario->uuid]));
         });
-    }
-
-    public function descartarAviso(): void
-    {
-        $this->aviso = null;
     }
 
     // --- Datos de la pantalla ---------------------------------------------
@@ -471,20 +462,6 @@ class UsuariosInternos extends Component
     private function reglasDeRol(): array
     {
         return ['required', 'string', Rule::in($this->roles->pluck('clave')->all())];
-    }
-
-    /**
-     * El equipo interno usa correos de su propio dominio, también al editarlos.
-     */
-    private function reglaDeDominioInterno(): Closure
-    {
-        return static function (string $atributo, mixed $valor, Closure $fallar): void {
-            $dominio = (string) config('crokis.acceso.dominio_interno');
-
-            if ($dominio !== '' && ! str_ends_with((string) $valor, '@'.$dominio)) {
-                $fallar("El equipo interno usa correos @{$dominio}.");
-            }
-        };
     }
 
     private static function normalizarCorreo(string $correo): string

@@ -70,7 +70,7 @@
                     @endif
                 </div>
 
-                <livewire:compartido.campana />
+                <livewire:compartido.campana variante="admin" />
 
                 <x-admin.menu-usuario :usuario="$usuario" :rol-nombre="$rolNombre" />
             </header>

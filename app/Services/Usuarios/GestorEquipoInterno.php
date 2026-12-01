@@ -44,6 +44,11 @@ final class GestorEquipoInterno
             return;
         }
 
+        // El dominio se exige al cambiar el correo, no a quien ya lo tenía distinto.
+        if ($usuario->isDirty('correo')) {
+            GestorInvitaciones::exigirDominioInterno($usuario->correo);
+        }
+
         $cambios = $usuario->getDirty();
         $usuario->save();
 

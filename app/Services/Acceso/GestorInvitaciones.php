@@ -103,11 +103,7 @@ final class GestorInvitaciones
             throw ValidationException::withMessages(['rol' => 'Ese rol no existe en el equipo interno.']);
         }
 
-        $dominio = (string) config('crokis.acceso.dominio_interno');
-
-        if ($dominio !== '' && ! str_ends_with($correo, '@'.$dominio)) {
-            throw ValidationException::withMessages(['correo' => "El equipo interno usa correos @{$dominio}."]);
-        }
+        self::exigirDominioInterno($correo);
 
         if (Usuario::withTrashed()->where('correo', $correo)->exists()) {
             throw ValidationException::withMessages(['correo' => 'Ya existe una cuenta con ese correo.']);
@@ -306,6 +302,20 @@ final class GestorInvitaciones
                 tallerId: $taller?->getKey(),
                 aviso: 'invitacion_aceptada',
             );
+        }
+    }
+
+    /**
+     * El equipo interno usa correos de su propio dominio.
+     *
+     * @throws ValidationException
+     */
+    public static function exigirDominioInterno(string $correo): void
+    {
+        $dominio = (string) config('crokis.acceso.dominio_interno');
+
+        if ($dominio !== '' && ! str_ends_with(mb_strtolower(trim($correo)), '@'.$dominio)) {
+            throw ValidationException::withMessages(['correo' => "El equipo interno usa correos @{$dominio}."]);
         }
     }
 

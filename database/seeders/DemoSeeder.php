@@ -17,12 +17,15 @@ use App\Models\Plataforma\Plan;
 use App\Models\Plataforma\Suscripcion;
 use App\Models\Plataforma\Taller;
 use App\Models\Plataforma\TallerHorario;
+use App\Models\Seguridad\Invitacion;
 use App\Models\Seguridad\Membresia;
 use App\Models\Seguridad\Rol;
 use App\Models\Seguridad\Usuario;
+use App\Services\Acceso\GestorSesiones;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -49,16 +52,23 @@ class DemoSeeder extends Seeder
             $this->personaConVariosTalleres();
 
             $this->notificaciones($paolo);
+            $this->call(DemoOperacionSeeder::class);
         });
     }
 
     private function equipoInterno(): void
     {
-        $this->usuario('Julio Mendoza', 'julio@crokis.com', TipoUsuario::Interno, rolInterno: ClaveRol::SuperAdmin);
-        $this->usuario('Ana Ruano', 'ana@crokis.com', TipoUsuario::Interno, rolInterno: ClaveRol::SuperAdmin);
-        $this->usuario('Carlos Batz', 'carlos@crokis.com', TipoUsuario::Interno, rolInterno: ClaveRol::Soporte);
-        $this->usuario('Fernanda Ríos', 'fernanda@crokis.com', TipoUsuario::Interno, EstadoUsuario::Pendiente, ClaveRol::Soporte);
-        $this->usuario('Diego Solís', 'diego@crokis.com', TipoUsuario::Interno, EstadoUsuario::Desactivado, ClaveRol::Soporte);
+        $julio = $this->usuario('Julio Mendoza', 'julio@crokis.com', TipoUsuario::Interno, rolInterno: ClaveRol::SuperAdmin);
+        $ana = $this->usuario('Ana Ruano', 'ana@crokis.com', TipoUsuario::Interno, rolInterno: ClaveRol::SuperAdmin);
+        $carlos = $this->usuario('Carlos Batz', 'carlos@crokis.com', TipoUsuario::Interno, rolInterno: ClaveRol::Soporte);
+        $fernanda = $this->usuario('Fernanda Ríos', 'fernanda@crokis.com', TipoUsuario::Interno, EstadoUsuario::Pendiente, ClaveRol::Soporte);
+        $diego = $this->usuario('Diego Solís', 'diego@crokis.com', TipoUsuario::Interno, EstadoUsuario::Desactivado, ClaveRol::Soporte);
+
+        $ana->forceFill(['ultimo_ingreso_at' => now()->subHours(2)])->save();
+        $carlos->forceFill(['ultimo_ingreso_at' => now()->subMinutes(20)])->save();
+        $diego->forceFill(['ultimo_ingreso_at' => now()->subMonths(4)])->save();
+
+        $this->invitacionPendiente($fernanda, null, ClaveRol::Soporte, $julio, diasAtras: 3);
     }
 
     private function monoBranding(): Usuario
@@ -81,7 +91,9 @@ class DemoSeeder extends Seeder
         $this->miembro($taller, $paolo, ClaveRol::Dueno, principal: true);
         $this->miembro($taller, $this->usuario('Luis Pérez', 'luis@monobranding.gt'), ClaveRol::Gerente, invitador: $paolo);
         $this->miembro($taller, $this->usuario('Marta Cifuentes', 'marta@monobranding.gt'), ClaveRol::Ventas, invitador: $paolo);
-        $this->miembro($taller, $this->usuario('Elder Ramírez', 'elder.ramirez@gmail.com', estado: EstadoUsuario::Pendiente), ClaveRol::Operario, EstadoMembresia::Pendiente, invitador: $paolo);
+        $elder = $this->usuario('Elder Ramírez', 'elder.ramirez@gmail.com', estado: EstadoUsuario::Pendiente);
+        $this->miembro($taller, $elder, ClaveRol::Operario, EstadoMembresia::Pendiente, invitador: $paolo);
+        $this->invitacionPendiente($elder, $taller, ClaveRol::Operario, $paolo, diasAtras: 1);
         $this->miembro($taller, $this->usuario('Sandra Coc', 'sandra@monobranding.gt'), ClaveRol::Ventas, EstadoMembresia::Desactivado, invitador: $paolo);
 
         $this->horarios($taller);
@@ -207,6 +219,26 @@ class DemoSeeder extends Seeder
             'es_principal' => $principal,
             'invitado_por_id' => $invitador?->getKey(),
             'aceptada_at' => $estado === EstadoMembresia::Pendiente ? null : now(),
+        ]);
+    }
+
+    /**
+     * Invitación sin aceptar, para que «Reenviar» tenga sobre qué actuar. El
+     * token es aleatorio y no se guarda en ningún lado: el enlace original
+     * de esta invitación de demostración no existe.
+     */
+    private function invitacionPendiente(Usuario $usuario, ?Taller $taller, ClaveRol $rol, Usuario $invitador, int $diasAtras): void
+    {
+        $envio = now()->subDays($diasAtras);
+
+        Invitacion::query()->create([
+            'token_hash' => GestorSesiones::hash(Str::random(64)),
+            'usuario_id' => $usuario->getKey(),
+            'taller_id' => $taller?->getKey(),
+            'rol_id' => Rol::porClave($rol)->getKey(),
+            'invitado_por_id' => $invitador->getKey(),
+            'ultimo_envio_at' => $envio,
+            'expira_at' => $envio->copy()->addDays((int) config('crokis.acceso.invitacion.dias_vigencia')),
         ]);
     }
 

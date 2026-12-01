@@ -6,24 +6,44 @@
         'exito' => ['bg-[#F5FBF8]', 'bg-exito-suave', 'text-exito', 'check'],
         'info' => ['bg-superficie-clara', 'bg-primario-suave', 'text-primario', 'campana'],
     ];
+
+    // Medidas y textos de cada shell, tal como los dibuja su prototipo.
+    $shell = [
+        'taller' => [
+            'boton' => 'size-11 lg:size-[42px] rounded-[10px]',
+            'icono' => 19,
+            'punto' => 'top-[9px] right-[10px] lg:top-2 lg:right-[9px]',
+            'panel' => '-right-[58px] lg:right-0 lg:mt-3 w-[304px] lg:w-[340px] rounded-[14px]',
+            'titulo' => 'Notificaciones',
+            'marcar' => 'Marcar todas como leídas',
+        ],
+        'admin' => [
+            'boton' => 'size-11 lg:size-10 rounded-[9px]',
+            'icono' => 18,
+            'punto' => 'top-[9px] right-[10px] lg:top-[7px] lg:right-2',
+            'panel' => '-right-[56px] lg:right-0 lg:mt-3 w-[300px] lg:w-[330px] rounded-[13px]',
+            'titulo' => 'Novedades del equipo',
+            'marcar' => 'Marcar leídas',
+        ],
+    ][$variante];
 @endphp
 
 <div class="relative flex-none order-1 lg:order-none" x-data="{ abierta: false }" x-on:keydown.escape.window="abierta = false" x-on:click.outside="abierta = false">
     <button type="button" x-on:click="abierta = !abierta" aria-label="Notificaciones" x-bind:aria-expanded="abierta"
-            class="relative size-11 lg:size-[42px] flex items-center justify-center border-[1.5px] rounded-[10px] text-tinta hover:border-primario"
+            class="relative flex items-center justify-center border-[1.5px] text-tinta hover:border-primario {{ $shell['boton'] }}"
             x-bind:class="abierta ? 'bg-superficie border-primario' : 'bg-white border-borde'">
-        <x-icono nombre="campana" tamano="19" trazo="1.9" />
+        <x-icono nombre="campana" :tamano="$shell['icono']" trazo="1.9" />
         @if ($this->sinLeer > 0)
-            <span class="absolute top-[9px] right-[10px] lg:top-2 lg:right-[9px] size-2 rounded-full bg-coral border-[1.5px] border-white"></span>
+            <span class="absolute size-2 rounded-full bg-coral border-[1.5px] border-white {{ $shell['punto'] }}"></span>
         @endif
     </button>
 
     <div x-show="abierta" x-cloak x-transition.opacity.duration.120ms
-         class="absolute z-40 top-full -right-[58px] lg:right-0 lg:mt-3 w-[304px] lg:w-[340px] bg-white border border-borde rounded-[14px] shadow-flotante overflow-hidden">
+         class="absolute z-40 top-full bg-white border border-borde shadow-flotante overflow-hidden {{ $shell['panel'] }}">
         <div class="flex items-center justify-between gap-[10px] px-4 py-[14px] border-b border-borde">
-            <span class="text-[14px] font-semibold">Notificaciones</span>
+            <span class="text-[14px] font-semibold">{{ $shell['titulo'] }}</span>
             @if ($this->sinLeer > 0)
-                <button type="button" wire:click="marcarTodasComoLeidas" class="p-0 bg-transparent border-0 text-[12.5px] font-medium text-primario hover:text-primario-fuerte">Marcar todas como leídas</button>
+                <button type="button" wire:click="marcarTodasComoLeidas" class="p-0 bg-transparent border-0 text-[12.5px] font-medium text-primario hover:text-primario-fuerte">{{ $shell['marcar'] }}</button>
             @endif
         </div>
 

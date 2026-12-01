@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -19,6 +20,10 @@ class Campana extends Component
     private const VISIBLES = 8;
 
     private const MAXIMO = 50;
+
+    /** `taller` o `admin`: cada shell dibuja la campana con sus propias medidas y textos. */
+    #[Locked]
+    public string $variante = 'taller';
 
     public bool $verTodas = false;
 
