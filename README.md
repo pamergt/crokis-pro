@@ -76,6 +76,7 @@ php artisan crokis:crear-admin "Nombre Apellido" correo@crokis.com
 - **Sin registro abierto.** Las cuentas nacen de una invitación con enlace de un solo uso, que se anula si desactivan a la persona. A una cuenta que ya existe nunca se le cambia la contraseña desde una invitación.
 - **Permisos en el servidor.** Cada rol es un conjunto de permisos guardado en la base (`seguridad.rol_permiso`); rutas y acciones los validan siempre, además de ocultar el menú.
 - **Aislamiento entre talleres en dos capas**: scope global de Eloquent y Row-Level Security de PostgreSQL. Una consulta que olvide el filtro tampoco puede leer ni escribir datos de otro taller.
+- **«Entrar como este taller»** (soporte): el equipo interno trabaja dentro de un taller con la identidad de su dueño, con permiso propio (`admin.talleres.entrar_como`) y un motivo escrito. Es una sesión aparte de 60 minutos duros (no se renueva con el uso), atada a ese taller, revocable y que deja de valer si quien la abrió se desactiva. El dueño recibe un aviso, un banner permanente muestra la salida, la bitácora registra a la persona de Crokis y no al dueño, y mientras dura no se cambian contraseña, correo ni equipo, ni se cambia de taller.
 - **Bitácora de solo inserción** (`auditoria.registros`): la base rechaza cualquier `UPDATE` o `DELETE`.
 - Cabeceras de seguridad y Content Security Policy con nonce en toda respuesta.
 
@@ -123,6 +124,6 @@ Las convenciones del proyecto (idioma del código, tenencia, permisos y cómo po
 
 ## Estado
 
-**Fase 1 (esta entrega):** base del proyecto, base de datos completa, login tokenizado, usuarios, roles y permisos, shell del workspace y del panel, pantallas de acceso, Inicio, Configuración del taller, Mi cuenta y Usuarios internos.
+**Fase 1:** base del proyecto, base de datos completa, login tokenizado, usuarios, roles y permisos, shell del workspace y del panel, pantallas de acceso, Inicio, Configuración del taller, Mi cuenta y Usuarios internos.
 
 **Siguientes fases**, en el orden del documento de contexto: catálogo, clientes y máquinas → pedidos → producción → entregas → inventario, finanzas y reportes → panel admin (talleres, planes, soporte, configuración) → facturación del plan. Los módulos pendientes ya tienen su lugar en el menú, sus tablas y sus permisos.

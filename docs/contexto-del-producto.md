@@ -294,4 +294,9 @@ Estas decisiones se tomaron con el dueño del producto y **prevalecen** sobre el
 - **Varios talleres por persona:** una persona puede pertenecer a varios talleres con un rol en cada uno (`seguridad.membresias`), y elige con cuál trabajar en «Elegí tu taller». Reemplaza el `taller_id` único por usuario de la sección 8.
 - **Entrega por fases:** primero base, acceso, shell, Inicio, Configuración del taller, Mi cuenta y Usuarios internos; después los módulos en el orden de la sección 11.
 
+- **Entrar como este taller:** sesión de impersonación de 60 minutos duros, con motivo obligatorio, aviso al dueño, banner permanente y bitácora a nombre de quien del equipo interno está detrás. Mientras dura no se cambian credenciales ni equipo y no se cambia de taller.
+- **Límites del plan:** usuarios y máquinas se frenan donde se agregan; los pedidos del mes, al registrar un pedido o confirmar un borrador (los borradores no cuentan). Un límite vacío es «sin límite».
+- **Saldo de un cliente:** sale de la misma fuente que Finanzas: lo abonado de un pedido nunca pasa de su total.
+- **Asistente de alta:** el dueño de un taller recién activado entra al asistente desde Inicio; «Terminar después» lo deja trabajar esa sesión.
+
 Pendientes que siguen abiertos (sección 12): pasarela de pago, límites definitivos del plan Gratis y vista móvil reducida del Operario. La matriz de roles internos quedó como la dibuja la pantalla «Usuarios internos»: Super-admin y Soporte.
