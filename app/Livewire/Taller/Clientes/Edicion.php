@@ -54,11 +54,6 @@ class Edicion extends Component
         $this->authorize('clientes.gestionar');
     }
 
-    public function cerrar(): void
-    {
-        $this->dispatch('cerrar-panel');
-    }
-
     public function mount(string $uuid): void
     {
         $cliente = $this->cliente($uuid);
@@ -73,6 +68,11 @@ class Edicion extends Component
         $this->nit = (string) $cliente->nit;
         $this->correo = (string) $cliente->correo;
         $this->direccion = (string) $cliente->direccion;
+    }
+
+    public function cerrar(): void
+    {
+        $this->dispatch('cerrar-panel');
     }
 
     public function guardar(RegistroDeClientes $registro): void

@@ -74,11 +74,6 @@ class NuevoPedido extends Component
         $this->authorize('pedidos.gestionar');
     }
 
-    public function cerrar(): void
-    {
-        $this->dispatch('cerrar-panel');
-    }
-
     public function mount(string $uuid): void
     {
         $this->uuid = $uuid;
@@ -88,6 +83,11 @@ class NuevoPedido extends Component
 
         $this->categoria = $primera?->uuid ?? '';
         $this->elegirServicio($primera?->servicios->first());
+    }
+
+    public function cerrar(): void
+    {
+        $this->dispatch('cerrar-panel');
     }
 
     public function updatedCategoria(): void
