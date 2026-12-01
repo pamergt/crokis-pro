@@ -140,7 +140,7 @@ final class GestorInvitaciones
             ->latest('id')
             ->first();
 
-        if ($anterior === null) {
+        if ($anterior === null || ! $this->estaPendiente($usuario, $taller)) {
             throw ValidationException::withMessages(['invitacion' => 'Esa persona no tiene una invitación pendiente.']);
         }
 
@@ -155,6 +155,23 @@ final class GestorInvitaciones
 
             return $this->emitir($usuario, $anterior->rol, $invitador, $taller, $anterior->envios + 1);
         });
+    }
+
+    /**
+     * Quien se desactivó, o ya activó su cuenta, no tiene nada que reenviar:
+     * en un taller, su membresía tiene que seguir pendiente; en el equipo
+     * interno, la cuenta.
+     */
+    private function estaPendiente(Usuario $usuario, ?Taller $taller): bool
+    {
+        if ($taller === null) {
+            return $usuario->estado === EstadoUsuario::Pendiente;
+        }
+
+        return $taller->membresias()
+            ->where('usuario_id', $usuario->getKey())
+            ->where('estado', EstadoMembresia::Pendiente)
+            ->exists();
     }
 
     /**

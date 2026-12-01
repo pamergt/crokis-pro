@@ -91,6 +91,32 @@ class EndurecimientoTest extends TestCase
         $this->assertSame(EstadoMembresia::Desactivado, $membresia->fresh()->estado);
     }
 
+    public function test_no_se_reenvia_la_invitacion_a_quien_fue_desactivado_ni_a_quien_ya_activo_su_cuenta(): void
+    {
+        Notification::fake();
+        $taller = $this->crearTaller();
+        $duenio = $this->duenoDe($taller);
+        $gestor = app(GestorInvitaciones::class);
+
+        $this->invitar($taller, 'desactivado@taller.gt', ClaveRol::Ventas, $duenio);
+        $membresia = $taller->membresias()->whereHas('usuario', fn ($q) => $q->where('correo', 'desactivado@taller.gt'))->sole();
+        app(GestorEquipoTaller::class)->desactivar($membresia, $duenio);
+
+        try {
+            $gestor->reenviar($membresia->usuario, $taller, $duenio);
+            $this->fail('Se reenvió la invitación a una persona desactivada.');
+        } catch (ValidationException $excepcion) {
+            $this->assertArrayHasKey('invitacion', $excepcion->errors());
+        }
+
+        // Quien ya es miembro activo tampoco tiene invitación que reenviar.
+        $activo = $this->crearMiembro($taller, ClaveRol::Operario);
+
+        $this->expectException(ValidationException::class);
+
+        $gestor->reenviar($activo, $taller, $duenio);
+    }
+
     public function test_desactivar_a_un_interno_anula_su_invitacion_pendiente(): void
     {
         Notification::fake();
