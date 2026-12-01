@@ -1,0 +1,20 @@
+{{--
+    Lista desplegable del editor de máquinas: etiqueta y casilla de 46 px.
+    Las <option> van en el slot.
+--}}
+@props(['id', 'etiqueta', 'campo'])
+
+<div class="flex flex-col gap-[7px]">
+    <label for="{{ $id }}" class="text-[13px] font-medium text-tinta">{{ $etiqueta }}</label>
+    <select id="{{ $id }}" aria-invalid="{{ $errors->has($campo) ? 'true' : 'false' }}"
+            @if ($errors->has($campo)) aria-describedby="{{ $id }}-error" @endif
+            {{ $attributes->class([
+                'w-full h-[46px] box-border px-3 text-[15px] text-tinta bg-white border-[1.5px] rounded-[10px] outline-none',
+                'transition-[border-color,box-shadow] duration-[140ms] ease-out focus:border-primario focus:shadow-foco',
+                'border-error' => $errors->has($campo),
+                'border-borde' => ! $errors->has($campo),
+            ]) }}>
+        {{ $slot }}
+    </select>
+    <x-maquinas.error :campo="$campo" :id="$id.'-error'" />
+</div>
