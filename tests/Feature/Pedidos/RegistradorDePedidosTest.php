@@ -141,6 +141,52 @@ class RegistradorDePedidosTest extends TestCase
         $this->assertSame(0, Pedido::query()->count());
     }
 
+    public function test_el_plan_limita_los_pedidos_registrados_del_mes_pero_no_los_borradores(): void
+    {
+        $this->limitarPedidosDelMes(2);
+
+        $this->registrar(10);
+        $this->registrar(10);
+        $borrador = $this->registrar(10, borrador: true);
+
+        try {
+            $this->registrar(10);
+            $this->fail('El tercer pedido del mes pasa el límite del plan.');
+        } catch (ValidationException $excepcion) {
+            $this->assertStringContainsString('hasta 2 pedidos por mes', $excepcion->errors()['plan'][0]);
+        }
+
+        // Confirmar el borrador es registrar un pedido más: también cuenta.
+        try {
+            app(RegistradorDePedidos::class)->confirmar($borrador, $this->actor);
+            $this->fail('Confirmar el borrador pasa el límite del plan.');
+        } catch (ValidationException $excepcion) {
+            $this->assertArrayHasKey('estado', $excepcion->errors());
+        }
+
+        $this->assertSame(EstadoPedido::Borrador, $borrador->refresh()->estado);
+        $this->assertSame(2, Pedido::query()->where('estado', '!=', EstadoPedido::Borrador)->count());
+
+        $this->limitarPedidosDelMes(3);
+        $this->assertSame(EstadoPedido::Recibido, app(RegistradorDePedidos::class)->confirmar($borrador, $this->actor)->estado);
+    }
+
+    public function test_el_cupo_del_mes_se_reinicia_con_el_mes(): void
+    {
+        $this->limitarPedidosDelMes(1);
+        $this->registrar(10);
+
+        $this->travel(32)->days();
+
+        $this->assertSame(EstadoPedido::Recibido, $this->registrar(10)->estado);
+    }
+
+    private function limitarPedidosDelMes(?int $limite): void
+    {
+        $this->taller->suscripcionVigente()->with('plan')->firstOrFail()->plan
+            ->forceFill(['limite_pedidos_mes' => $limite])->save();
+    }
+
     private function registrar(int $cantidad, bool $borrador = false, ?int $especial = null): Pedido
     {
         return app(RegistradorDePedidos::class)->registrar(

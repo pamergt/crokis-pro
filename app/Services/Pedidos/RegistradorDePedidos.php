@@ -10,6 +10,7 @@ use App\Models\Ventas\Cliente;
 use App\Models\Ventas\Pedido;
 use App\Models\Ventas\PedidoHistorial;
 use App\Services\Catalogo\PrecioDeServicio;
+use App\Services\Taller\LimitesDelPlan;
 use App\Support\Tenencia\ContextoTaller;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,7 @@ final class RegistradorDePedidos
         private readonly PrecioDeServicio $precios,
         private readonly ContextoTaller $contexto,
         private readonly AvisosDePedidos $avisos,
+        private readonly LimitesDelPlan $limites,
     ) {}
 
     /**
@@ -72,6 +74,12 @@ final class RegistradorDePedidos
         $pedido = DB::transaction(function () use ($actor, $cliente, $cotizados, $fechaEntrega, $formaEntrega, $notas, $borrador, $anticipo, $taller): Pedido {
             // El correlativo se reserva con el taller bloqueado: dos pedidos a la vez no repiten número.
             $numero = Taller::query()->whereKey($taller->getKey())->lockForUpdate()->value('siguiente_numero_pedido');
+
+            // Con el taller bloqueado, dos pedidos a la vez tampoco se pasan del cupo del mes.
+            if (! $borrador) {
+                $this->limites->exigirCupoDePedido($taller);
+            }
+
             $taller->newQuery()->whereKey($taller->getKey())->update(['siguiente_numero_pedido' => $numero + 1]);
 
             $pedido = new Pedido([
@@ -124,6 +132,10 @@ final class RegistradorDePedidos
             if ($actual->estado !== EstadoPedido::Borrador) {
                 throw ValidationException::withMessages(['estado' => 'Este pedido ya está registrado.']);
             }
+
+            $taller = $this->contexto->taller() ?? throw new \LogicException('Confirmar un pedido necesita un taller en el contexto.');
+            Taller::query()->whereKey($taller->getKey())->lockForUpdate()->value('id');
+            $this->limites->exigirCupoDePedido($taller, 'estado');
 
             $actual->forceFill(['estado' => EstadoPedido::Recibido])->save();
 

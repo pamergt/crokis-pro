@@ -9,6 +9,7 @@ use App\Models\Plataforma\MetodoPago;
 use App\Models\Plataforma\Plan as PlanDeSuscripcion;
 use App\Models\Plataforma\Suscripcion;
 use App\Models\Plataforma\Taller;
+use App\Services\Taller\LimitesDelPlan;
 use App\Support\Tenencia\ContextoTaller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -94,12 +95,7 @@ class Plan extends Component
      */
     private function uso(Taller $taller, ?PlanDeSuscripcion $plan): array
     {
-        $pedidos = DB::table('ventas.pedidos')
-            ->where('taller_id', $taller->getKey())
-            ->whereNull('deleted_at')
-            ->where('estado', '!=', 'borrador')
-            ->where('created_at', '>=', now($taller->zona_horaria)->startOfMonth())
-            ->count();
+        $pedidos = app(LimitesDelPlan::class)->pedidosDelMes($taller);
 
         $usuarios = $taller->membresias()->where('estado', '!=', EstadoMembresia::Desactivado)->count();
 
