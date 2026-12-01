@@ -7,6 +7,7 @@ use App\Models\Seguridad\Usuario;
 use App\Services\Taller\ResumenDelTaller;
 use App\Support\Navegacion\Menu;
 use App\Support\Tenencia\ContextoTaller;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -53,7 +54,7 @@ class Inicio extends Component
      * Lo que comparten el skeleton y la pantalla cargada: la hora del taller
      * (para el saludo y la fecha), el nombre y a dónde llevan los enlaces.
      *
-     * @return array{ahora: \Carbon\CarbonImmutable, nombre: string, enlaces: array<string, string>}
+     * @return array{ahora: CarbonImmutable, nombre: string, enlaces: array<string, string>}
      */
     private function encabezado(Usuario $usuario): array
     {

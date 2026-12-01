@@ -11,7 +11,10 @@
         @if ($tecnica)
             <span class="text-[13px] font-medium text-tinta">{{ $tecnica->nombre }}</span>
         @else
-            <span class="block w-[38%] h-[13px] rounded-md bg-borde-tenue animate-pulso"></span>
+            {{-- El espacio de ancho cero le da a la fila el alto de un renglón de texto real. --}}
+            <span class="flex items-center w-[38%] text-[13px] font-medium before:content-['\200b']" aria-hidden="true">
+                <span class="block flex-1 h-[13px] rounded-md bg-borde-tenue animate-pulso"></span>
+            </span>
         @endif
         <span class="text-[12.5px] font-semibold {{ $alta ? 'text-ambar-fuerte' : 'text-primario' }}">{{ $tecnica ? $tecnica->porcentaje().'%' : '—' }}</span>
     </div>

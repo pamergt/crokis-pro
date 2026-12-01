@@ -6,7 +6,6 @@ use App\Enums\EstadoMockup;
 use App\Models\Concerns\PerteneceATaller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -39,14 +38,6 @@ class Mockup extends Model
             'enviado_at' => 'datetime',
             'aprobado_at' => 'datetime',
         ];
-    }
-
-    /**
-     * @return BelongsTo<Pedido, $this>
-     */
-    public function pedido(): BelongsTo
-    {
-        return $this->belongsTo(Pedido::class);
     }
 
     /**

@@ -42,6 +42,7 @@ final class ShellTallerComposer
         return DB::table('ventas.pedidos')
             ->where('taller_id', $this->contexto->tallerId())
             ->whereIn('estado', self::ESTADOS_ACTIVOS)
+            ->whereNull('entregado_at')
             ->whereNull('deleted_at')
             ->count();
     }

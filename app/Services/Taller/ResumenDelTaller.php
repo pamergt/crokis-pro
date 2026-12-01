@@ -67,15 +67,18 @@ final class ResumenDelTaller
             return new Resumen($ahora, sinPedidos: true, avanceConfiguracion: $this->avanceDeConfiguracion($taller));
         }
 
-        $conteos = $this->conteosDePedidos($usuario, $ahora);
-        $entregas = $this->entregasProximas($usuario, $ahora);
-        $mockups = $this->mockupsPorAprobar($usuario, $ahora);
+        // Qué pedidos alcanza su rol se resuelve una vez; cada consulta parte de una copia.
+        $pedidos = Pedido::query()->visiblesPara($usuario);
+
+        $conteos = $this->conteosDePedidos($pedidos->clone(), $ahora);
+        $entregas = $this->entregasProximas($pedidos->clone(), $ahora);
+        $mockups = $this->mockupsPorAprobar($pedidos->clone(), $ahora);
 
         return new Resumen(
             ahora: $ahora,
             sinPedidos: false,
             pedidosActivos: (int) $conteos->activos,
-            pedidosNuevos: $this->pedidosNuevos($usuario, $ahora),
+            pedidosNuevos: $this->pedidosNuevos($pedidos->clone(), $ahora),
             entregasHoy: (int) $conteos->hoy,
             entregasHoyConRetraso: (int) $conteos->hoy_con_retraso,
             entregasSemana: (int) $conteos->semana,
@@ -102,16 +105,16 @@ final class ResumenDelTaller
      * - `semana_vencidas`: de esta semana, con la fecha ya pasada.
      * - `atrasados`: la fecha de entrega pasó, sea de la semana que sea.
      *
+     * @param  Builder<Pedido>  $pedidos
      * @return object{activos: int, hoy: int, hoy_con_retraso: int, semana: int, semana_vencidas: int, atrasados: int}
      */
-    private function conteosDePedidos(Usuario $usuario, CarbonImmutable $ahora): object
+    private function conteosDePedidos(Builder $pedidos, CarbonImmutable $ahora): object
     {
         $hoy = $ahora->toDateString();
         $lunes = $this->lunesDe($ahora)->toDateString();
         $domingo = $this->lunesDe($ahora)->addDays(6)->toDateString();
 
-        return Pedido::query()
-            ->visiblesPara($usuario)
+        return $pedidos
             ->pendientesDeEntrega()
             ->toBase()
             ->selectRaw(
@@ -128,11 +131,12 @@ final class ResumenDelTaller
 
     /**
      * Pedidos registrados desde el lunes, sin borradores ni rechazados.
+     *
+     * @param  Builder<Pedido>  $pedidos
      */
-    private function pedidosNuevos(Usuario $usuario, CarbonImmutable $ahora): int
+    private function pedidosNuevos(Builder $pedidos, CarbonImmutable $ahora): int
     {
-        return Pedido::query()
-            ->visiblesPara($usuario)
+        return $pedidos
             ->whereNotIn('estado', EstadoPedido::descartados())
             // Los instantes se guardan con la hora de la aplicación: se compara en esa misma zona.
             ->where('created_at', '>=', $this->lunesDe($ahora)->setTimezone(config('app.timezone')))
@@ -143,12 +147,12 @@ final class ResumenDelTaller
      * Lo más urgente por entregar: primero lo que ya pasó su fecha y después
      * lo de hoy y los siguientes días.
      *
+     * @param  Builder<Pedido>  $pedidos
      * @return list<EntregaProxima>
      */
-    private function entregasProximas(Usuario $usuario, CarbonImmutable $ahora): array
+    private function entregasProximas(Builder $pedidos, CarbonImmutable $ahora): array
     {
-        return Pedido::query()
-            ->visiblesPara($usuario)
+        return $pedidos
             ->pendientesDeEntrega()
             ->where('fecha_entrega', '<=', $ahora->addDays(self::DIAS_PROXIMOS)->toDateString())
             ->with(['cliente', 'items'])
@@ -212,13 +216,14 @@ final class ResumenDelTaller
     /**
      * Mockups que esperan respuesta del cliente y desde hace cuántos días espera el más viejo.
      *
+     * @param  Builder<Pedido>  $pedidos
      * @return array{cantidad: int, dias: int}
      */
-    private function mockupsPorAprobar(Usuario $usuario, CarbonImmutable $ahora): array
+    private function mockupsPorAprobar(Builder $pedidos, CarbonImmutable $ahora): array
     {
         $fila = Mockup::query()
             ->esperandoAprobacion()
-            ->whereHas('pedido', static fn (Builder $pedidos) => $pedidos->visiblesPara($usuario)->pendientesDeEntrega())
+            ->whereIn('pedido_id', $pedidos->pendientesDeEntrega()->select('id'))
             ->toBase()
             ->selectRaw('count(*) as cantidad, min(coalesce(enviado_at, created_at)) as desde')
             ->first();

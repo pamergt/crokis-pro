@@ -1,5 +1,8 @@
-{{-- Inicio del workspace: resumen del taller. Los datos llegan calculados en $resumen. --}}
-<div class="px-[18px] pt-[18px] pb-[22px] lg:px-7 lg:pt-[26px] lg:pb-9">
+{{--
+    Inicio del workspace: resumen del taller. Los datos llegan calculados en $resumen.
+    `leading-[normal]`: el prototipo no fija interlineado, así que el texto usa el de la fuente.
+--}}
+<div class="px-[18px] pt-[18px] pb-[22px] lg:px-7 lg:pt-[26px] lg:pb-9 leading-[normal]">
     <div class="w-full max-w-[1180px] mx-auto flex flex-col gap-[18px] lg:gap-[22px]">
 
         @if ($resumen->sinPedidos)

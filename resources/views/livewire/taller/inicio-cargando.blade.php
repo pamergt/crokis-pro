@@ -2,7 +2,7 @@
     Skeleton de Inicio mientras llega el resumen (carga diferida de Livewire).
     No consulta nada: dibuja las mismas tarjetas que va a ver la persona.
 --}}
-<div class="px-[18px] pt-[18px] pb-[22px] lg:px-7 lg:pt-[26px] lg:pb-9" aria-busy="true">
+<div class="px-[18px] pt-[18px] pb-[22px] lg:px-7 lg:pt-[26px] lg:pb-9 leading-[normal]" aria-busy="true">
     <div class="w-full max-w-[1180px] mx-auto flex flex-col gap-[18px] lg:gap-[22px]">
         <span class="sr-only" role="status">Cargando el resumen de tu taller…</span>
 
