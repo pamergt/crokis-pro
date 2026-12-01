@@ -49,7 +49,7 @@ class Onboarding extends Component
         $taller = $this->taller();
 
         if ($paso !== null && ! $asistente->puedeEntrar($taller, $paso)) {
-            $this->redirect(AsistenteDeAlta::urlDelPaso($taller), navigate: true);
+            $this->redirect(AsistenteDeAlta::url($asistente->pasoAlQueVolver($taller)), navigate: true);
 
             return;
         }

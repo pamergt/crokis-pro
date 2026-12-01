@@ -5,6 +5,7 @@
     unidad:  texto fijo a la derecha del input («piezas», «cm»)
     con-icono: el error lleva el ícono rojo delante (solo «Datos del taller»)
     invalido:  marca el campo en rojo aunque el mensaje se dibuje en otro lado
+    error-compacto: interlineado 1.4 del mensaje (el de «Capacidad»); sin él, el normal de la fuente
     Los atributos (wire:model, placeholder, type…) van al control.
 --}}
 @props([
@@ -17,6 +18,7 @@
     'conIcono' => false,
     'select' => false,
     'invalido' => false,
+    'errorCompacto' => false,
 ])
 
 @php
@@ -24,7 +26,7 @@
     $conError = $invalido || filled($error);
     $clases = [
         'w-full box-border text-[15px] text-tinta bg-white border-[1.5px] rounded-[10px] outline-none',
-        'transition-[border-color,box-shadow] duration-[140ms] ease-out placeholder:text-gris-suave',
+        'transition-[border-color,box-shadow] duration-[140ms] ease-out placeholder:text-[#757575]',
         'focus:border-primario focus:shadow-foco',
         $grande ? 'h-12' : 'h-[46px]',
         $select ? 'px-3' : ($grande ? 'px-[14px]' : 'pl-[13px]'),
@@ -57,7 +59,7 @@
                 <p class="m-0 text-[13px] leading-[1.4] text-error">{{ $error }}</p>
             </div>
         @else
-            <p id="{{ $id }}-error" class="m-0 text-[12.5px] leading-[1.4] text-error">{{ $error }}</p>
+            <p id="{{ $id }}-error" class="m-0 text-[12.5px] text-error {{ $errorCompacto ? 'leading-[1.4]' : '' }}">{{ $error }}</p>
         @endif
     @endif
 </div>

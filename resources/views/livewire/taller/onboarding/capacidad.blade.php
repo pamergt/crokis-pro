@@ -20,11 +20,11 @@
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-[14px]">
                             <x-onboarding.campo id="ob-{{ $fila['clave'] }}-cap" etiqueta="Capacidad por semana" unidad="piezas"
                                                 wire:model="capacidades.{{ $fila['clave'] }}.piezas" type="text" inputmode="numeric" placeholder="450" maxlength="9"
-                                                :error="$errors->first('capacidades.'.$fila['clave'].'.piezas')" />
+                                                :error="$errors->first('capacidades.'.$fila['clave'].'.piezas')" error-compacto />
                             @foreach ($fila['campos'] as $indice => $campo)
                                 <x-onboarding.campo id="ob-{{ $fila['clave'] }}-lim{{ $indice }}" :etiqueta="$campo['etiqueta']" :unidad="$campo['unidad'] ?: null"
                                                     wire:model="capacidades.{{ $fila['clave'] }}.limites.{{ $indice }}" type="text" :placeholder="$campo['ejemplo']" maxlength="60"
-                                                    :error="$errors->first('capacidades.'.$fila['clave'].'.limites.'.$indice)" />
+                                                    :error="$errors->first('capacidades.'.$fila['clave'].'.limites.'.$indice)" error-compacto />
                             @endforeach
                         </div>
                     </div>

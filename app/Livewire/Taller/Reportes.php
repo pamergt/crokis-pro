@@ -52,7 +52,7 @@ class Reportes extends Component
 
         return view('livewire.taller.reportes', [
             'incluido' => $acceso->incluidoEnElPlan($taller),
-            'rango' => $rango,
+            'elegido' => $rango,
             'rangos' => RangoDeReporte::cases(),
             'fechas' => $rango->periodo($reportes->hoy($taller))->texto(),
             'puedeVerPlan' => Gate::allows('facturacion.ver'),

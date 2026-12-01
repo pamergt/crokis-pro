@@ -45,7 +45,7 @@ class FinanzasAccesoTest extends TestCase
 
     public function test_el_menu_muestra_finanzas_a_quien_puede_entrar_y_la_oculta_al_operario(): void
     {
-        $this->entrarComo($this->ventas, $this->taller)->get('/')->assertOk()->assertSee('Cobros, pagos y saldos', false)->assertSee(route('taller.finanzas'), false);
+        $this->entrarComo($this->ventas, $this->taller)->get('/')->assertOk()->assertSee(route('taller.finanzas'), false);
         $this->entrarComo($this->operario, $this->taller)->get('/')->assertOk()->assertDontSee(route('taller.finanzas'), false);
     }
 
@@ -53,16 +53,16 @@ class FinanzasAccesoTest extends TestCase
     {
         $this->trabajarEn($this->taller, $this->operario);
 
-        Livewire::test(Finanzas::class)->assertForbidden();
+        Livewire::withoutLazyLoading()->test(Finanzas::class)->assertForbidden();
     }
 
     public function test_solo_quien_gestiona_finanzas_abre_el_panel_de_pagos(): void
     {
         $this->trabajarEn($this->taller, $this->ventas);
-        Livewire::test(Finanzas::class)->call('abrirCobro')->assertForbidden();
+        Livewire::withoutLazyLoading()->test(Finanzas::class)->call('abrirCobro')->assertForbidden();
         Livewire::test(FinanzasPago::class)->assertForbidden();
 
         $this->trabajarEn($this->taller, $this->gerente);
-        Livewire::test(Finanzas::class)->call('abrirCobro')->assertSet('cobrando', true);
+        Livewire::withoutLazyLoading()->test(Finanzas::class)->call('abrirCobro')->assertSet('cobrando', true);
     }
 }

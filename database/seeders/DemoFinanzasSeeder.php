@@ -151,7 +151,8 @@ class DemoFinanzasSeeder extends Seeder
 
     private function crearLosPedidosQueFaltan(): void
     {
-        $autora = Usuario::query()->where('correo', 'marta@monobranding.gt')->value('id');
+        // Los crea Luis (Gerente) y no Marta, que ya es la autora de todos los demás: así «Ventas» ve menos que el Dueño.
+        $autor = Usuario::query()->where('correo', 'luis@monobranding.gt')->value('id');
 
         foreach (self::PEDIDOS_QUE_FALTAN as $numero => $datos) {
             $cliente = Cliente::query()->where('taller_id', $this->taller->getKey())->where('nombre', $datos['cliente'])->first();
@@ -170,7 +171,7 @@ class DemoFinanzasSeeder extends Seeder
                 'fecha_entrega' => $entrega->toDateString(),
                 'forma_pago' => 'anticipo_50',
                 'total_centavos' => $datos['cantidad'] * $datos['precio'],
-                'creado_por_id' => $autora,
+                'creado_por_id' => $autor,
             ]);
             $pedido->forceFill([
                 'estado' => $datos['estado'],
@@ -192,7 +193,7 @@ class DemoFinanzasSeeder extends Seeder
                 'evento' => 'pedido.recibido',
                 'etiqueta' => 'Pedido recibido',
                 'estado_nuevo' => EstadoPedido::Recibido->value,
-                'usuario_id' => $autora,
+                'usuario_id' => $autor,
                 'ocurrido_at' => $pedido->created_at,
             ]);
         }

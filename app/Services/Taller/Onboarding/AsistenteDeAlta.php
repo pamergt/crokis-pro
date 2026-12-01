@@ -77,7 +77,7 @@ final class AsistenteDeAlta
         $paso = $asistente->pasoGuardado($taller);
 
         if ($paso !== null && ! $asistente->puedeEntrar($taller, $paso)) {
-            $paso = $asistente->primerObligatorioPendiente($taller);
+            $paso = $asistente->pasoAlQueVolver($taller);
         }
 
         return self::url($paso);
@@ -154,6 +154,17 @@ final class AsistenteDeAlta
         $pasos = array_slice(self::PASOS, 0, $hasta);
 
         return self::pendiente($taller) ? array_values(array_diff($pasos, ['listo'])) : $pasos;
+    }
+
+    /**
+     * A dónde llevar a quien intenta entrar a un paso que todavía no le toca:
+     * el primer obligatorio que falta o, si ya están los tres, el paso en que se quedó.
+     */
+    public function pasoAlQueVolver(Taller $taller): string
+    {
+        $guardado = $this->pasoGuardado($taller);
+
+        return $this->primerObligatorioPendiente($taller) ?? ($guardado !== null && $guardado !== 'listo' ? $guardado : 'maquinas');
     }
 
     /**

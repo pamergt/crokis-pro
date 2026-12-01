@@ -6,7 +6,6 @@ use App\Enums\ClaveRol;
 use App\Livewire\Taller\AyudaPreguntas;
 use App\Models\Soporte\PreguntaFrecuente;
 use App\Models\Soporte\VotoPregunta;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -104,7 +103,7 @@ class AyudaPreguntasTest extends TestCase
         $this->preguntas()
             ->call('elegirTema', 'cuenta')
             ->set('consulta', 'zzzqqq')
-            ->assertSee('No encontramos nada sobre "zzzqqq"')
+            ->assertSee('No encontramos nada sobre "zzzqqq"', false)
             ->assertSee('Probá con otra palabra, o escribinos y te contestamos con la respuesta a tu caso.')
             ->assertSee('Ver todas las preguntas')
             ->assertDontSee('¿Cómo cambio mi contraseña?')
@@ -235,12 +234,7 @@ class AyudaPreguntasTest extends TestCase
         PreguntaFrecuente::query()->where('clave', 'punto-de-reorden')->update(['activa' => false]);
 
         foreach (['punto-de-reorden', 'no-existe', '1'] as $clave) {
-            try {
-                $this->preguntas()->call('votar', $clave, true);
-                $this->fail("Se pudo votar «{$clave}».");
-            } catch (ModelNotFoundException) {
-                $this->addToAssertionCount(1);
-            }
+            $this->preguntas()->call('votar', $clave, true)->assertNotFound();
         }
 
         $this->assertSame(0, VotoPregunta::query()->count());

@@ -75,20 +75,20 @@ class DemoReportesSeeder extends Seeder
      * @var array<string, int>
      */
     private const SERVICIOS = [
-        'Playera serigrafía 1 color' => 20,
-        'Playera serigrafía 2 colores' => 12,
-        'Playera serigrafía 4 colores' => 3,
-        'Sudadero serigrafiado' => 7,
-        'Bolsa de manta serigrafiada' => 7,
-        'Gorra bordada' => 12,
-        'Polo bordado en pecho' => 8,
-        'Delantal bordado' => 4,
-        'Toalla bordada' => 4,
-        'Mantel bordado' => 2,
-        'Playera full color DTF' => 12,
-        'Overol con vinil textil' => 4,
-        'Chaleco con vinil reflectivo' => 3,
-        'Taza sublimada 11 oz' => 3,
+        'Playera serigrafía 1 color' => 14,
+        'Playera serigrafía 2 colores' => 9,
+        'Playera serigrafía 4 colores' => 2,
+        'Sudadero serigrafiado' => 4,
+        'Bolsa de manta serigrafiada' => 5,
+        'Gorra bordada' => 9,
+        'Polo bordado en pecho' => 6,
+        'Delantal bordado' => 3,
+        'Toalla bordada' => 3,
+        'Mantel bordado' => 1,
+        'Playera full color DTF' => 15,
+        'Overol con vinil textil' => 5,
+        'Chaleco con vinil reflectivo' => 4,
+        'Taza sublimada 11 oz' => 4,
     ];
 
     /**
@@ -131,13 +131,13 @@ class DemoReportesSeeder extends Seeder
      * @var array<string, float>
      */
     private const FACTOR_DE_HORAS = [
-        'Pulpo automático 8 colores' => 9.0,
+        'Pulpo automático 8 colores' => 6.5,
         'Pulpo manual 6 colores' => 6.0,
-        'Bordadora 12 cabezas' => 5.6,
-        'Plotter DTF 60 cm' => 6.5,
-        'Prensa de calor 40 × 60' => 2.5,
-        'Plotter de corte 72 cm' => 4.0,
-        'Impresora de sublimación 61 cm' => 2.0,
+        'Bordadora 12 cabezas' => 5.0,
+        'Plotter DTF 60 cm' => 7.9,
+        'Prensa de calor 40 × 60' => 12.5,
+        'Plotter de corte 72 cm' => 3.2,
+        'Impresora de sublimación 61 cm' => 4.5,
     ];
 
     private Taller $taller;

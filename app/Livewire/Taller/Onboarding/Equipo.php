@@ -18,10 +18,16 @@ class Equipo extends Component
 {
     use PasoDelAsistente;
 
+    private const CORREO_INVALIDO = 'Ese correo no parece válido. Revisalo, por ejemplo nombre@taller.com';
+
+    /** Un correo con dominio completo: «marta@monobranding» no alcanza. */
+    private const REGLAS_DE_CORREO = ['required', 'string', 'max:190', 'email:rfc', 'regex:/@[^@\s]+\.[^@\s]{2,}$/'];
+
     private const MENSAJES = [
-        'correo.required' => 'Ese correo no parece válido. Revisalo, por ejemplo nombre@taller.com',
-        'correo.email' => 'Ese correo no parece válido. Revisalo, por ejemplo nombre@taller.com',
-        'correo.max' => 'Ese correo no parece válido. Revisalo, por ejemplo nombre@taller.com',
+        'correo.required' => self::CORREO_INVALIDO,
+        'correo.email' => self::CORREO_INVALIDO,
+        'correo.max' => self::CORREO_INVALIDO,
+        'correo.regex' => self::CORREO_INVALIDO,
         'rol.in' => 'Elegí un rol de la lista.',
     ];
 
@@ -43,7 +49,7 @@ class Equipo extends Component
         $this->correo = mb_strtolower(trim($this->correo));
 
         $this->validate([
-            'correo' => ['required', 'string', 'email:rfc', 'max:190', Rule::notIn(array_column($this->invitaciones, 'correo'))],
+            'correo' => [...self::REGLAS_DE_CORREO, Rule::notIn(array_column($this->invitaciones, 'correo'))],
             'rol' => ['required', Rule::in(array_keys(EquipoDelAsistente::ROLES))],
         ], [...self::MENSAJES, 'correo.not_in' => 'Ese correo ya está en la lista.']);
 
@@ -107,14 +113,14 @@ class Equipo extends Component
 
         foreach ($this->invitaciones as $invitacion) {
             $valida = Validator::make($invitacion, [
-                'correo' => ['required', 'string', 'email:rfc', 'max:190'],
+                'correo' => self::REGLAS_DE_CORREO,
                 'rol' => ['required', Rule::in(array_keys(EquipoDelAsistente::ROLES))],
             ])->passes();
 
             if ($valida) {
                 $validas[] = $invitacion;
             } else {
-                $this->rechazadas[(string) ($invitacion['correo'] ?? '')] = self::MENSAJES['correo.email'];
+                $this->rechazadas[(string) ($invitacion['correo'] ?? '')] = self::CORREO_INVALIDO;
             }
         }
 

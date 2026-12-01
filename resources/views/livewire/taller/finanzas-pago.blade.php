@@ -29,6 +29,9 @@
         <div class="flex-1 min-h-0 overflow-auto px-[22px] py-5 flex flex-col gap-4">
             @if ($opciones === [])
                 <p class="m-0 text-[14px] leading-[1.5] text-gris text-pretty">Todavía no hay pedidos para cobrar. Cuando registres uno, acá vas a poder anotar su anticipo y sus abonos.</p>
+                @can('pedidos.gestionar')
+                    <a href="{{ route('taller.pedidos.crear') }}" class="self-start text-[14px] font-semibold">Crear un pedido</a>
+                @endcan
             @else
                 <div class="flex flex-col gap-[7px]">
                     <label for="fz-pedido" class="text-[13px] font-medium text-tinta">Pedido</label>

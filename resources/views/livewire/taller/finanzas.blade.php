@@ -8,10 +8,10 @@
 @use('App\Services\Finanzas\Quetzal')
 
 <x-finanzas.pagina>
-    @if ($estado === 'error')
+    @if ($pantalla === 'error')
         <x-finanzas.estado-error :$urlSoporte />
-    @elseif ($estado === 'vacio')
-        <x-finanzas.estado-vacio :$puedeRegistrar :$hayPedidos :$puedeCrearPedidos />
+    @elseif ($pantalla === 'vacio')
+        <x-finanzas.estado-vacio :$puedeRegistrar />
     @else
         @php
             $rangoEnTexto = mb_strtolower($rangoElegido->etiqueta());

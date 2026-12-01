@@ -134,10 +134,8 @@ class Finanzas extends Component
                 $this->dispatch('subtitulo', texto: 'Cobros de los pedidos del taller');
 
                 return view('livewire.taller.finanzas', [
-                    'estado' => 'vacio',
+                    'pantalla' => 'vacio',
                     'puedeRegistrar' => $puedeRegistrar,
-                    'puedeCrearPedidos' => $usuario->can('pedidos.gestionar'),
-                    'hayPedidos' => $consulta->hayPedidos($usuario),
                 ]);
             }
 
@@ -152,13 +150,13 @@ class Finanzas extends Component
             // Una base caída no tumba la pantalla: la tarjeta de error ofrece reintentar.
             report($error);
 
-            return view('livewire.taller.finanzas', ['estado' => 'error', 'urlSoporte' => $this->urlSoporte()]);
+            return view('livewire.taller.finanzas', ['pantalla' => 'error', 'urlSoporte' => $this->urlSoporte()]);
         }
 
         $this->dispatch('subtitulo', texto: $this->subtitulo($resumen, $rango));
 
         return view('livewire.taller.finanzas', [
-            'estado' => 'datos',
+            'pantalla' => 'datos',
             'puedeRegistrar' => $puedeRegistrar,
             'resumen' => $resumen,
             'rangoElegido' => $rango,

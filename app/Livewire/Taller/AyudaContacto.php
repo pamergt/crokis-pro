@@ -8,6 +8,7 @@ use App\Services\Soporte\RegistradorDeTickets;
 use App\Support\Tenencia\ContextoTaller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -19,6 +20,7 @@ class AyudaContacto extends Component
     /** La pantalla desde la que se escribe: queda en el ticket. */
     private const PANTALLA = 'ayuda';
 
+    #[Locked]
     public bool $abierto = false;
 
     /** Valor de un {@see TemaDeTicket}; el servicio lo valida al enviar. */
@@ -28,6 +30,7 @@ class AyudaContacto extends Component
 
     public string $detalle = '';
 
+    #[Locked]
     public bool $enviado = false;
 
     public function abrir(): void

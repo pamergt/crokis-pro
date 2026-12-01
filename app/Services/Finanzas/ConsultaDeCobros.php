@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  * tiene `finanzas.ver_propias` (Ventas), los de los pedidos que creó. Los
  * borradores y los rechazados no se cobran, así que no cuentan.
  */
-final class ConsultaDeCobros
+class ConsultaDeCobros
 {
     /** Pedidos que ofrece el selector del panel «Registrar pago». */
     private const OPCIONES_DEL_SELECTOR = 150;
@@ -54,11 +54,6 @@ final class ConsultaDeCobros
         return Pago::query()->vigentes()
             ->whereIn('pedido_id', $this->pedidos($usuario)->select('ventas.pedidos.id'))
             ->exists();
-    }
-
-    public function hayPedidos(Usuario $usuario): bool
-    {
-        return $this->pedidos($usuario)->exists();
     }
 
     /**

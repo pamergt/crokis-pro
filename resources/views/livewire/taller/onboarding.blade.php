@@ -6,11 +6,11 @@
 
     {{-- Bienvenida --}}
     <div class="w-full h-full flex items-stretch">
-        <div class="hidden lg:flex flex-[0_0_calc(42%+88px)] relative bg-primario px-11 py-12 flex-col justify-between overflow-hidden">
+        <div class="hidden lg:flex lg:box-content flex-[0_0_42%] relative bg-primario px-11 py-12 flex-col justify-between overflow-hidden">
             <div class="absolute inset-0 opacity-15 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,.9)_0_1px,transparent_1px_26px),repeating-linear-gradient(90deg,rgba(255,255,255,.9)_0_1px,transparent_1px_26px)]"></div>
             <div class="absolute inset-0 opacity-[.22] bg-[repeating-linear-gradient(45deg,rgba(255,255,255,.5)_0_1px,transparent_1px_78px)]"></div>
-            <div class="absolute -right-[100px] top-24 size-[344px] border-2 border-white/20 rounded-full"></div>
-            <div class="absolute right-9 -bottom-[150px] size-[284px] border-2 border-white/[.13] rounded-full"></div>
+            <div class="absolute -right-[100px] top-24 box-content size-[340px] border-2 border-white/20 rounded-full"></div>
+            <div class="absolute right-9 -bottom-[150px] box-content size-[280px] border-2 border-white/[.13] rounded-full"></div>
 
             <div class="relative flex items-center gap-[9px]">
                 <div class="size-[10px] rounded-full bg-coral"></div>
@@ -39,7 +39,7 @@
                         ['Tu capacidad', 'Cuánto podés sacar por semana, aunque sea aproximado.'],
                     ] as [$titulo, $descripcion])
                         <div class="flex gap-3 items-start">
-                            <span class="size-[27px] flex-none box-border rounded-full bg-white border-[1.5px] border-primario-borde flex items-center justify-center text-[12px] font-semibold text-primario">{{ $loop->iteration }}</span>
+                            <span class="box-content size-6 flex-none rounded-full bg-white border-[1.5px] border-primario-borde flex items-center justify-center text-[12px] font-semibold text-primario">{{ $loop->iteration }}</span>
                             <div class="flex flex-col gap-0.5">
                                 <span class="text-[14.5px] font-medium text-tinta">{{ $titulo }}</span>
                                 <span class="text-[13.5px] leading-[1.5] text-gris">{{ $descripcion }}</span>
@@ -79,10 +79,10 @@
                     <p class="m-0 text-[15.5px] leading-[1.6] text-gris text-pretty">Ya podés empezar a registrar órdenes. Esto es lo que quedó configurado.</p>
                 </div>
 
-                <div class="w-full flex flex-col gap-px border border-borde rounded-[14px] overflow-hidden text-left">
+                <div class="w-full box-content flex flex-col gap-px border border-borde rounded-[14px] overflow-hidden text-left">
                     @foreach ($resumen['configurado'] as $fila)
                         <div class="flex items-center justify-between gap-[14px] px-4 py-[14px] bg-white border-b border-borde">
-                            <div class="flex items-center gap-[11px] min-w-0">
+                            <div class="flex items-center gap-[11px] min-w-min">
                                 <span class="size-[22px] flex-none rounded-full bg-exito flex items-center justify-center">
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                 </span>
@@ -94,7 +94,7 @@
                 </div>
 
                 @if ($resumen['pendiente'] !== [])
-                    <div class="w-full flex flex-col gap-3 p-[18px] rounded-[14px] bg-superficie border border-borde text-left">
+                    <div class="w-full box-content flex flex-col gap-3 p-[18px] rounded-[14px] bg-superficie border border-borde text-left">
                         <p class="m-0 text-[14px] font-semibold text-tinta">Cuando tengás un momento</p>
                         @foreach ($resumen['pendiente'] as $pendiente)
                             <div class="flex items-center justify-between gap-3">
@@ -115,7 +115,7 @@
 
     {{-- Marco de los pasos: barra lateral (escritorio) o barra superior (móvil) y el paso --}}
     <div class="w-full h-full min-w-0 flex flex-col lg:flex-row">
-        <aside class="hidden lg:flex flex-[0_0_353px] flex-col gap-7 overflow-auto bg-superficie border-r border-borde px-[26px] py-8">
+        <aside class="hidden lg:flex lg:box-content flex-[0_0_300px] flex-col gap-7 overflow-auto bg-superficie border-r border-borde px-[26px] py-8">
             <img src="{{ asset('img/crokis-pro.png') }}" alt="crokis pro" class="h-7 w-auto flex-none self-start block">
             <div class="flex flex-col gap-[6px]">
                 <span class="text-[11.5px] font-semibold tracking-[.12em] uppercase text-gris-suave">Configuración inicial</span>
@@ -146,7 +146,7 @@
             </div>
         </header>
 
-        @livewire($componente, key: $paso)
+        @livewire($componente, key($paso))
     </div>
 
 @endif

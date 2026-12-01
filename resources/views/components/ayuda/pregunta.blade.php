@@ -38,7 +38,7 @@
 
         @if ($enlace && $pregunta->tieneEnlace())
             <a href="{{ $enlace }}" wire:navigate
-               class="inline-flex items-center gap-[7px] self-start min-h-[43px] px-[14px] bg-white border-[1.5px] border-borde rounded-[9px] text-[13px] font-semibold no-underline text-primario hover:text-primario hover:border-primario hover:bg-primario-suave">
+               class="inline-flex items-center gap-[7px] self-start box-content min-h-10 px-[14px] bg-white border-[1.5px] border-borde rounded-[9px] text-[13px] font-semibold no-underline text-primario hover:text-primario hover:border-primario hover:bg-primario-suave">
                 {{ $pregunta->enlace_etiqueta }}
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
             </a>
