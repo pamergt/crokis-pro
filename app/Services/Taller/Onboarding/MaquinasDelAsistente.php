@@ -173,7 +173,7 @@ final class MaquinasDelAsistente
      */
     public function lista(): array
     {
-        return Maquina::query()->with('tecnica')->orderBy('id')->get()
+        return Maquina::query()->orderBy('id')->get()
             ->map(function (Maquina $maquina): array {
                 $partes = [
                     $maquina->cantidad === 1 ? '1 unidad' : "{$maquina->cantidad} unidades",

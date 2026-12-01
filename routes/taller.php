@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 | Cada ruta valida además su permiso con `can:`; ocultar el menú no basta.
 */
 
-Route::get('/', Inicio::class)->middleware('can:inicio.ver')->name('inicio');
+Route::get('/', Inicio::class)->middleware(['alta.pendiente', 'can:inicio.ver'])->name('inicio');
 
 Route::get('/configuracion/{seccion?}', Configuracion::class)
     ->whereIn('seccion', Configuracion::SECCIONES)

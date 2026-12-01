@@ -69,7 +69,7 @@ class Verificacion extends Component
     public function render(VerificacionDelAsistente $verificacion): View
     {
         return view('livewire.taller.onboarding.verificacion', [
-            'documento' => $verificacion->documento($this->taller()),
+            'enviado' => $verificacion->documento($this->taller()),
         ]);
     }
 

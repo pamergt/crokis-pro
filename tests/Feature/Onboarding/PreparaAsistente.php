@@ -36,7 +36,7 @@ trait PreparaAsistente
     {
         $this->crearTecnicas();
 
-        return $this->crearTaller(['nombre' => 'Textiles Mixco', 'telefono' => null, ...$atributos]);
+        return $this->crearTaller(['nombre' => 'Textiles Mixco', 'telefono' => null, 'onboarding_completado_at' => null, ...$atributos]);
     }
 
     /**

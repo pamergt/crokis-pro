@@ -3,6 +3,7 @@
 use App\Http\Middleware\CabecerasDeSeguridad;
 use App\Http\Middleware\EstablecerTallerActual;
 use App\Http\Middleware\ExigirTipoDeUsuario;
+use App\Http\Middleware\LlevarAlAsistenteDeAlta;
 use App\Http\Middleware\UsarAmbitoDePlataforma;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tipo' => ExigirTipoDeUsuario::class,
             'taller.actual' => EstablecerTallerActual::class,
+            'alta.pendiente' => LlevarAlAsistenteDeAlta::class,
             'ambito.plataforma' => UsarAmbitoDePlataforma::class,
         ]);
 

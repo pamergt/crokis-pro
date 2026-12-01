@@ -24,6 +24,8 @@ class TallerFactory extends Factory
             'municipio_zona' => 'Zona '.fake()->numberBetween(1, 21),
             'telefono' => fake()->numerify('#### ####'),
             'estado' => EstadoTaller::Activo,
+            // Un taller de prueba ya terminó el asistente de alta; para uno recién creado, `sinAlta()`.
+            'onboarding_completado_at' => now(),
         ];
     }
 
@@ -39,6 +41,11 @@ class TallerFactory extends Factory
             'estado_previo' => EstadoTaller::Activo,
             'suspendido_at' => now(),
         ]);
+    }
+
+    public function sinAlta(): static
+    {
+        return $this->state(fn (): array => ['onboarding_completado_at' => null]);
     }
 
     public function pendiente(): static

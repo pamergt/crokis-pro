@@ -2,16 +2,16 @@
 <div class="flex-1 min-w-0 min-h-0 flex flex-col">
     <x-onboarding.cuerpo paso="verificacion">
         <div class="flex flex-col gap-4">
-            @if ($documento !== null)
+            @if ($enviado !== null)
                 <div class="flex items-center gap-[13px] px-4 py-[15px] border border-exito-borde bg-[#F5FBF8] rounded-xl">
                     <span class="size-[38px] flex-none rounded-[9px] bg-exito-suave flex items-center justify-center">
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2E9E6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"></path><path d="M14 3v5h5"></path></svg>
                     </span>
                     <div class="flex-1 min-w-0 flex flex-col gap-0.5">
-                        <span class="truncate text-[14px] font-medium text-tinta">{{ $documento['nombre'] }}</span>
-                        <span class="text-[12.5px] text-gris">{{ $documento['tamano'] !== '' ? $documento['tamano'].' · ' : '' }}{{ $documento['estado'] }}</span>
+                        <span class="truncate text-[14px] font-medium text-tinta">{{ $enviado['nombre'] }}</span>
+                        <span class="text-[12.5px] text-gris">{{ $enviado['tamano'] !== '' ? $enviado['tamano'].' · ' : '' }}{{ $enviado['estado'] }}</span>
                     </div>
-                    @if ($documento['quitable'])
+                    @if ($enviado['quitable'])
                         <button type="button" wire:click="quitar" aria-label="Quitar archivo"
                                 class="size-11 lg:size-9 flex-none flex items-center justify-center bg-white border border-borde rounded-[9px] text-gris hover:border-error hover:text-error">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
