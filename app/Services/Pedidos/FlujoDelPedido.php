@@ -2,10 +2,12 @@
 
 namespace App\Services\Pedidos;
 
+use App\Enums\EstadoDeProgramacion;
 use App\Enums\EstadoMockup;
 use App\Enums\EstadoPedido;
 use App\Enums\FaseDeEnvio;
 use App\Models\Logistica\Envio;
+use App\Models\Produccion\Programacion;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Mockup;
 use App\Models\Ventas\Pedido;
@@ -105,6 +107,11 @@ final class FlujoDelPedido
                 'estado' => $destino,
                 'entregado_at' => $destino === EstadoPedido::EntregadoEnTaller ? now() : null,
             ])->save();
+
+            // Un Operario (sin permiso de cambiar estados) cierra el pedido terminando lo suyo.
+            if ($destino === EstadoPedido::Listo && $origen === EstadoPedido::EnProduccion && ! $actor->can('pedidos.cambiar_estado')) {
+                $this->terminarLasTareasDe($actual, $actor);
+            }
 
             $this->dejarRegistro($actual, $origen, $destino, $actor);
 
@@ -216,10 +223,34 @@ final class FlujoDelPedido
         return match (true) {
             // Ventas cotiza y rechaza lo que recibe.
             $pedido->estado === EstadoPedido::Recibido && in_array($destino, [EstadoPedido::Aprobado, EstadoPedido::Rechazado], true) => $actor->can('pedidos.gestionar'),
-            // El Operario termina su trabajo.
-            $pedido->estado === EstadoPedido::EnProduccion && $destino === EstadoPedido::Listo => $actor->can('produccion.avanzar_tareas'),
+            // El Operario termina su trabajo, pero no cierra el pedido mientras queden tareas de otros sin terminar.
+            $pedido->estado === EstadoPedido::EnProduccion && $destino === EstadoPedido::Listo => $actor->can('produccion.avanzar_tareas') && ! $this->tieneTareasAjenasSinTerminar($pedido, $actor),
             default => false,
         };
+    }
+
+    /**
+     * Quedan tareas del pedido sin terminar que no son de `$actor` (de otra persona o sin responsable).
+     */
+    private function tieneTareasAjenasSinTerminar(Pedido $pedido, Usuario $actor): bool
+    {
+        return Programacion::query()
+            ->where('pedido_id', $pedido->getKey())
+            ->where('estado', '!=', EstadoDeProgramacion::Terminada->value)
+            ->where(fn ($consulta) => $consulta->whereNull('responsable_id')->orWhere('responsable_id', '!=', $actor->getKey()))
+            ->exists();
+    }
+
+    /**
+     * Quien cierra el pedido con «Marcar como listo» da por terminado su propio trabajo.
+     */
+    private function terminarLasTareasDe(Pedido $pedido, Usuario $actor): void
+    {
+        Programacion::query()
+            ->where('pedido_id', $pedido->getKey())
+            ->where('responsable_id', $actor->getKey())
+            ->where('estado', '!=', EstadoDeProgramacion::Terminada->value)
+            ->update(['estado' => EstadoDeProgramacion::Terminada->value]);
     }
 
     /**

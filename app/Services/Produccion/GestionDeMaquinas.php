@@ -328,6 +328,9 @@ final class GestionDeMaquinas
      */
     private function exigirCupo(Taller $taller, int $unidadesNuevas): void
     {
+        // Con el taller bloqueado, dos altas a la vez no se pasan del límite del plan.
+        Taller::query()->whereKey($taller->getKey())->lockForUpdate()->value('id');
+
         $limite = $taller->suscripcionVigente()->with('plan')->first()?->plan?->limite_maquinas;
 
         if ($limite === null) {

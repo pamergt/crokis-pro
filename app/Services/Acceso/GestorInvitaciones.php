@@ -16,6 +16,7 @@ use App\Notifications\Acceso\InvitacionEnviada;
 use App\Services\Auditoria\Bitacora;
 use App\Services\Comunicacion\Notificador;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -48,7 +49,14 @@ final class GestorInvitaciones
             throw ValidationException::withMessages(['rol' => 'Ese rol no existe en los talleres.']);
         }
 
-        return DB::transaction(function () use ($taller, $correo, $rol, $invitador, $esPrincipal): Invitacion {
+        // Tope por taller y hora: una cuenta de dueño tomada no sirve para mandar correos sin fin.
+        $limiteDeLaHora = 'invitaciones-taller:'.$taller->getKey();
+
+        if (RateLimiter::tooManyAttempts($limiteDeLaHora, (int) config('crokis.acceso.invitacion.por_taller_por_hora'))) {
+            throw ValidationException::withMessages(['correo' => 'Ya enviaste muchas invitaciones en esta hora. Probá de nuevo en un rato.']);
+        }
+
+        $invitacion = DB::transaction(function () use ($taller, $correo, $rol, $invitador, $esPrincipal): Invitacion {
             $usuario = Usuario::withTrashed()->where('correo', $correo)->first();
 
             if ($usuario?->trashed() || $usuario?->esInterno()) {
@@ -91,6 +99,10 @@ final class GestorInvitaciones
 
             return $invitacion;
         });
+
+        RateLimiter::hit($limiteDeLaHora, 3600);
+
+        return $invitacion;
     }
 
     /**

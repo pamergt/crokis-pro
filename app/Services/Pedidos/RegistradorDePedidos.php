@@ -9,6 +9,7 @@ use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Cliente;
 use App\Models\Ventas\Pedido;
 use App\Models\Ventas\PedidoHistorial;
+use App\Services\Auditoria\Bitacora;
 use App\Services\Catalogo\PrecioDeServicio;
 use App\Services\Taller\LimitesDelPlan;
 use App\Support\Tenencia\ContextoTaller;
@@ -42,6 +43,7 @@ final class RegistradorDePedidos
         private readonly ContextoTaller $contexto,
         private readonly AvisosDePedidos $avisos,
         private readonly LimitesDelPlan $limites,
+        private readonly Bitacora $bitacora,
     ) {}
 
     /**
@@ -98,6 +100,8 @@ final class RegistradorDePedidos
             foreach ($cotizados as $renglon) {
                 $pedido->items()->create($renglon['item']);
             }
+
+            $this->anotarPreciosAjustados($pedido, $cotizados, $actor);
 
             PedidoHistorial::query()->create([
                 'pedido_id' => $pedido->getKey(),
@@ -206,6 +210,33 @@ final class RegistradorDePedidos
                 'precio_unitario_centavos' => $unitario,
                 'precio_especial_centavos' => $especial !== null && $especial !== $unitario ? $especial : null,
             ],
+            // Un precio que quien registra puso a mano y que no es el de catálogo deja rastro en la bitácora.
+            'ajuste' => isset($renglon['precio_especial_centavos']) && $aplicado !== $unitario
+                ? ['servicio' => $servicio->nombre, 'catalogo_centavos' => $unitario, 'aplicado_centavos' => $aplicado]
+                : null,
         ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $cotizados
+     */
+    private function anotarPreciosAjustados(Pedido $pedido, array $cotizados, Usuario $actor): void
+    {
+        $ajustes = array_values(array_filter(array_column($cotizados, 'ajuste')));
+
+        if ($ajustes === []) {
+            return;
+        }
+
+        $this->bitacora->registrar(
+            Bitacora::CATEGORIA_TALLER,
+            'pedido.precio_ajustado',
+            "Ajustó el precio del pedido PD-{$pedido->numero}",
+            'Distinto al de catálogo en '.count($ajustes).(count($ajustes) === 1 ? ' producto.' : ' productos.'),
+            sujeto: $pedido,
+            datos: ['renglones' => $ajustes],
+            actor: $actor,
+            tallerId: $pedido->taller_id,
+        );
     }
 }

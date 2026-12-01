@@ -65,6 +65,19 @@ class OnboardingEquipoTest extends TestCase
         $this->assertNull($this->membresiaDe('marta@monobranding.gt'));
     }
 
+    public function test_una_tanda_no_pasa_de_diez_invitaciones(): void
+    {
+        $paso = $this->paso();
+
+        foreach (range(1, Equipo::MAXIMO_DE_INVITACIONES) as $numero) {
+            $paso->set('correo', "persona{$numero}@monobranding.gt")->call('agregar')->assertHasNoErrors();
+        }
+
+        $paso->set('correo', 'una-mas@monobranding.gt')->call('agregar')->assertHasErrors('correo');
+
+        $this->assertCount(Equipo::MAXIMO_DE_INVITACIONES, $paso->get('invitaciones'));
+    }
+
     public function test_un_correo_sin_dominio_completo_no_se_agrega(): void
     {
         $this->paso()

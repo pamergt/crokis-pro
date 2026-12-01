@@ -105,6 +105,22 @@ class CatalogoServicioTest extends TestCase
 
     // --- Crear ---------------------------------------------------------------
 
+    public function test_una_escala_no_puede_pasar_del_precio_maximo(): void
+    {
+        $gerente = $this->crearMiembro($this->taller, ClaveRol::Gerente);
+
+        $this->editor(usuario: $gerente)
+            ->set('nombre', 'Sudadero con capucha')
+            ->set('tipo', 'sudadero')
+            ->set('dias', '4')
+            ->set('minimo', '10')
+            ->set('escalas', [['desde' => '1', 'hasta' => '', 'precio' => PHP_INT_MAX]])
+            ->call('guardar')
+            ->assertHasErrors('escalas.0.precio');
+
+        $this->assertSame(0, Servicio::query()->where('nombre', 'Sudadero con capucha')->count());
+    }
+
     public function test_crea_un_servicio_con_sus_escalas_y_deja_bitacora(): void
     {
         $gerente = $this->crearMiembro($this->taller, ClaveRol::Gerente);

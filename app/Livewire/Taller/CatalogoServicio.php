@@ -287,7 +287,7 @@ class CatalogoServicio extends Component
             'escalas' => ['required', 'array', 'min:1', 'max:'.EscalasDeServicio::MAXIMO],
             'escalas.*.desde' => ['required', 'integer', 'min:1', 'max:99999999'],
             'escalas.*.hasta' => ['nullable', 'integer', 'max:99999999', 'gte:escalas.*.desde'],
-            'escalas.*.precio' => ['integer', 'min:1'],
+            'escalas.*.precio' => ['integer', 'min:1', 'max:'.VistaPreviaDeCotizacion::PRECIO_MAXIMO_CENTAVOS],
             'colores' => ['array', 'max:'.count(Servicio::COLORES)],
             'colores.*' => ['string', Rule::in(array_keys(Servicio::COLORES))],
             'tallas' => ['array', 'max:'.count($tipo->tallas())],

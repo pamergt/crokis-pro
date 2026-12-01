@@ -3,6 +3,7 @@
 namespace Tests\Feature\Pedidos;
 
 use App\Enums\EstadoPedido;
+use App\Models\Auditoria\RegistroAuditoria;
 use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\EscalaPrecio;
 use App\Models\Catalogo\Servicio;
@@ -179,6 +180,21 @@ class RegistradorDePedidosTest extends TestCase
         $this->travel(32)->days();
 
         $this->assertSame(EstadoPedido::Recibido, $this->registrar(10)->estado);
+    }
+
+    public function test_un_precio_puesto_a_mano_deja_rastro_en_la_bitacora(): void
+    {
+        $this->registrar(10);
+        $this->assertSame(0, RegistroAuditoria::query()->where('evento', 'pedido.precio_ajustado')->count(), 'con el precio de catálogo no hay nada que anotar');
+
+        $pedido = $this->registrar(10, especial: 1);
+
+        $registro = RegistroAuditoria::query()->where('evento', 'pedido.precio_ajustado')->sole();
+        $this->assertSame($this->actor->getKey(), $registro->usuario_id);
+        $this->assertSame($this->taller->getKey(), $registro->taller_id);
+        $this->assertSame($pedido->getKey(), $registro->sujeto_id);
+        $this->assertSame(3800, $registro->datos['renglones'][0]['catalogo_centavos']);
+        $this->assertSame(1, $registro->datos['renglones'][0]['aplicado_centavos']);
     }
 
     private function limitarPedidosDelMes(?int $limite): void

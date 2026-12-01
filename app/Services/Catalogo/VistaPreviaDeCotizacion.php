@@ -13,6 +13,9 @@ use Illuminate\Support\Collection;
  */
 final class VistaPreviaDeCotizacion
 {
+    /** El precio por pieza más alto que acepta una escala (el mismo tope del formulario). */
+    public const PRECIO_MAXIMO_CENTAVOS = 99_999_999;
+
     public function __construct(
         private readonly PrecioDeServicio $precios,
         private readonly EscalasDeServicio $escalas,
@@ -33,14 +36,15 @@ final class VistaPreviaDeCotizacion
         $precio = $cantidad > 0 ? $this->precios->deCatalogo((new Servicio)->setRelation('escalas', $escalas), $cantidad) : null;
 
         // Una escala sin precio todavía no cotiza: es igual a no tener escala.
-        $precio = $precio !== null && $precio > 0 ? $precio : null;
+        // (y uno por encima del tope que acepta el formulario tampoco: se avisa al guardar).
+        $precio = $precio !== null && $precio > 0 && $precio <= self::PRECIO_MAXIMO_CENTAVOS ? $precio : null;
 
         return [
             'escala' => $aplicada === null ? 'Ninguna' : $this->escalas->etiqueta($aplicada),
             'precio' => $precio === null ? '—' : EscalasDeServicio::quetzales($precio),
             'entrega' => $dias === null ? 'Sin definir' : ($dias === 1 ? '1 día hábil' : "{$dias} días hábiles"),
             'totalEtiqueta' => 'Total '.($cantidad === 1 ? '1 pieza' : "{$cantidad} piezas"),
-            'total' => $precio === null ? '—' : EscalasDeServicio::quetzales($this->precios->total($cantidad, $precio)),
+            'total' => $precio === null || $precio > intdiv(PHP_INT_MAX, max($cantidad, 1)) ? '—' : EscalasDeServicio::quetzales($this->precios->total($cantidad, $precio)),
             'aviso' => match (true) {
                 $precio === null => 'Esa cantidad no cae en ninguna escala. Agregá una escala que la cubra o dejá la última sin tope.',
                 $minimo > 0 && $cantidad < $minimo => "La cantidad mínima de este servicio es {$minimo} piezas.".($respetarMinimo ? ' No se puede cotizar menos.' : ''),

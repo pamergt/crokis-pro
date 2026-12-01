@@ -31,6 +31,9 @@ class Equipo extends Component
         'rol.in' => 'Elegí un rol de la lista.',
     ];
 
+    /** Cuántas invitaciones caben en una sola tanda del asistente. */
+    public const MAXIMO_DE_INVITACIONES = 10;
+
     public string $correo = '';
 
     public string $rol = 'gerente';
@@ -47,6 +50,12 @@ class Equipo extends Component
 
         $this->resetErrorBag();
         $this->correo = mb_strtolower(trim($this->correo));
+
+        if (count($this->invitaciones) >= self::MAXIMO_DE_INVITACIONES) {
+            $this->addError('correo', 'Podés invitar a '.self::MAXIMO_DE_INVITACIONES.' personas por vez. El resto las invitás después desde Configuración.');
+
+            return;
+        }
 
         $this->validate([
             'correo' => [...self::REGLAS_DE_CORREO, Rule::notIn(array_column($this->invitaciones, 'correo'))],

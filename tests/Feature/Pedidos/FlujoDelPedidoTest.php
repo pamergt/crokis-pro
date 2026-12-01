@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Pedidos;
 
+use App\Enums\EstadoDeProgramacion;
 use App\Enums\EstadoMockup;
 use App\Enums\EstadoPedido;
 use App\Enums\FaseDeEnvio;
@@ -9,6 +10,7 @@ use App\Enums\ModoDeEnvio;
 use App\Models\Auditoria\RegistroAuditoria;
 use App\Models\Logistica\Envio;
 use App\Models\Plataforma\Transportista;
+use App\Models\Produccion\Programacion;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Pedido;
 use App\Services\Pedidos\FlujoDelPedido;
@@ -263,6 +265,31 @@ class FlujoDelPedidoTest extends TestCase
         $envio->forceFill(['fase' => $fase, 'entregado_at' => $fase === FaseDeEnvio::Entregado ? now() : null])->save();
 
         return $envio;
+    }
+
+    public function test_el_operario_no_cierra_el_pedido_mientras_queden_tareas_sin_terminar(): void
+    {
+        $pedido = $this->pedido(['estado' => EstadoPedido::EnProduccion, 'asignado' => $this->operario]);
+        $this->como($this->operario);
+        $suya = $this->tarea($pedido, EstadoDeProgramacion::Pendiente, $this->operario);
+        $deOtro = $this->tarea($pedido, EstadoDeProgramacion::Pendiente);
+
+        $this->assertNoSePuede($pedido, EstadoPedido::Listo, 'permiso');
+        $this->assertSame([], $this->flujo->destinos($pedido, $this->operario));
+        $this->assertSame(EstadoPedido::EnProduccion, $pedido->fresh()->estado);
+
+        $deOtro->forceFill(['estado' => EstadoDeProgramacion::Terminada])->save();
+
+        $this->assertSame(EstadoPedido::Listo, $this->flujo->mover($pedido->refresh(), EstadoPedido::Listo, $this->operario)->fresh()->estado);
+        $this->assertTrue($suya->refresh()->estado->estaTerminada(), 'al cerrar el pedido termina también su propio trabajo');
+    }
+
+    private function tarea(Pedido $pedido, EstadoDeProgramacion $estado, ?Usuario $responsable = null): Programacion
+    {
+        $tarea = new Programacion(['taller_id' => $pedido->taller_id, 'pedido_id' => $pedido->getKey(), 'responsable_id' => $responsable?->getKey(), 'horas' => 4]);
+        $tarea->forceFill(['estado' => $estado])->save();
+
+        return $tarea;
     }
 
     private function assertNoSePuede(Pedido $pedido, EstadoPedido $destino, string $fragmento, ?Usuario $actor = null): void

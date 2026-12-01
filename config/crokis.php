@@ -56,6 +56,8 @@ return [
         'invitacion' => [
             'dias_vigencia' => (int) env('CROKIS_DIAS_INVITACION', 7),
             'segundos_entre_reenvios' => 60,
+            // Invitaciones nuevas que puede mandar un mismo taller por hora.
+            'por_taller_por_hora' => (int) env('CROKIS_INVITACIONES_POR_HORA', 30),
         ],
 
         // Dominio que deben tener los correos del equipo interno. Vacío = cualquiera.
