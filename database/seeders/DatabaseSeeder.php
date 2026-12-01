@@ -17,6 +17,11 @@ class DatabaseSeeder extends Seeder
             CatalogosSeeder::class,
         ]);
 
+        // Contenido del centro de ayuda: es parte del producto, no demostración.
+        if (class_exists(AyudaSeeder::class)) {
+            $this->call(AyudaSeeder::class);
+        }
+
         if (app()->isLocal()) {
             $this->call(DemoSeeder::class);
         }

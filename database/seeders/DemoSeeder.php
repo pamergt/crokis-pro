@@ -51,6 +51,7 @@ class DemoSeeder extends Seeder
         DemoProduccionSeeder::class,
         DemoInventarioSeeder::class,
         DemoFinanzasSeeder::class,
+        DemoReportesSeeder::class,
         DemoSoporteSeeder::class,
         DemoPlataformaSeeder::class,
     ];

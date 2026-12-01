@@ -10,7 +10,7 @@
 <div class="box-border px-[18px] pt-[18px] pb-[22px] lg:px-7 lg:pt-6 lg:pb-9 leading-[normal]">
     <div class="w-full {{ $vista === 'lista' ? 'max-w-[1180px]' : 'max-w-full' }} mx-auto flex flex-col gap-[18px]">
 
-        <x-pedidos.barra :$vista :$puedeCrear :$puedeVerEntregas :conteos="$conteos ?? null" :filtros="$filtros ?? null"
+        <x-pedidos.barra :$vista :$puedeCrear :$puedeVerEntregas :conteos="$conteos ?? null" :filtros="$filtros ?? null" :clienteFiltrado="$clienteFiltrado ?? null"
                          :conFiltros="$vista !== 'entregas' && $mostrarContenido" />
 
         @if ($vista === 'entregas')

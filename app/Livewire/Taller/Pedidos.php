@@ -54,6 +54,10 @@ class Pedidos extends Component
     #[Url(as: 'q', except: '')]
     public string $busqueda = '';
 
+    /** Uuid del cliente cuyos pedidos se ven (el enlace «Ver todos los pedidos» de Clientes). */
+    #[Url(as: 'cliente', except: '')]
+    public string $cliente = '';
+
     public int $limite = self::POR_VEZ;
 
     public function mount(string $vista = 'lista'): void
@@ -99,6 +103,17 @@ class Pedidos extends Component
         $this->limite = self::POR_VEZ;
     }
 
+    public function updatedCliente(): void
+    {
+        $this->limite = self::POR_VEZ;
+    }
+
+    public function quitarCliente(): void
+    {
+        $this->reset('cliente');
+        $this->limite = self::POR_VEZ;
+    }
+
     public function mostrarMas(): void
     {
         $this->limite += self::POR_VEZ;
@@ -106,7 +121,7 @@ class Pedidos extends Component
 
     public function limpiarFiltros(): void
     {
-        $this->reset('estado', 'rango', 'busqueda', 'limite');
+        $this->reset('estado', 'rango', 'busqueda', 'cliente', 'limite');
     }
 
     /**
@@ -150,7 +165,7 @@ class Pedidos extends Component
         $plazo = PlazoDeEntrega::para($this->taller());
 
         try {
-            $conteos = $consulta->conteos($usuario);
+            $conteos = $consulta->conteos($usuario, $filtros['cliente']);
 
             $datos += $vista === 'lista'
                 ? $this->datosDeLista($consulta, $plazo, $filtros)
@@ -166,6 +181,7 @@ class Pedidos extends Component
             ...$datos,
             'error' => false,
             'conteos' => $conteos,
+            'clienteFiltrado' => $filtros['cliente'] === '' ? null : ($consulta->nombreDelCliente($filtros['cliente']) ?? 'Cliente que no existe'),
             // «Vacío» es que el taller no tiene ningún pedido, no que el filtro no encontró nada.
             'vacio' => $conteos['todos'] + $conteos['borrador'] + $conteos['rechazado'] === 0,
             'filtros' => $filtros,
@@ -173,7 +189,7 @@ class Pedidos extends Component
     }
 
     /**
-     * @param  array{estado: string, rango: string, busqueda: string}  $filtros
+     * @param  array{estado: string, rango: string, busqueda: string, cliente: string}  $filtros
      * @return array<string, mixed>
      */
     private function datosDeLista(ConsultaDePedidos $consulta, PlazoDeEntrega $plazo, array $filtros): array
@@ -187,7 +203,7 @@ class Pedidos extends Component
     }
 
     /**
-     * @param  array{estado: string, rango: string, busqueda: string}  $filtros
+     * @param  array{estado: string, rango: string, busqueda: string, cliente: string}  $filtros
      * @return array<string, mixed>
      */
     private function datosDeTablero(ConsultaDePedidos $consulta, FlujoDelPedido $flujo, PlazoDeEntrega $plazo, array $filtros): array
@@ -210,7 +226,7 @@ class Pedidos extends Component
     /**
      * Los filtros ya saneados: lo que viene de la URL no es de fiar.
      *
-     * @return array{estado: string, rango: string, busqueda: string}
+     * @return array{estado: string, rango: string, busqueda: string, cliente: string}
      */
     private function filtros(string $vista): array
     {
@@ -222,6 +238,7 @@ class Pedidos extends Component
             'estado' => $valido ? $estado->value : 'todos',
             'rango' => array_key_exists($this->rango, ConsultaDePedidos::RANGOS) ? $this->rango : 'todo',
             'busqueda' => Str::limit(trim($this->busqueda), 80, ''),
+            'cliente' => Str::limit(trim($this->cliente), 40, ''),
         ];
     }
 

@@ -8,13 +8,14 @@ use App\Models\Ventas\Cliente;
 use App\Models\Ventas\Pedido;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Lo que muestran la lista y el tablero de Pedidos: los pedidos que la
  * persona puede ver, con el estado, la fecha y la búsqueda que eligió.
  * Solo lee; todo pasa por los modelos, así que queda dentro del taller.
  */
-final class ConsultaDePedidos
+class ConsultaDePedidos
 {
     /** Valor del filtro de fechas → texto del selector. */
     public const RANGOS = [
@@ -27,13 +28,17 @@ final class ConsultaDePedidos
 
     /**
      * Cuántos pedidos hay en cada estado (y `todos`: los del flujo), sin
-     * contar los filtros de fecha ni de búsqueda.
+     * contar los filtros de fecha ni de búsqueda; con un cliente elegido,
+     * solo los suyos.
      *
      * @return array<string, int>
      */
-    public function conteos(Usuario $usuario): array
+    public function conteos(Usuario $usuario, string $cliente = ''): array
     {
-        $porEstado = Pedido::query()->visiblesPara($usuario)
+        $consulta = Pedido::query()->visiblesPara($usuario);
+        $this->deCliente($consulta, $cliente);
+
+        $porEstado = $consulta
             ->selectRaw('estado, count(*) as total')
             ->groupBy('estado')
             ->pluck('total', 'estado');
@@ -55,7 +60,7 @@ final class ConsultaDePedidos
      * La tabla: del más nuevo al más viejo. Pide uno más del `limite` para
      * saber si hay para «Mostrar más».
      *
-     * @param  array{estado: string, rango: string, busqueda: string}  $filtros
+     * @param  array{estado: string, rango: string, busqueda: string, cliente: string}  $filtros
      * @return array{filas: Collection<int, Pedido>, hayMas: bool}
      */
     public function lista(Usuario $usuario, PlazoDeEntrega $plazo, array $filtros, int $limite): array
@@ -73,7 +78,7 @@ final class ConsultaDePedidos
      * Las columnas del tablero con sus tarjetas. El filtro de estado deja una
      * sola columna; `total` es lo que hay en la columna aunque se muestren menos.
      *
-     * @param  array{estado: string, rango: string, busqueda: string}  $filtros
+     * @param  array{estado: string, rango: string, busqueda: string, cliente: string}  $filtros
      * @return list<array{estado: EstadoPedido, total: int, pedidos: Collection<int, Pedido>}>
      */
     public function tablero(Usuario $usuario, PlazoDeEntrega $plazo, array $filtros, int $limitePorColumna): array
@@ -105,7 +110,7 @@ final class ConsultaDePedidos
     }
 
     /**
-     * @param  array{estado: string, rango: string, busqueda: string}  $filtros
+     * @param  array{estado: string, rango: string, busqueda: string, cliente: string}  $filtros
      * @return Builder<Pedido>
      */
     private function consulta(Usuario $usuario, PlazoDeEntrega $plazo, array $filtros): Builder
@@ -127,9 +132,35 @@ final class ConsultaDePedidos
             default => null,
         };
 
+        $this->deCliente($consulta, $filtros['cliente']);
         $this->buscar($consulta, trim($filtros['busqueda']));
 
         return $consulta;
+    }
+
+    /**
+     * El nombre del cliente de ese uuid dentro del taller, o nulo si no existe.
+     */
+    public function nombreDelCliente(string $uuid): ?string
+    {
+        return Str::isUuid($uuid) ? Cliente::withTrashed()->where('uuid', $uuid)->value('nombre') : null;
+    }
+
+    /**
+     * Solo los pedidos de ese cliente. Un uuid inválido o de otro taller no
+     * encuentra ningún cliente y deja la lista vacía, sin error.
+     *
+     * @param  Builder<Pedido>  $consulta
+     */
+    private function deCliente(Builder $consulta, string $uuid): void
+    {
+        if ($uuid === '') {
+            return;
+        }
+
+        Str::isUuid($uuid)
+            ? $consulta->whereIn('cliente_id', Cliente::withTrashed()->where('uuid', $uuid)->select('id'))
+            : $consulta->whereRaw('1 = 0');
     }
 
     /**

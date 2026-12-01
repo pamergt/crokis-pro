@@ -6,19 +6,20 @@
     los controles apagados. `conFiltros` falso (pestaña Entregas, estado vacío
     o de error) deja solo la fila de pestañas.
 --}}
-@props(['vista', 'puedeCrear' => false, 'puedeVerEntregas' => false, 'conteos' => null, 'filtros' => null, 'conFiltros' => true])
+@props(['vista', 'puedeCrear' => false, 'puedeVerEntregas' => false, 'conteos' => null, 'filtros' => null, 'conFiltros' => true, 'clienteFiltrado' => null])
 
 @use('App\Enums\EstadoPedido')
 @use('App\Services\Pedidos\ConsultaDePedidos')
 
 @php
-    $filtros ??= ['estado' => 'todos', 'rango' => 'todo', 'busqueda' => ''];
+    $filtros ??= ['estado' => 'todos', 'rango' => 'todo', 'busqueda' => '', 'cliente' => ''];
     $pestanas = ['lista' => 'Lista', 'tablero' => 'Tablero'] + ($puedeVerEntregas ? ['entregas' => 'Entregas'] : []);
     // Los filtros que no son los de por defecto viajan al cambiar de pestaña.
     $filtrosDeLaUrl = array_filter([
         'estado' => $filtros['estado'] === 'todos' ? null : $filtros['estado'],
         'fechas' => $filtros['rango'] === 'todo' ? null : $filtros['rango'],
         'q' => $filtros['busqueda'] === '' ? null : $filtros['busqueda'],
+        'cliente' => $filtros['cliente'] === '' ? null : $filtros['cliente'],
     ]);
 
     $chips = [['id' => 'todos', 'etiqueta' => 'Todos', 'corta' => 'Todos']];
@@ -62,6 +63,14 @@
 
     @if ($conFiltros)
         <div class="flex flex-wrap items-center gap-[10px]">
+            {{-- Pedidos de un cliente (viene de «Ver todos los pedidos» en Clientes): se quita con la ×. --}}
+            @if ($clienteFiltrado !== null)
+                <button type="button" wire:click="quitarCliente" aria-label="Quitar el filtro del cliente {{ $clienteFiltrado }}"
+                        class="flex items-center gap-[7px] min-h-[38px] pl-[13px] pr-[11px] bg-primario-suave border-[1.5px] border-primario rounded-full text-[13px] font-semibold text-primario">
+                    {{ $clienteFiltrado }}
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+                </button>
+            @endif
             @foreach ($chips as $chip)
                 @php($activo = $filtros['estado'] === $chip['id'])
                 @php($clases = 'flex items-center gap-[7px] min-h-[38px] px-[13px] border-[1.5px] rounded-full text-[13px] '.($activo ? 'bg-primario-suave border-primario text-primario font-semibold' : 'bg-white border-borde text-tinta font-normal'))
