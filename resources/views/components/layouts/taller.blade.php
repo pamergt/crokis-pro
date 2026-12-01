@@ -13,6 +13,8 @@
     $titulo ??= $actual['etiqueta'] ?? config('app.name');
     $subtitulo ??= $actual['subtitulo'] ?? null;
     $urlMas = collect($menu['pie'])->firstWhere('id', 'configuracion')['url'] ?? route('taller.cuenta');
+    // En móvil, toda sección que no está en la barra inferior vive bajo «Más».
+    $masActivo = ! in_array($seccion, array_column($menu['movil'], 'id'), true);
 @endphp
 
 <x-layouts.base :titulo="$titulo">
@@ -75,7 +77,13 @@
                     <button type="button" x-on:click="abierto = !abierto" aria-label="Menú de usuario" x-bind:aria-expanded="abierto"
                             class="flex items-center justify-center lg:justify-start gap-[9px] size-11 lg:w-auto lg:h-[46px] lg:px-3 border-[1.5px] rounded-[10px] hover:border-primario"
                             x-bind:class="abierto ? 'bg-superficie border-primario' : 'bg-white border-borde'">
-                        <span class="size-7 rounded-full bg-primario-suave flex items-center justify-center text-[11.5px] font-semibold text-primario">{{ $usuario->iniciales() }}</span>
+                        <span class="size-7 rounded-full bg-primario-suave flex items-center justify-center overflow-hidden text-[11.5px] font-semibold text-primario">
+                            @if ($usuario->foto_ruta)
+                                <img src="{{ asset('storage/'.$usuario->foto_ruta) }}" alt="" class="size-full object-cover">
+                            @else
+                                {{ $usuario->iniciales() }}
+                            @endif
+                        </span>
                         <span class="hidden lg:flex flex-col items-start gap-px">
                             <span class="text-[12.5px] font-semibold leading-[1.2] text-tinta">{{ $usuario->nombre }}</span>
                             <span class="text-[11px] leading-[1.2] text-gris">{{ $taller->nombre }}</span>
@@ -139,9 +147,10 @@
                         <span class="text-[10.5px] {{ $activo ? 'font-semibold' : 'font-normal' }}">{{ $item['etiqueta'] === 'Máquinas y capacidad' ? 'Máquinas' : $item['etiqueta'] }}</span>
                     </a>
                 @endforeach
-                <a href="{{ $urlMas }}" class="flex flex-col items-center justify-center gap-1 min-h-[52px] rounded-[10px] no-underline text-gris hover:text-gris">
+                <a href="{{ $urlMas }}" @if ($masActivo) aria-current="page" @endif
+                   class="flex flex-col items-center justify-center gap-1 min-h-[52px] rounded-[10px] no-underline {{ $masActivo ? 'text-primario hover:text-primario' : 'text-gris hover:text-gris' }}">
                     <x-icono nombre="puntos" tamano="21" trazo="1.9" />
-                    <span class="text-[10.5px] font-normal">Más</span>
+                    <span class="text-[10.5px] {{ $masActivo ? 'font-semibold' : 'font-normal' }}">Más</span>
                 </a>
             </nav>
         </div>

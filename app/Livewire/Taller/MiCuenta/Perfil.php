@@ -3,11 +3,10 @@
 namespace App\Livewire\Taller\MiCuenta;
 
 use App\Models\Seguridad\Usuario;
-use App\Services\Auditoria\Bitacora;
+use App\Services\Usuarios\GestorCuenta;
 use App\Support\Tenencia\ContextoTaller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -81,7 +80,7 @@ class Perfil extends Component
         $this->sinFoto = true;
     }
 
-    public function guardar(Bitacora $bitacora): void
+    public function guardar(GestorCuenta $cuenta): void
     {
         if (! $this->editando) {
             return;
@@ -95,31 +94,19 @@ class Perfil extends Component
 
         $this->validate();
 
-        $correoAnterior = $usuario->correo;
+        // El correo es la llave de acceso: no se guarda acá. Se manda un enlace
+        // al buzón nuevo y cambia recién cuando la persona lo confirma.
+        if ($this->correo !== $usuario->correo) {
+            $cuenta->solicitarCambioDeCorreo($usuario, $this->correo);
+        }
+
         $fotoAnterior = $usuario->foto_ruta;
 
         $usuario->fill([
             'nombre' => $this->nombre,
             'telefono' => $this->telefono !== '' ? $this->telefono : null,
-            'correo' => $this->correo,
             'foto_ruta' => $this->fotoAGuardar($usuario),
-        ]);
-
-        DB::transaction(function () use ($usuario, $bitacora, $correoAnterior): void {
-            $usuario->save();
-
-            if ($usuario->wasChanged('correo')) {
-                $bitacora->registrar(
-                    Bitacora::CATEGORIA_ACCESO,
-                    'acceso.correo_cambiado',
-                    "{$usuario->nombre} cambió su correo de acceso",
-                    "De {$correoAnterior} a {$usuario->correo}",
-                    sujeto: $usuario,
-                    datos: ['antes' => $correoAnterior, 'despues' => $usuario->correo],
-                    actor: $usuario,
-                );
-            }
-        });
+        ])->save();
 
         if ($fotoAnterior !== null && $fotoAnterior !== $usuario->foto_ruta) {
             Storage::disk(self::DISCO)->delete($fotoAnterior);
@@ -127,8 +114,8 @@ class Perfil extends Component
 
         $this->cerrarEdicion();
 
-        // El nombre también vive en la topbar, que queda fuera del componente.
-        if ($usuario->wasChanged('nombre')) {
+        // El nombre y la foto también viven en la topbar, que queda fuera del componente.
+        if ($usuario->wasChanged(['nombre', 'foto_ruta'])) {
             $this->redirectRoute('taller.cuenta');
         }
     }
@@ -147,9 +134,10 @@ class Perfil extends Component
         }
     }
 
-    public function render(ContextoTaller $contexto): View
+    public function render(ContextoTaller $contexto, GestorCuenta $cuenta): View
     {
         return view('livewire.taller.mi-cuenta.perfil', [
+            'correoPorConfirmar' => $cuenta->correoPorConfirmar($this->usuario()),
             'iniciales' => $this->usuario()->iniciales(),
             'fotoUrl' => $this->fotoVisible(),
             'taller' => $contexto->taller()?->nombre,

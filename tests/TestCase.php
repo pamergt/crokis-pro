@@ -76,7 +76,8 @@ abstract class TestCase extends BaseTestCase
         bool $principal = false,
         ?Usuario $usuario = null,
     ): Usuario {
-        $usuario ??= Usuario::factory()->create();
+        // refresh(): el modelo queda con todas sus columnas, como llega en una petición real.
+        $usuario ??= Usuario::factory()->create()->refresh();
 
         Membresia::query()->create([
             'usuario_id' => $usuario->getKey(),
@@ -97,7 +98,7 @@ abstract class TestCase extends BaseTestCase
 
     protected function crearInterno(ClaveRol $rol = ClaveRol::SuperAdmin): Usuario
     {
-        return Usuario::factory()->interno($rol)->create();
+        return Usuario::factory()->interno($rol)->create()->refresh();
     }
 
     /**

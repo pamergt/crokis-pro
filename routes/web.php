@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Acceso\ConfirmacionDeCorreoController;
 use App\Http\Controllers\Acceso\IngresoController;
 use App\Http\Controllers\Acceso\InvitacionController;
 use App\Http\Controllers\Acceso\RecuperacionController;
@@ -44,6 +45,11 @@ Route::middleware('guest')->group(function (): void {
 Route::get('/invitacion/{token}', [InvitacionController::class, 'mostrar'])->name('acceso.invitacion');
 Route::post('/invitacion/{token}', [InvitacionController::class, 'aceptar'])->middleware('throttle:acceso');
 
+// Confirmación de un correo nuevo: el enlace llega al buzón que se quiere usar.
+Route::get('/correo/confirmar/{token}', ConfirmacionDeCorreoController::class)
+    ->middleware('throttle:acceso')
+    ->name('acceso.correo.confirmar');
+
 Route::get('/legal/{documento?}', LegalController::class)
     ->whereIn('documento', ['terminos', 'privacidad'])
     ->name('legal');
@@ -56,3 +62,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/talleres', [SeleccionTallerController::class, 'elegir']);
     });
 });
+
+// Las URL que no existen también pasan por el grupo `web`: la página 404
+// sale con sesión, cabeceras de seguridad y el diseño de «Estados y errores».
+Route::fallback(fn () => abort(404));

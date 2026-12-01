@@ -23,6 +23,7 @@ return [
     'after_or_equal' => ':attribute debe ser igual o posterior a :date.',
     'before' => ':attribute debe ser anterior a :date.',
     'before_or_equal' => ':attribute debe ser igual o anterior a :date.',
+    'dimensions' => ':attribute no tiene las medidas mínimas.',
     'different' => ':attribute y :other deben ser distintos.',
     'digits' => ':attribute debe tener :digits dígitos.',
     'digits_between' => ':attribute debe tener entre :min y :max dígitos.',

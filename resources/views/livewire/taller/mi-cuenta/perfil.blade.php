@@ -48,7 +48,9 @@
 
             <x-cuenta.campo id="mc-correo" modelo="correo" etiqueta="Correo" type="email" placeholder="vos@tutaller.com"
                             autocomplete="email" inputmode="email" maxlength="190" :bloqueado="$bloqueado"
-                            ayuda="Con este correo entrás a Crokis Pro."
+                            :ayuda="$correoPorConfirmar
+                                ? 'Te enviamos un enlace a '.$correoPorConfirmar.' para confirmarlo. Hasta entonces seguís entrando con este.'
+                                : 'Con este correo entrás a Crokis Pro. Si lo cambiás, te mandamos un enlace para confirmarlo.'"
                             class="lg:col-[1/-1]" />
         </div>
     </section>

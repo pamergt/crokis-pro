@@ -28,7 +28,8 @@
             <x-cuenta.campo id="mc-nueva" modelo="nueva" etiqueta="Nueva contraseña" type="password" placeholder="Mínimo 8 caracteres"
                             autocomplete="new-password" x-bind:type="ver ? 'text' : 'password'" :bloqueado="$bloqueado">
                 <x-slot:accion>
-                    <button type="button" x-on:click="ver = ! ver" x-bind:aria-pressed="ver" aria-label="Mostrar las contraseñas" @disabled($bloqueado)
+                    <button type="button" x-on:click="ver = ! ver" @disabled($bloqueado)
+                            aria-label="Mostrar las contraseñas" x-bind:aria-label="ver ? 'Ocultar las contraseñas' : 'Mostrar las contraseñas'"
                             class="relative p-0 bg-transparent border-0 text-[12px] font-semibold before:absolute before:-inset-x-2 before:-inset-y-[13px] {{ $bloqueado ? 'text-gris-suave' : 'text-primario' }}"
                             x-text="ver ? 'Ocultar' : 'Mostrar'">Mostrar</button>
                 </x-slot:accion>

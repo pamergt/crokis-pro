@@ -48,6 +48,11 @@ return [
             'segundos_entre_registros_de_uso' => 60,
         ],
 
+        // Cambio de correo: enlace de confirmación al buzón nuevo.
+        'cambio_correo' => [
+            'minutos_vigencia' => 120,
+        ],
+
         'invitacion' => [
             'dias_vigencia' => (int) env('CROKIS_DIAS_INVITACION', 7),
             'segundos_entre_reenvios' => 60,
