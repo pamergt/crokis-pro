@@ -24,5 +24,24 @@ class PedidoItem extends Model
     protected $table = 'ventas.pedido_items';
 
     /** @var list<string> */
-    protected $fillable = ['taller_id', 'pedido_id', 'servicio_id', 'descripcion', 'tecnica_detalle', 'cantidad', 'precio_unitario_centavos'];
+    protected $fillable = [
+        'taller_id', 'pedido_id', 'servicio_id', 'descripcion', 'tecnica_detalle', 'cantidad',
+        'especificacion', 'tallas', 'precio_unitario_centavos', 'precio_especial_centavos',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['especificacion' => 'array', 'tallas' => 'array'];
+    }
+
+    /**
+     * Precio por pieza que se cobra: el especial si lo hay, y si no el de catálogo.
+     */
+    public function precioAplicadoCentavos(): int
+    {
+        return $this->precio_especial_centavos ?? $this->precio_unitario_centavos;
+    }
 }
