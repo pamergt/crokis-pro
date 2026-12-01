@@ -191,7 +191,7 @@ class PedidoDetalleTest extends TestCase
         $prueba = Livewire::test(Detalle::class, ['pedido' => $pedido->uuid]);
 
         $this->assertSame(['Registrar guía', 'Volver a «Listo»'], array_column($prueba->viewData('acciones'), 'etiqueta'));
-        $prueba->assertSeeLivewire(EntregasEnvio::class)->assertSeeHtml("abrir-envio");
+        $prueba->assertSeeLivewire(EntregasEnvio::class)->assertSeeHtml('abrir-envio');
 
         // Con la guía registrada el botón dice «Ver envío».
         $transportista = Transportista::query()->firstOrCreate(['clave' => 'cargo'], ['nombre' => 'Cargo Expreso', 'activo' => true, 'es_base' => true, 'es_fijo' => false, 'orden' => 0]);

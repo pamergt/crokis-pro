@@ -12,6 +12,7 @@ use App\Models\Plataforma\Transportista;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Pedido;
 use App\Services\Auditoria\Bitacora;
+use App\Services\Pedidos\FlujoDelPedido;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -26,8 +27,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Las fases se mueven a mano y a cualquiera: lo único que se exige es que un
  * envío nacional tenga su número de guía desde «Guía generada». Al llegar a
- * «Entregado» se fija `entregado_at` en el envío; cerrar el pedido en sí es
- * cosa del flujo de Pedidos, que no se toca desde acá.
+ * «Entregado» se fija `entregado_at` en el envío y cierra el pedido
+ * (FlujoDelPedido::cerrarPorEntrega), en la misma transacción.
  *
  * Un pedido a domicilio entra a Entregas al llegar a «Listo para entregar»;
  * su envío se abre al primer movimiento o guardado, en «Por empacar».
@@ -67,6 +68,7 @@ final class GestorDeEnvios
     public function __construct(
         private readonly Bitacora $bitacora,
         private readonly FechasDeEnvio $fechas,
+        private readonly FlujoDelPedido $flujo,
     ) {}
 
     /**
@@ -349,6 +351,13 @@ final class GestorDeEnvios
         $anterior = $envio->fase;
         $ahora = now();
 
+        // Una entrega confirmada cierra el pedido: no se deshace desde acá.
+        if ($anterior === FaseDeEnvio::Entregado && $nueva !== FaseDeEnvio::Entregado) {
+            throw ValidationException::withMessages([
+                'fase' => 'Este envío ya se entregó y su pedido está cerrado: no se puede mover a otra fase.',
+            ]);
+        }
+
         $envio->forceFill([
             'fase' => $nueva,
             'entregado_at' => $nueva === FaseDeEnvio::Entregado ? $ahora : null,
@@ -364,6 +373,12 @@ final class GestorDeEnvios
             'usuario_id' => $actor->getKey(),
             'ocurrido_at' => $ahora,
         ]);
+
+        // Entregado cierra el pedido, en la misma transacción: si el pedido no
+        // está listo para cerrarse, la fase tampoco cambia.
+        if ($nueva === FaseDeEnvio::Entregado) {
+            $this->flujo->cerrarPorEntrega(Pedido::query()->findOrFail($envio->pedido_id), $actor);
+        }
 
         $numero = Pedido::query()->whereKey($envio->pedido_id)->value('numero');
 

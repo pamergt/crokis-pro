@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Taller\Pedidos;
 
-use App\Livewire\Taller\Pedidos\Concerns\SubeArchivos;
 use App\Enums\EstadoPedido;
+use App\Livewire\Taller\Pedidos\Concerns\SubeArchivos;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\ArchivoArte;
@@ -63,6 +63,15 @@ class Detalle extends Component
     public function boot(): void
     {
         Gate::authorize('viewAny', Pedido::class);
+    }
+
+    /**
+     * Cada petición parte sin los avisos de error de la anterior: si una acción
+     * falla, su motivo se muestra una vez y no queda pegado.
+     */
+    public function hydrate(): void
+    {
+        $this->resetErrorBag();
     }
 
     public function mount(string $pedido, DetalleDelPedido $detalle): void

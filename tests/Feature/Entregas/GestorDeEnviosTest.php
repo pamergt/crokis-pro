@@ -186,17 +186,23 @@ class GestorDeEnviosTest extends PruebaDeEntregas
         $this->assertSame(1, EnvioHistorial::query()->count());
     }
 
-    public function test_al_entregar_se_fija_entregado_at_y_cerrado_at_y_al_salir_de_la_fase_se_limpian(): void
+    public function test_al_entregar_se_fija_entregado_at_y_cerrado_at(): void
     {
         $this->travelTo('2026-12-01 10:00:00');
         $pedido = $this->pedido();
 
         $this->envios->mover($pedido, FaseDeEnvio::Entregado, $this->duenio);
+
         $envio = $this->envioDe();
         $this->assertTrue($envio->entregado_at->equalTo(now()));
         $this->assertTrue($envio->cerrado_at->equalTo(now()));
+    }
 
+    public function test_al_salir_de_devuelto_se_limpian_las_marcas_de_cierre(): void
+    {
         $this->travelTo('2026-12-01 12:00:00');
+        $pedido = $this->pedido();
+
         $this->envios->mover($pedido, FaseDeEnvio::Devuelto, $this->duenio, 'El cliente lo rechazó');
         $envio = $this->envioDe();
         $this->assertNull($envio->entregado_at);
@@ -209,15 +215,19 @@ class GestorDeEnviosTest extends PruebaDeEntregas
         $this->assertNull($envio->cerrado_at);
     }
 
-    public function test_mover_un_envio_no_toca_el_pedido(): void
+    public function test_mover_un_envio_a_una_fase_intermedia_no_toca_el_pedido_y_solo_entregado_lo_cierra(): void
     {
         $pedido = $this->pedido();
 
-        $this->envios->mover($pedido, FaseDeEnvio::Entregado, $this->duenio);
+        $this->envios->mover($pedido, FaseDeEnvio::EnTransito, $this->duenio);
 
         $pedido->refresh();
         $this->assertSame(EstadoPedido::ListoParaEntregar, $pedido->estado);
         $this->assertNull($pedido->entregado_at);
+
+        $this->envios->mover($pedido, FaseDeEnvio::Entregado, $this->duenio);
+
+        $this->assertSame(EstadoPedido::EntregadoEnTaller, $pedido->fresh()->estado);
     }
 
     // --- Guardar el envío -----------------------------------------------------

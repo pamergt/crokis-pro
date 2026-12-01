@@ -183,7 +183,7 @@ class Pedidos extends Component
             'conteos' => $conteos,
             'clienteFiltrado' => $filtros['cliente'] === '' ? null : ($consulta->nombreDelCliente($filtros['cliente']) ?? 'Cliente que no existe'),
             // «Vacío» es que el taller no tiene ningún pedido, no que el filtro no encontró nada.
-            'vacio' => $conteos['todos'] + $conteos['borrador'] + $conteos['rechazado'] === 0,
+            'vacio' => $this->sinPedidos($filtros['cliente'] === '' ? $conteos : $consulta->conteos($usuario)),
             'filtros' => $filtros,
         ]);
     }
@@ -221,6 +221,14 @@ class Pedidos extends Component
         ], $consulta->tablero($usuario, $plazo, $filtros, self::POR_COLUMNA));
 
         return ['columnas' => $columnas, 'porColumna' => self::POR_COLUMNA];
+    }
+
+    /**
+     * @param  array<string, int>  $conteos
+     */
+    private function sinPedidos(array $conteos): bool
+    {
+        return $conteos['todos'] + $conteos['borrador'] + $conteos['rechazado'] === 0;
     }
 
     /**

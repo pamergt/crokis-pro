@@ -89,7 +89,7 @@ php artisan crokis:crear-admin "Nombre Apellido" correo@crokis.com
 - `TRUSTED_PROXIES` con las IP del balanceador o proxy, si hay uno delante: sin eso, los límites por IP se comparten entre todos los visitantes.
 - El servidor web solo debe atender el dominio de `APP_URL` (la aplicación también rechaza cualquier otro `Host`).
 - Cron: `* * * * * php artisan schedule:run` (depura tokens y códigos vencidos).
-- PHP con `upload_max_filesize` ≥ 6M y `post_max_size` ≥ 8M (fotos y logos de hasta 5 MB). Con PHP-FPM ya lo fija `public/.user.ini`.
+- PHP con `upload_max_filesize` ≥ 52M y `post_max_size` ≥ 60M (el arte de un pedido llega a 50 MB; fotos y logos, 5 MB). Con PHP-FPM ya lo fija `public/.user.ini`. Si hay Nginx delante, `client_max_body_size 60m;`.
 - `php artisan config:cache route:cache view:cache` en cada despliegue.
 
 ## Base de datos

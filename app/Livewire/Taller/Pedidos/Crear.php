@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Taller\Pedidos;
 
-use App\Livewire\Taller\Pedidos\Concerns\SubeArchivos;
 use App\Enums\TipoCliente;
 use App\Enums\TipoProducto;
+use App\Livewire\Taller\Pedidos\Concerns\SubeArchivos;
 use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Servicio;
 use App\Models\Plataforma\Taller;
@@ -463,6 +463,9 @@ class Crear extends Component
 
     private function validarFormulario(bool $borrador): void
     {
+        // Validator no toca los errores del componente: los de un intento anterior se quitan acá.
+        $this->resetErrorBag();
+
         $reglas = [
             'clienteUuid' => ['required', 'uuid'],
             'servicioUuid' => ['required', 'uuid'],

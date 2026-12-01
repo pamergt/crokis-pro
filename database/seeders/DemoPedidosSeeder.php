@@ -8,7 +8,6 @@ use App\Models\Catalogo\Servicio;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Cliente;
-use App\Models\Ventas\Mockup;
 use App\Models\Ventas\Pedido;
 use App\Models\Ventas\PedidoHistorial;
 use App\Models\Ventas\PedidoItem;

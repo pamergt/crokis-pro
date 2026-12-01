@@ -4,13 +4,13 @@ namespace Tests\Feature\Pedidos;
 
 use App\Enums\EstadoPedido;
 use App\Livewire\Taller\Pedidos;
-use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Cliente;
 use App\Models\Ventas\Pedido;
 use App\Services\Pedidos\ConsultaDePedidos;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Mockery\MockInterface;
 use Tests\TestCase;
@@ -395,8 +395,44 @@ class PedidosPaginaTest extends TestCase
         $this->assertSame([EstadoPedido::Listo, EstadoPedido::EnProduccion], [$suyo->fresh()->estado, $ajeno->fresh()->estado]);
     }
 
+    public function test_filtra_por_cliente_con_su_uuid_y_el_chip_se_quita(): void
+    {
+        $ajeno = $this->crearTaller()->refresh();
+        [$clienteAjeno] = $this->clienteYServicio($ajeno, 'Cliente Ajeno');
+        $otro = Cliente::query()->create(['taller_id' => $this->taller->getKey(), 'nombre' => 'Cafetería La Ceiba', 'telefono' => '5550 1111'])->refresh();
+        $this->pedido();
+        $this->pedido(['cliente' => $otro]);
+        $this->pedido(['cliente' => $otro, 'estado' => EstadoPedido::Listo]);
+
+        $this->como($this->dueno);
+        $prueba = Livewire::withoutLazyLoading()->withQueryParams(['cliente' => $otro->uuid])->test(Pedidos::class, ['vista' => 'lista'])
+            ->assertSee('Quitar el filtro del cliente Cafetería La Ceiba');
+
+        $this->assertSame(['PD-1003', 'PD-1002'], $this->numeros($prueba));
+        $this->assertSame(2, $prueba->viewData('conteos')['todos'], 'los chips cuentan solo los pedidos del cliente');
+        $this->assertSame(['PD-1003'], $this->numeros($prueba->set('estado', 'listo')));
+
+        $prueba->set('estado', 'todos')->call('quitarCliente')->assertDontSee('Quitar el filtro del cliente');
+        $this->assertCount(3, $this->numeros($prueba));
+        $this->assertSame(3, $prueba->viewData('conteos')['todos']);
+
+        // También en el tablero, y «Quitar filtros» lo quita.
+        $tablero = Livewire::withoutLazyLoading()->withQueryParams(['cliente' => $this->cliente->uuid])->test(Pedidos::class, ['vista' => 'tablero']);
+        $this->assertSame([1, 0, 0, 0, 0, 0], collect($tablero->viewData('columnas'))->pluck('total')->all());
+        $tablero->call('limpiarFiltros');
+        $this->assertSame([2, 0, 0, 1, 0, 0], collect($tablero->viewData('columnas'))->pluck('total')->all());
+
+        // Un uuid de otro taller, inexistente o mal escrito da una lista vacía, no un error.
+        foreach ([$clienteAjeno->uuid, '00000000-0000-7000-8000-000000000000', 'esto-no-es-un-uuid'] as $uuid) {
+            $vacia = Livewire::withoutLazyLoading()->withQueryParams(['cliente' => $uuid])->test(Pedidos::class, ['vista' => 'lista']);
+
+            $vacia->assertViewHas('error', false)->assertViewHas('vacio', false)->assertSee('No hay pedidos con estos filtros');
+            $this->assertSame([], $this->numeros($vacia));
+        }
+    }
+
     /**
-     * @param  \Livewire\Features\SupportTesting\Testable  $prueba
+     * @param  Testable  $prueba
      * @return list<string>
      */
     private function numeros($prueba): array

@@ -54,7 +54,7 @@
 
         @if ($puedeCrear)
             <a href="{{ route('taller.pedidos.crear') }}"
-               class="flex items-center justify-center gap-[9px] min-h-11 w-full lg:w-auto px-[18px] bg-primario text-white hover:text-white rounded-[10px] text-[14.5px] font-semibold no-underline shadow-boton hover:brightness-[1.08] hover:-translate-y-px">
+               class="flex items-center justify-center gap-[9px] min-h-11 w-full lg:w-auto {{ $conFiltros ? '' : 'lg:ml-auto' }} px-[18px] bg-primario text-white hover:text-white rounded-[10px] text-[14.5px] font-semibold no-underline shadow-boton hover:brightness-[1.08] hover:-translate-y-px">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 Nuevo pedido
             </a>
@@ -77,7 +77,7 @@
                 @if ($conteos === null)
                     <span class="{{ $clases }}">
                         <span class="lg:hidden">{{ $chip['corta'] }}</span><span class="hidden lg:inline">{{ $chip['etiqueta'] }}</span>
-                        <x-esqueleto class="h-3 w-[14px]" />
+                        <x-esqueleto class="h-3 w-2" />
                     </span>
                 @else
                     <button type="button" wire:click="$set('estado', '{{ $chip['id'] }}')" @if ($activo) aria-pressed="true" @else aria-pressed="false" @endif
