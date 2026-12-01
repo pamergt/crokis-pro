@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services\Taller;
 
 use App\Models\Plataforma\Taller;
@@ -12,6 +10,7 @@ use DateTimeZone;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -164,7 +163,7 @@ final class ConfiguracionDelTaller
         $logoNuevo = $logo?->storePublicly("talleres/{$taller->uuid}", ['disk' => self::DISCO_LOGOS]);
 
         if ($logo !== null && ! is_string($logoNuevo)) {
-            throw new \RuntimeException('No se pudo guardar el logo del taller.');
+            throw new RuntimeException('No se pudo guardar el logo del taller.');
         }
 
         try {
