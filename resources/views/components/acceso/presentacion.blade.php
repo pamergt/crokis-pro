@@ -7,6 +7,9 @@
     tamano: normal (25/28px) | compacto (24/27px, el de «Activar cuenta»)
     Slots:  `insignia` (píldora sobre el título) y el slot por defecto, que
             queda debajo de la bajada (el aviso «Entrando a tu taller…»).
+
+    `leading-[normal]`: en estos prototipos el texto sin interlineado propio
+    usa el del navegador, no el 1.5 de Tailwind (las vistas hacen lo mismo).
 --}}
 @props(['titulo', 'texto', 'icono' => null, 'tamano' => 'normal'])
 
@@ -23,7 +26,7 @@
     ];
 @endphp
 
-<div class="flex flex-col items-center gap-4 text-center">
+<div {{ $attributes->class('flex flex-col items-center gap-4 text-center leading-[normal]') }}>
     <img src="{{ asset('img/crokis-pro.png') }}" alt="crokis pro" class="h-[30px] w-auto block lg:hidden">
 
     @if ($icono)

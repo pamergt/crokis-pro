@@ -1,0 +1,44 @@
+{{--
+    Estados que frenan la entrada al workspace con la sesión iniciada:
+    `suspendida` (taller pausado; lo muestra el middleware taller.actual, y
+    desde acá se puede cerrar sesión) y `pago` (pago pendiente).
+--}}
+@inject('contexto', 'App\Support\Tenencia\ContextoTaller')
+
+@php
+    $taller = $contexto->taller()?->nombre;
+    $soporte = 'mailto:'.config('crokis.soporte.correo').'?subject=';
+@endphp
+
+@if ($variante === 'pago')
+    <x-errores.pagina titulo="Tenés un pago pendiente" etiqueta="Pago pendiente" tono="primario" arte="pago" :meta="$taller">
+        Regularizá tu suscripción para seguir usando Crokis.
+
+        <x-slot:acciones>
+            <x-errores.accion :href="route('taller.configuracion', 'plan')">Ver mi plan</x-errores.accion>
+            <x-errores.accion variante="secundario" :href="$soporte.rawurlencode('Pago pendiente de '.$taller)">Contactar soporte</x-errores.accion>
+        </x-slot:acciones>
+
+        <x-slot:ayuda>
+            Podés seguir consultando tus órdenes mientras tanto.
+            <a href="{{ route('taller.configuracion', 'plan') }}">Ver detalle del cobro</a>
+        </x-slot:ayuda>
+    </x-errores.pagina>
+@else
+    <x-errores.pagina titulo="Tu cuenta está pausada" etiqueta="Cuenta pausada" tono="ambar" arte="pausa" :meta="$taller">
+        El acceso a tu taller está temporalmente suspendido. Contactá a soporte para reactivarlo.
+
+        <x-slot:acciones>
+            <x-errores.accion :href="$soporte.rawurlencode('Reactivar la cuenta de '.$taller)">Contactar soporte</x-errores.accion>
+            <form method="POST" action="{{ route('acceso.salir') }}" class="contents">
+                @csrf
+                <x-errores.accion variante="secundario" type="submit">Cerrar sesión</x-errores.accion>
+            </form>
+        </x-slot:acciones>
+
+        <x-slot:ayuda>
+            Tus órdenes y clientes siguen guardados.
+            <a href="{{ $soporte.rawurlencode('¿Cómo reactivo la cuenta de '.$taller.'?') }}">Cómo reactivar la cuenta</a>
+        </x-slot:ayuda>
+    </x-errores.pagina>
+@endif

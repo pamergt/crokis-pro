@@ -237,7 +237,8 @@ class Perfil extends Component
 
         $ruta = $this->sinFoto ? null : $this->usuario()->foto_ruta;
 
-        return $ruta !== null ? Storage::disk(self::DISCO)->url($ruta) : null;
+        // El disco público se sirve desde /storage de la propia aplicación.
+        return $ruta !== null ? asset("storage/{$ruta}") : null;
     }
 
     /**
