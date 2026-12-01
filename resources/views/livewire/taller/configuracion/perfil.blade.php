@@ -81,7 +81,7 @@
                                               :checked="(string) $clave === $radioEntrega" :disabled="! $editando">{{ $etiqueta }}</x-configuracion.pastilla>
                 @endforeach
             </div>
-            <span class="text-[12px] leading-[1.45] text-gris text-pretty" x-text="notas[$wire.radioEntrega ?? '']">{{ $notasDeRadio[$radioEntrega ?? ''] }}</span>
+            <span class="text-[12px] leading-[1.45] text-gris text-pretty" x-text="notas[$wire.radioEntrega ?? ''] ?? notas['']">{{ $notasDeRadio[$radioEntrega ?? ''] ?? $notasDeRadio[''] }}</span>
             <x-configuracion.error-campo :mensaje="$errors->first('radioEntrega')" />
         </div>
 

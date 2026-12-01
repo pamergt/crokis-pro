@@ -140,8 +140,8 @@ final class ConfiguracionDelTaller
 
         return collect($zonas)
             ->map(static function (string $lugar, string $zona): string {
-                $horas = now($zona)->getOffset() / 3600;
-                $desfase = $horas === (float) (int) $horas ? sprintf('%+d', $horas) : now($zona)->format('P');
+                $segundos = now($zona)->getOffset();
+                $desfase = $segundos % 3600 === 0 ? sprintf('%+d', intdiv($segundos, 3600)) : now($zona)->format('P');
 
                 return "GMT{$desfase} · {$lugar}";
             })

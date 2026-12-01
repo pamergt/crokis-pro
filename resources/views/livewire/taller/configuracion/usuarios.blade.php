@@ -62,7 +62,7 @@
                     </div>
                     <span class="flex-none inline-flex px-[10px] py-1 rounded-full text-[11.5px] font-semibold whitespace-nowrap {{ $insignia }}">{{ $membresia->estado->etiqueta() }}</span>
                     <select wire:key="rol-{{ $membresia->id }}-{{ $membresia->rol->clave }}-{{ $revision }}" aria-label="Rol de {{ $persona->nombre }}" @disabled($bloqueado)
-                            wire:change="cambiarRol({{ $membresia->id }}, $event.target.value)"
+                            @unless ($bloqueado) wire:change="cambiarRol({{ $membresia->id }}, $event.target.value)" @endunless
                             class="flex-none w-full lg:w-[170px] h-10 box-border px-[10px] text-[13px] border-[1.5px] border-borde rounded-[9px] outline-none focus:border-primario disabled:opacity-70 {{ $bloqueado ? 'bg-superficie-clara text-gris cursor-not-allowed' : 'bg-white text-tinta cursor-pointer' }}">
                         @foreach ($this->roles as $rolDisponible)
                             <option value="{{ $rolDisponible->clave }}" @selected($rolDisponible->id === $membresia->rol_id)>{{ $rolDisponible->nombre }}</option>
@@ -82,7 +82,9 @@
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
             @foreach ($this->roles as $rolDisponible)
-                @php($personas = $conteoPorRol[$rolDisponible->id] ?? 0)
+                @php
+                    $personas = $conteoPorRol[$rolDisponible->id] ?? 0;
+                @endphp
                 <div class="min-w-0 flex flex-col gap-2 p-[14px] rounded-xl bg-superficie-clara border border-borde">
                     <div class="flex items-center justify-between gap-[10px]">
                         <span class="text-[14px] font-semibold text-tinta">{{ $rolDisponible->nombre }}</span>

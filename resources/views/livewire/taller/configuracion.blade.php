@@ -7,8 +7,8 @@
 
         {{-- En móvil la sección activa puede quedar fuera de la tira: se desliza hasta ella. --}}
         <nav aria-label="Secciones de la configuración"
-             x-data x-init="$el.scrollLeft = Math.max(0, ($el.querySelector('[aria-current]')?.offsetLeft ?? 0) - $el.offsetLeft - $el.clientLeft - 4)"
-             class="min-w-0 flex flex-row lg:flex-col gap-[6px] lg:gap-0.5 overflow-x-auto p-1 lg:p-[6px] bg-superficie lg:bg-transparent border border-borde lg:border-0 rounded-xl">
+             x-data x-init="$el.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })"
+             class="min-w-0 flex flex-row lg:flex-col gap-[6px] lg:gap-0.5 overflow-x-auto scroll-px-1 p-1 lg:p-[6px] bg-superficie lg:bg-transparent border border-borde lg:border-0 rounded-xl">
             @foreach ($secciones as $id => $item)
                 @php($activa = $id === $seccion)
                 <a href="{{ route('taller.configuracion', $id === 'perfil' ? [] : ['seccion' => $id]) }}" @if ($activa) aria-current="page" @endif

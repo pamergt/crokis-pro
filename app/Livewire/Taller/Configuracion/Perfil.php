@@ -97,12 +97,17 @@ class Perfil extends Component
             return;
         }
 
+        // Un espacio de más al pegar un correo o un teléfono no es un error de la persona.
+        foreach (['nombre', 'direccion', 'telefono', 'whatsapp', 'correo'] as $campo) {
+            $this->{$campo} = trim($this->{$campo});
+        }
+
         $taller = $this->taller();
         $datos = $this->validarParaGuardar($this->reglas($configuracion), self::MENSAJES);
         $nombreAnterior = $taller->nombre;
 
         $configuracion->guardarPerfil($taller, [
-            'nombre' => trim($datos['nombre']),
+            'nombre' => $datos['nombre'],
             'descripcion' => self::textoONulo($datos['descripcion']),
             'direccion' => self::textoONulo($datos['direccion']),
             'radio_entrega' => $datos['radioEntrega'],

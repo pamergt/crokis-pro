@@ -86,6 +86,7 @@ class Usuarios extends Component
     {
         $this->authorize('usuarios.gestionar');
         $this->aviso = null;
+        $this->correo = trim($this->correo);
 
         $datos = $this->validate([
             'correo' => ['required', 'string', 'email', 'max:190'],
@@ -96,7 +97,7 @@ class Usuarios extends Component
             'rol.in' => 'Elegí un rol de la lista.',
         ]);
 
-        $correo = mb_strtolower(trim($datos['correo']));
+        $correo = mb_strtolower($datos['correo']);
 
         $invitaciones->invitarATaller($this->taller(), $correo, $this->roles->firstWhere('clave', $datos['rol']), Auth::user());
 
@@ -185,7 +186,7 @@ class Usuarios extends Component
      */
     private function membresia(int $id): Membresia
     {
-        return $this->taller()->membresias()->with(['usuario', 'rol'])->whereKey($id)->firstOrFail();
+        return $this->taller()->membresias()->with(['usuario', 'rol', 'taller'])->whereKey($id)->firstOrFail();
     }
 
     private function taller(): Taller
