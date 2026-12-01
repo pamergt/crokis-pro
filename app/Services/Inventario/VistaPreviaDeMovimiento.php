@@ -86,10 +86,10 @@ final readonly class VistaPreviaDeMovimiento
         return $this->excede || $this->estado === EstadoDeInsumo::Agotado;
     }
 
-    /** Lo que cuesta el movimiento en centavos; nulo en un ajuste o mientras no hay cantidad. */
+    /** Lo que cuesta el movimiento en centavos; nulo en un ajuste, sin cantidad o en una salida que no se puede hacer. */
     public function costoCentavos(): ?int
     {
-        if ($this->tipo === TipoDeMovimiento::Ajuste || $this->cantidad <= 0) {
+        if ($this->tipo === TipoDeMovimiento::Ajuste || $this->cantidad <= 0 || $this->excede) {
             return null;
         }
 

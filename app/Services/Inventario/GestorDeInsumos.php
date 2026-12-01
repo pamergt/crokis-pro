@@ -44,8 +44,10 @@ final class GestorDeInsumos
     private const MENSAJES = [
         'nombre.required' => 'Poné el nombre del insumo.',
         'nombre.max' => 'El nombre no puede tener más de :max caracteres.',
-        'categoria.in' => 'Elegí una categoría de la lista.',
-        'unidad.in' => 'Elegí una unidad de la lista.',
+        'categoria.required' => 'Elegí una categoría de la lista.',
+        'categoria.enum' => 'Elegí una categoría de la lista.',
+        'unidad.required' => 'Elegí una unidad de la lista.',
+        'unidad.enum' => 'Elegí una unidad de la lista.',
         'costo_unitario_centavos.integer' => 'Poné el costo por unidad.',
         'costo_unitario_centavos.min' => 'El costo no puede ser negativo.',
         'costo_unitario_centavos.max' => 'El costo por unidad no puede pasar de Q 999,999.99.',
