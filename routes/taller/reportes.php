@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 | Se carga dentro del grupo del workspace (auth → tipo:taller → taller.actual).
 | Ver y exportar piden `reportes.ver` (Dueño y Gerente); además el plan del
 | taller tiene que incluir reportes: la pantalla invita a mejorar de plan y la
-| exportación responde 403. El rango va en la URL (`?rango=`).
+| exportación responde 403 y se limita a 20 por minuto. El rango va en la URL (`?rango=`).
 */
 
 Route::get('/reportes', Reportes::class)
@@ -19,5 +19,5 @@ Route::get('/reportes', Reportes::class)
     ->name('reportes');
 
 Route::get('/reportes/exportar', ExportacionController::class)
-    ->middleware('can:reportes.ver')
+    ->middleware(['can:reportes.ver', 'throttle:20,1'])
     ->name('reportes.exportar');
