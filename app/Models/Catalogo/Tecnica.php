@@ -2,6 +2,7 @@
 
 namespace App\Models\Catalogo;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -16,6 +17,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Tecnica extends Model
 {
+    /** Técnica de las categorías propias que no coinciden con ninguna de la lista. */
+    public const CLAVE_OTRA = 'otra';
+
     protected $table = 'catalogo.tecnicas';
 
     /** @var list<string> */
@@ -27,5 +31,16 @@ class Tecnica extends Model
     protected function casts(): array
     {
         return ['activa' => 'boolean'];
+    }
+
+    /**
+     * Las técnicas que se ofrecen hoy, en el orden de la lista.
+     *
+     * @param  Builder<static>  $consulta
+     * @return Builder<static>
+     */
+    public function scopeActivas(Builder $consulta): Builder
+    {
+        return $consulta->where('activa', true)->orderBy('orden')->orderBy('id');
     }
 }

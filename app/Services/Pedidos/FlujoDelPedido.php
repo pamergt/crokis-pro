@@ -1,0 +1,222 @@
+<?php
+
+namespace App\Services\Pedidos;
+
+use App\Enums\EstadoMockup;
+use App\Enums\EstadoPedido;
+use App\Models\Seguridad\Usuario;
+use App\Models\Ventas\Mockup;
+use App\Models\Ventas\Pedido;
+use App\Models\Ventas\PedidoHistorial;
+use App\Services\Auditoria\Bitacora;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * La máquina de estados del pedido. Es el único camino para cambiar el
+ * estado: lo usan el tablero, el detalle y cualquier otro módulo, y nada
+ * se decide en el navegador.
+ *
+ * Un pedido avanza UN paso del flujo (recibido → aprobado → en producción →
+ * listo → listo para entregar → entregado en taller). Entregado en taller
+ * solo existe para los que retira el cliente: el cierre de los de domicilio
+ * lo da Entregas. Un recibido se puede rechazar, y un pedido se puede
+ * devolver UN paso para corregir un error. Un borrador, un rechazado o un
+ * pedido ya entregado no se mueven.
+ *
+ * Permisos: `pedidos.cambiar_estado` mueve cualquier pedido. Además,
+ * `pedidos.gestionar` cotiza y rechaza un recibido, y `produccion.avanzar_tareas`
+ * marca «Listo» un pedido en producción que la persona tiene asignado.
+ */
+final class FlujoDelPedido
+{
+    /** Evento, etiqueta del historial y fila de bitácora de cada estado al que se avanza. */
+    private const LINEAS = [
+        'aprobado' => ['pedido.aprobado', 'Cotizado y aprobado'],
+        'en_produccion' => ['pedido.en_produccion', 'En producción'],
+        'listo' => ['pedido.listo', 'Pedido listo'],
+        'listo_para_entregar' => ['pedido.listo_para_entregar', 'Listo para entregar'],
+        'entregado_en_taller' => ['pedido.entregado', 'Entregado en taller'],
+    ];
+
+    public function __construct(private readonly Bitacora $bitacora) {}
+
+    public function siguiente(EstadoPedido $estado): ?EstadoPedido
+    {
+        $flujo = EstadoPedido::flujo();
+        $posicion = array_search($estado, $flujo, true);
+
+        return $posicion === false ? null : ($flujo[$posicion + 1] ?? null);
+    }
+
+    public function anterior(EstadoPedido $estado): ?EstadoPedido
+    {
+        $flujo = EstadoPedido::flujo();
+        $posicion = array_search($estado, $flujo, true);
+
+        return $posicion === false || $posicion === 0 ? null : $flujo[$posicion - 1];
+    }
+
+    /**
+     * A qué estados puede mover esta persona el pedido: lo que la pantalla
+     * ofrece. No consulta la base; las reglas que sí (el mockup, que el
+     * pedido sea suyo) las vuelve a aplicar {@see mover()}.
+     *
+     * @return list<EstadoPedido>
+     */
+    public function destinos(Pedido $pedido, Usuario $actor): array
+    {
+        $candidatos = array_filter([
+            $this->siguiente($pedido->estado),
+            $pedido->estado === EstadoPedido::Recibido ? EstadoPedido::Rechazado : null,
+            $this->anterior($pedido->estado),
+        ]);
+
+        return array_values(array_filter(
+            $candidatos,
+            fn (EstadoPedido $destino): bool => $this->motivoDeRechazo($pedido, $destino, $actor) === null,
+        ));
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function mover(Pedido $pedido, EstadoPedido $destino, Usuario $actor): Pedido
+    {
+        return DB::transaction(function () use ($pedido, $destino, $actor): Pedido {
+            // Dos personas moviendo el mismo pedido a la vez: la segunda ve el estado ya cambiado.
+            $actual = Pedido::query()->whereKey($pedido->getKey())->lockForUpdate()->first()
+                ?? throw ValidationException::withMessages(['estado' => 'Ese pedido ya no existe.']);
+
+            if (! Pedido::query()->visiblesPara($actor)->whereKey($actual->getKey())->exists()) {
+                throw ValidationException::withMessages(['estado' => 'No tenés acceso a este pedido.']);
+            }
+
+            $motivo = $this->motivoDeRechazo($actual, $destino, $actor) ?? $this->motivoDeNegocio($actual, $destino);
+
+            if ($motivo !== null) {
+                throw ValidationException::withMessages(['estado' => $motivo]);
+            }
+
+            $origen = $actual->estado;
+            $actual->forceFill([
+                'estado' => $destino,
+                'entregado_at' => $destino === EstadoPedido::EntregadoEnTaller ? now() : null,
+            ])->save();
+
+            $this->dejarRegistro($actual, $origen, $destino, $actor);
+
+            return $actual;
+        });
+    }
+
+    /**
+     * Por qué NO se puede mover el pedido a ese estado, o nulo si se puede.
+     * Solo mira el pedido y los permisos de la persona.
+     */
+    private function motivoDeRechazo(Pedido $pedido, EstadoPedido $destino, Usuario $actor): ?string
+    {
+        $origen = $pedido->estado;
+
+        if ($origen === EstadoPedido::Borrador) {
+            return 'Este pedido es un borrador: registralo antes de moverlo.';
+        }
+
+        if ($origen === EstadoPedido::Rechazado) {
+            return 'Este pedido fue rechazado y ya no se puede mover.';
+        }
+
+        if ($pedido->estaCerrado()) {
+            return 'Este pedido ya se entregó y no se puede mover.';
+        }
+
+        if ($destino === $origen) {
+            return "El pedido ya está en «{$origen->etiqueta()}».";
+        }
+
+        $rechazo = $destino === EstadoPedido::Rechazado;
+
+        if ($rechazo && $origen !== EstadoPedido::Recibido) {
+            return 'Solo se puede rechazar un pedido recién recibido.';
+        }
+
+        if (! $rechazo && $destino !== $this->siguiente($origen) && $destino !== $this->anterior($origen)) {
+            return "No se puede pasar de «{$origen->etiqueta()}» a «{$destino->etiqueta()}»: el pedido avanza un paso a la vez.";
+        }
+
+        if ($destino === EstadoPedido::EntregadoEnTaller && $pedido->esADomicilio()) {
+            return 'Este pedido sale a domicilio: se cierra desde Entregas.';
+        }
+
+        return $this->tienePermiso($pedido, $destino, $actor)
+            ? null
+            : "No tenés permiso para pasar este pedido a «{$destino->etiqueta()}».";
+    }
+
+    private function tienePermiso(Pedido $pedido, EstadoPedido $destino, Usuario $actor): bool
+    {
+        if ($actor->can('pedidos.cambiar_estado')) {
+            return true;
+        }
+
+        return match (true) {
+            // Ventas cotiza y rechaza lo que recibe.
+            $pedido->estado === EstadoPedido::Recibido && in_array($destino, [EstadoPedido::Aprobado, EstadoPedido::Rechazado], true) => $actor->can('pedidos.gestionar'),
+            // El Operario termina su trabajo.
+            $pedido->estado === EstadoPedido::EnProduccion && $destino === EstadoPedido::Listo => $actor->can('produccion.avanzar_tareas'),
+            default => false,
+        };
+    }
+
+    /**
+     * Las reglas que necesitan consultar la base: no se manda a producción
+     * lo que el cliente todavía no aprobó.
+     */
+    private function motivoDeNegocio(Pedido $pedido, EstadoPedido $destino): ?string
+    {
+        if ($pedido->estado !== EstadoPedido::Aprobado || $destino !== EstadoPedido::EnProduccion) {
+            return null;
+        }
+
+        $mockup = Mockup::query()->where('pedido_id', $pedido->getKey())->orderByDesc('version')->first();
+
+        return $mockup !== null && $mockup->estado !== EstadoMockup::Aprobado
+            ? 'El cliente todavía no aprobó el mockup. Registrá su aprobación antes de mandar el pedido a producción.'
+            : null;
+    }
+
+    private function dejarRegistro(Pedido $pedido, EstadoPedido $origen, EstadoPedido $destino, Usuario $actor): void
+    {
+        $retroceso = $destino !== EstadoPedido::Rechazado && $destino === $this->anterior($origen);
+
+        [$evento, $etiqueta, $detalle] = match (true) {
+            $destino === EstadoPedido::Rechazado => ['pedido.rechazado', 'Pedido rechazado', null],
+            $retroceso => ['pedido.retroceso', "Regresó a «{$destino->etiqueta()}»", "Corrección: estaba en «{$origen->etiqueta()}»"],
+            default => [...self::LINEAS[$destino->value], null],
+        };
+
+        PedidoHistorial::query()->create([
+            'pedido_id' => $pedido->getKey(),
+            'evento' => $evento,
+            'etiqueta' => $etiqueta,
+            'detalle' => $detalle,
+            'estado_anterior' => $origen->value,
+            'estado_nuevo' => $destino->value,
+            'usuario_id' => $actor->getKey(),
+            'ocurrido_at' => now(),
+        ]);
+
+        // Rechazar, devolver un paso y cerrar son decisiones que luego alguien va a preguntar.
+        if ($retroceso || in_array($destino, [EstadoPedido::Rechazado, EstadoPedido::EntregadoEnTaller], true)) {
+            $this->bitacora->registrar(
+                'pedido', $evento,
+                "{$etiqueta}: pedido {$pedido->etiquetaNumero()}",
+                $detalle,
+                $pedido,
+                ['de' => $origen->value, 'a' => $destino->value],
+                $actor,
+                $pedido->taller_id,
+            );
+        }
+    }
+}

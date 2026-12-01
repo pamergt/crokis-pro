@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -28,6 +29,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $hora_entrega
  * @property int $total_centavos
  * @property int|null $creado_por_id
+ * @property string|null $forma_pago
+ * @property string|null $anticipo_acordado
+ * @property int|null $costo_materiales_centavos
+ * @property int|null $costo_mano_obra_centavos
+ * @property string|null $notas
  * @property Carbon|null $entregado_at
  * @property Carbon $created_at
  */
@@ -44,7 +50,7 @@ class Pedido extends Model
      */
     protected $fillable = [
         'taller_id', 'numero', 'cliente_id', 'forma_entrega', 'fecha_entrega', 'hora_entrega',
-        'forma_pago', 'total_centavos', 'notas', 'creado_por_id',
+        'forma_pago', 'anticipo_acordado', 'total_centavos', 'notas', 'creado_por_id',
     ];
 
     /**
@@ -84,11 +90,56 @@ class Pedido extends Model
     }
 
     /**
+     * @return HasMany<PedidoHistorial, $this>
+     */
+    public function historial(): HasMany
+    {
+        return $this->hasMany(PedidoHistorial::class)->orderBy('ocurrido_at')->orderBy('id');
+    }
+
+    /**
+     * @return HasManyThrough<ArchivoArte, PedidoItem, $this>
+     */
+    public function archivosArte(): HasManyThrough
+    {
+        return $this->hasManyThrough(ArchivoArte::class, PedidoItem::class, 'pedido_id', 'pedido_item_id');
+    }
+
+    /**
+     * @return BelongsTo<Usuario, $this>
+     */
+    public function creadoPor(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'creado_por_id')->withTrashed();
+    }
+
+    /**
      * @return HasMany<Programacion, $this>
      */
     public function programaciones(): HasMany
     {
         return $this->hasMany(Programacion::class);
+    }
+
+    /**
+     * El número como se ve en pantalla: PD-1042.
+     */
+    public function etiquetaNumero(): string
+    {
+        return 'PD-'.str_pad((string) $this->numero, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function esADomicilio(): bool
+    {
+        return $this->forma_entrega === 'domicilio';
+    }
+
+    /**
+     * Ya se le entregó al cliente: el flujo no lo mueve más.
+     */
+    public function estaCerrado(): bool
+    {
+        return $this->estado === EstadoPedido::EntregadoEnTaller || $this->entregado_at !== null;
     }
 
     /**

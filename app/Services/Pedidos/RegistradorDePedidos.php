@@ -29,6 +29,8 @@ use Illuminate\Validation\ValidationException;
  *   especificacion?: array       (valores de las características de la categoría)
  *   tallas?: array<string, int>  (cantidad por talla)
  *   precio_especial_centavos?: int  (acuerdo puntual para este pedido)
+ *
+ * El anticipo es el texto libre que se acordó con el cliente («50%»).
  */
 final class RegistradorDePedidos
 {
@@ -37,6 +39,7 @@ final class RegistradorDePedidos
     public function __construct(
         private readonly PrecioDeServicio $precios,
         private readonly ContextoTaller $contexto,
+        private readonly AvisosDePedidos $avisos,
     ) {}
 
     /**
@@ -52,6 +55,7 @@ final class RegistradorDePedidos
         string $formaEntrega = 'taller',
         ?string $notas = null,
         bool $borrador = false,
+        ?string $anticipo = null,
     ): Pedido {
         $taller = $this->contexto->taller() ?? throw new \LogicException('Registrar un pedido necesita un taller en el contexto.');
 
@@ -65,7 +69,7 @@ final class RegistradorDePedidos
 
         $cotizados = array_map(fn (array $renglon): array => $this->cotizar($renglon, $cliente), $renglones);
 
-        return DB::transaction(function () use ($actor, $cliente, $cotizados, $fechaEntrega, $formaEntrega, $notas, $borrador, $taller): Pedido {
+        $pedido = DB::transaction(function () use ($actor, $cliente, $cotizados, $fechaEntrega, $formaEntrega, $notas, $borrador, $anticipo, $taller): Pedido {
             // El correlativo se reserva con el taller bloqueado: dos pedidos a la vez no repiten número.
             $numero = Taller::query()->whereKey($taller->getKey())->lockForUpdate()->value('siguiente_numero_pedido');
             $taller->newQuery()->whereKey($taller->getKey())->update(['siguiente_numero_pedido' => $numero + 1]);
@@ -76,6 +80,7 @@ final class RegistradorDePedidos
                 'forma_entrega' => $formaEntrega,
                 'fecha_entrega' => $fechaEntrega->toDateString(),
                 'forma_pago' => $cliente->forma_pago,
+                'anticipo_acordado' => filled($anticipo) ? trim($anticipo) : null,
                 'total_centavos' => array_sum(array_column($cotizados, 'total')),
                 'notas' => $notas,
                 'creado_por_id' => $actor->getKey(),
@@ -97,6 +102,47 @@ final class RegistradorDePedidos
 
             return $pedido;
         });
+
+        if (! $borrador) {
+            $this->avisos->nuevoPedido($pedido, $actor, $cliente->nombre);
+        }
+
+        return $pedido;
+    }
+
+    /**
+     * Un borrador pasa a ser un pedido registrado: queda «Recibido» con su
+     * número de siempre y se avisa al equipo.
+     *
+     * @throws ValidationException
+     */
+    public function confirmar(Pedido $borrador, Usuario $actor): Pedido
+    {
+        $pedido = DB::transaction(function () use ($borrador, $actor): Pedido {
+            $actual = Pedido::query()->whereKey($borrador->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($actual->estado !== EstadoPedido::Borrador) {
+                throw ValidationException::withMessages(['estado' => 'Este pedido ya está registrado.']);
+            }
+
+            $actual->forceFill(['estado' => EstadoPedido::Recibido])->save();
+
+            PedidoHistorial::query()->create([
+                'pedido_id' => $actual->getKey(),
+                'evento' => 'pedido.recibido',
+                'etiqueta' => 'Pedido recibido',
+                'estado_anterior' => EstadoPedido::Borrador->value,
+                'estado_nuevo' => EstadoPedido::Recibido->value,
+                'usuario_id' => $actor->getKey(),
+                'ocurrido_at' => now(),
+            ]);
+
+            return $actual;
+        });
+
+        $this->avisos->nuevoPedido($pedido, $actor, $pedido->cliente()->first()->nombre);
+
+        return $pedido;
     }
 
     /**

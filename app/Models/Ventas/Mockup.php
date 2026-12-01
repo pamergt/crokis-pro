@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int $taller_id
  * @property int $pedido_id
  * @property int $version
+ * @property string|null $archivo_ruta
  * @property EstadoMockup $estado
  * @property Carbon|null $enviado_at
  * @property Carbon|null $aprobado_at
