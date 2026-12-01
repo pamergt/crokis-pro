@@ -4,14 +4,18 @@ namespace App\Models\Plataforma;
 
 use App\Enums\EstadoSuscripcion;
 use App\Models\Concerns\PerteneceATaller;
+use App\Models\Concerns\TieneUuid;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property string $uuid
  * @property int $taller_id
  * @property int $plan_id
+ * @property int|null $cupon_id
  * @property string $ciclo mensual | anual | prueba | sin_cobro
  * @property EstadoSuscripcion $estado
  * @property int $monto_centavos
@@ -23,7 +27,7 @@ use Illuminate\Support\Carbon;
  */
 class Suscripcion extends Model
 {
-    use PerteneceATaller;
+    use PerteneceATaller, TieneUuid;
 
     public const CICLOS = [
         'mensual' => 'Mensual',
@@ -61,5 +65,31 @@ class Suscripcion extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class)->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<Taller, $this>
+     */
+    public function taller(): BelongsTo
+    {
+        return $this->belongsTo(Taller::class)->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<Cupon, $this>
+     */
+    public function cupon(): BelongsTo
+    {
+        return $this->belongsTo(Cupon::class);
+    }
+
+    /**
+     * La suscripción en curso de cada taller (las anteriores son historial).
+     *
+     * @param  Builder<self>  $consulta
+     */
+    public function scopeVigentes(Builder $consulta): void
+    {
+        $consulta->where('vigente', true);
     }
 }

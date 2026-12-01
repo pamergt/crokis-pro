@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -96,6 +97,16 @@ class Ticket extends Model
     }
 
     /**
+     * Lo último que se escribió en el hilo (para la vista previa de la bandeja).
+     *
+     * @return HasOne<MensajeTicket, $this>
+     */
+    public function ultimoMensaje(): HasOne
+    {
+        return $this->hasOne(MensajeTicket::class)->latestOfMany();
+    }
+
+    /**
      * Los que todavía no se resuelven.
      *
      * @param  Builder<self>  $consulta
@@ -103,6 +114,35 @@ class Ticket extends Model
     public function scopeEnCurso(Builder $consulta): void
     {
         $consulta->where($consulta->qualifyColumn('estado'), '!=', EstadoDeTicket::Resuelto);
+    }
+
+    /**
+     * Los que nadie atiende todavía.
+     *
+     * @param  Builder<self>  $consulta
+     */
+    public function scopeSinAsignar(Builder $consulta): void
+    {
+        $consulta->whereNull($consulta->qualifyColumn('asignado_a_id'));
+    }
+
+    /**
+     * Los que coinciden con lo que se escribió en el buscador: número («#482»
+     * o «482»), asunto, nombre del taller o de quien escribe. Los comodines de
+     * LIKE se buscan como texto.
+     *
+     * @param  Builder<self>  $consulta
+     */
+    public function scopeQueCoinciden(Builder $consulta, string $texto): void
+    {
+        $patron = '%'.addcslashes(ltrim(trim($texto), '#'), '\\%_').'%';
+
+        $consulta->where(function (Builder $coincide) use ($patron): void {
+            $coincide->where($coincide->qualifyColumn('asunto'), 'ilike', $patron)
+                ->orWhereRaw('cast('.$coincide->qualifyColumn('numero').' as text) ilike ?', [$patron])
+                ->orWhereHas('taller', fn (Builder $taller) => $taller->where('nombre', 'ilike', $patron))
+                ->orWhereHas('autor', fn (Builder $autor) => $autor->where('nombre', 'ilike', $patron));
+        });
     }
 
     /**

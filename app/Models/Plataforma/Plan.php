@@ -2,7 +2,10 @@
 
 namespace App\Models\Plataforma;
 
+use App\Models\Concerns\TieneUuid;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -10,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Plan de suscripción. Un límite nulo significa «sin límite».
  *
  * @property int $id
+ * @property string $uuid
  * @property string $clave
  * @property string $nombre
  * @property string|null $descripcion
@@ -25,10 +29,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property bool $incluye_soporte_prioritario
  * @property bool $visible
  * @property bool $es_base
+ * @property int $orden
  */
 class Plan extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, TieneUuid;
 
     public const CLAVE_GRATIS = 'gratis';
 
@@ -63,6 +68,46 @@ class Plan extends Model
     public function suscripciones(): HasMany
     {
         return $this->hasMany(Suscripcion::class);
+    }
+
+    /**
+     * Cupones que nombran a este plan (los de «todos los planes» no pasan por acá).
+     *
+     * @return BelongsToMany<Cupon, $this>
+     */
+    public function cupones(): BelongsToMany
+    {
+        return $this->belongsToMany(Cupon::class, 'plataforma.cupon_plan', 'plan_id', 'cupon_id');
+    }
+
+    /**
+     * Planes de pago: los únicos a los que se les puede aplicar un cupón.
+     *
+     * @param  Builder<self>  $consulta
+     */
+    public function scopeDePago(Builder $consulta): void
+    {
+        $consulta->where('precio_mensual_centavos', '>', 0);
+    }
+
+    /**
+     * Planes sin precio mensual: lo único que se ofrece con la oferta «Solo Gratis».
+     *
+     * @param  Builder<self>  $consulta
+     */
+    public function scopeGratuitos(Builder $consulta): void
+    {
+        $consulta->where('precio_mensual_centavos', 0);
+    }
+
+    /**
+     * En el orden del diseño: Gratis, Pro, Multitaller.
+     *
+     * @param  Builder<self>  $consulta
+     */
+    public function scopeOrdenados(Builder $consulta): void
+    {
+        $consulta->orderBy('orden')->orderBy('id');
     }
 
     public function esGratis(): bool

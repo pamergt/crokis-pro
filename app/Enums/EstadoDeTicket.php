@@ -25,4 +25,21 @@ enum EstadoDeTicket: string
     {
         return $this !== self::Resuelto;
     }
+
+    /**
+     * Colores de la píldora de estado en el panel de soporte. El punto lleva el
+     * mismo color que el texto.
+     *
+     * @return array{bg: string, fg: string, punto: string}
+     */
+    public function colores(): array
+    {
+        [$bg, $fg] = match ($this) {
+            self::Abierto => ['#FFF0EC', '#C4462A'],
+            self::EnProgreso => ['#FEF7EA', '#A5690A'],
+            self::Resuelto => ['#EEF9F3', '#2E9E6B'],
+        };
+
+        return ['bg' => $bg, 'fg' => $fg, 'punto' => $fg];
+    }
 }
