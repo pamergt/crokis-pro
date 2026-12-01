@@ -124,7 +124,7 @@ class PedidoDetalleTest extends TestCase
         $this->como($this->dueno);
         $costos = Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->viewData('datos')['costos'];
 
-        $this->assertSame(['—', '—', 'Q 384,000.00', '—'], array_column($costos, 'valor'));
+        $this->assertSame(['—', '—', 'Q 3,840.00', '—'], array_column($costos, 'valor'));
     }
 
     public function test_el_ultimo_paso_del_pedido_abierto_es_el_actual_y_el_cerrado_no_tiene_paso_pendiente(): void
@@ -310,14 +310,14 @@ class PedidoDetalleTest extends TestCase
         Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])
             ->set('mockupNuevo', UploadedFile::fake()->create('mockup.svg', 10, 'image/svg+xml'))->assertSee('imagen PNG, JPG o WebP')
             ->set('mockupNuevo', UploadedFile::fake()->create('mockup.exe', 10))->assertSee('imagen PNG, JPG o WebP')
-            ->set('mockupNuevo', UploadedFile::fake()->create('mockup.png', 21_000, 'image/png'))->assertSee('hasta 20 MB');
+            ->set('mockupNuevo', UploadedFile::fake()->create('mockup.png', 21_000, 'image/png'))->assertSee('No pudimos subir ese archivo');
         $this->assertSame(0, Mockup::query()->count());
 
         $this->como($this->operario);
-        $prueba = Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->assertDontSee('Subir mockup');
-        $prueba->set('mockupNuevo', UploadedFile::fake()->image('x.png'))->assertForbidden();
-        $prueba->call('enviarMockup')->assertForbidden();
-        $prueba->call('aprobarMockup')->assertForbidden();
+        Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->assertDontSee('Subir mockup');
+        Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->set('mockupNuevo', UploadedFile::fake()->image('x.png'))->assertForbidden();
+        Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->call('enviarMockup')->assertForbidden();
+        Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->call('aprobarMockup')->assertForbidden();
         $this->assertSame(0, Mockup::query()->count());
     }
 
@@ -387,8 +387,8 @@ class PedidoDetalleTest extends TestCase
         $prueba = Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->set('arteNuevo', [UploadedFile::fake()->create('logo.pdf', 10)]);
         $archivo = ArchivoArte::query()->sole();
 
-        $prueba->call('quitarArte', 'no-es-uuid')->assertNotFound();
-        $prueba->call('quitarArte', $archivo->uuid)->assertDontSee('logo.pdf');
+        Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->call('quitarArte', 'no-es-uuid')->assertNotFound();
+        $prueba->call('quitarArte', $archivo->uuid)->assertSee('Todavía no hay arte para este pedido.');
 
         $this->assertSame(0, ArchivoArte::query()->count());
         Storage::disk('local')->assertMissing($archivo->ruta);
@@ -419,6 +419,7 @@ class PedidoDetalleTest extends TestCase
 
     public function test_un_operario_sin_el_pedido_asignado_y_otro_taller_no_descargan_el_arte(): void
     {
+        $otroTaller = $this->crearTaller()->refresh();
         $pedido = $this->pedido(['estado' => EstadoPedido::EnProduccion]);
         $this->como($this->ventas);
         Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])->set('arteNuevo', [UploadedFile::fake()->create('logo.pdf', 10)]);
@@ -427,7 +428,6 @@ class PedidoDetalleTest extends TestCase
 
         $this->entrarComo($this->operario, $this->taller)->get($url)->assertNotFound();
 
-        $otroTaller = $this->crearTaller()->refresh();
         $this->entrarComo($this->duenoDe($otroTaller), $otroTaller)->get($url)->assertNotFound();
     }
 

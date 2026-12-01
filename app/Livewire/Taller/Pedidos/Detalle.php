@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Taller\Pedidos;
 
+use App\Livewire\Taller\Pedidos\Concerns\SubeArchivos;
 use App\Enums\EstadoPedido;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
@@ -24,7 +25,6 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Livewire\WithFileUploads;
 
 /**
  * Pedidos → Detalle de un pedido: especificación, arte, mockup, línea de
@@ -34,7 +34,7 @@ use Livewire\WithFileUploads;
  */
 class Detalle extends Component
 {
-    use WithFileUploads;
+    use SubeArchivos;
 
     /** Texto de cada botón principal según el estado al que lleva. */
     private const ETIQUETAS = [

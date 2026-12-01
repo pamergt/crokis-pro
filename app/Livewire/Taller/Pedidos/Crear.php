@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Taller\Pedidos;
 
+use App\Livewire\Taller\Pedidos\Concerns\SubeArchivos;
 use App\Enums\TipoCliente;
 use App\Enums\TipoProducto;
 use App\Models\Catalogo\Categoria;
@@ -30,7 +31,6 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Livewire\WithFileUploads;
 
 /**
  * Pedidos → Crear: cliente (existente o nuevo), producto del catálogo con
@@ -45,7 +45,7 @@ use Livewire\WithFileUploads;
 #[Layout('components.layouts.taller', ['seccion' => 'pedidos', 'titulo' => 'Nuevo pedido', 'subtitulo' => 'Registrá un pedido nuevo'])]
 class Crear extends Component
 {
-    use WithFileUploads;
+    use SubeArchivos;
 
     /** Valor de la última opción de los selectores: abre la ventana para crear. */
     public const OPCION_NUEVA = '__nueva';
@@ -563,7 +563,8 @@ class Crear extends Component
     {
         unset($this->servicio, $this->tallasDisponibles, $this->maquinas, $this->precioCatalogo, $this->precioAplicado, $this->total, $this->variacion);
 
-        $this->caracteristicas = [];
+        // Parte de lo que el catálogo definió para el servicio (puede ir vacío).
+        $this->caracteristicas = $this->servicio === null ? [] : array_map('strval', $this->servicio->valores_caracteristicas);
         $this->tallas = [];
         $this->ajustarPrecio = false;
         $this->precioEspecialCentavos = 0;
