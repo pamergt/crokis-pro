@@ -10,7 +10,8 @@
 ])
 
 <x-layouts.base :titulo="$titulo">
-    <div class="w-full h-dvh flex items-stretch bg-white overflow-hidden">
+    {{-- `leading-[normal]`: los prototipos no fijan interlineado; así coincide al píxel. --}}
+    <div class="w-full h-dvh flex items-stretch bg-white overflow-hidden leading-[normal]">
 
         {{-- Panel de marca (solo escritorio) --}}
         <div class="hidden lg:flex flex-[0_0_calc(42%+88px)] relative bg-primario px-11 py-12 flex-col justify-between overflow-hidden">

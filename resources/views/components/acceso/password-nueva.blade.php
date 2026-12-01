@@ -72,7 +72,7 @@
     <div class="flex flex-col gap-[9px] p-[14px] rounded-xl bg-superficie border border-borde">
         @foreach ($reglas as $regla => $texto)
             <div class="flex items-center gap-[9px]">
-                <span class="size-[22px] flex-none rounded-full border-[1.5px] flex items-center justify-center bg-white border-gris-linea text-gris-linea"
+                <span class="box-content size-[19px] flex-none rounded-full border-[1.5px] flex items-center justify-center bg-white border-gris-linea text-gris-linea"
                       x-bind:class="{ 'bg-exito border-exito text-white': {{ $regla }}, 'bg-white border-gris-linea text-gris-linea': !{{ $regla }} }">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 </span>

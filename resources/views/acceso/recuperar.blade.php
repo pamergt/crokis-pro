@@ -1,6 +1,7 @@
 {{--
     «Recuperar contraseña», un paso por pantalla:
     solicitar → enviado → definir → listo, o invalido si el enlace ya no sirve.
+    Los enlaces de solo texto llevan `py-3 -my-3`: 44px de zona táctil sin mover nada.
 --}}
 <x-layouts.acceso titulo="Recuperar contraseña"
                   panel-titulo="Recuperá tu acceso en un par de pasos."
@@ -19,7 +20,7 @@
 
                 <div class="flex flex-col gap-[14px]">
                     <x-acceso.boton-enviar etiqueta="Enviar enlace" progreso="Enviando…" />
-                    <a href="{{ route('acceso.ingresar') }}" class="self-center text-[13.5px] font-medium text-primario no-underline hover:underline">Volver a iniciar sesión</a>
+                    <a href="{{ route('acceso.ingresar') }}" class="self-center py-3 -my-3 text-[13.5px] font-medium text-primario no-underline hover:underline">Volver a iniciar sesión</a>
                 </div>
             </form>
             @break
@@ -38,7 +39,7 @@
                 <p class="m-0 text-[13.5px] text-gris text-center">¿No te llegó? Revisá la carpeta de correo no deseado.</p>
                 <span class="text-[14px] font-medium text-gris-suave" x-show="segundos > 0">Reenviar en <span class="tabular-nums" x-text="segundos">{{ $segundosParaReenviar }}</span>s</span>
                 <button type="submit" x-show="segundos <= 0" x-cloak
-                        class="p-0 bg-transparent border-0 text-[14px] font-semibold text-primario hover:underline">Reenviar enlace</button>
+                        class="px-0 py-3 -my-3 bg-transparent border-0 text-[14px] font-semibold text-primario hover:underline">Reenviar enlace</button>
             </form>
 
             <div class="flex flex-col gap-[14px] leading-[normal]">
@@ -82,7 +83,7 @@
 
             <div class="flex flex-col gap-[14px] leading-[normal]">
                 <x-boton tamano="grande" ancho :href="route('acceso.recuperar')">Solicitar nuevo enlace</x-boton>
-                <a href="{{ route('acceso.ingresar') }}" class="self-center text-[13.5px] font-medium text-primario no-underline hover:underline">Volver a iniciar sesión</a>
+                <a href="{{ route('acceso.ingresar') }}" class="self-center py-3 -my-3 text-[13.5px] font-medium text-primario no-underline hover:underline">Volver a iniciar sesión</a>
             </div>
     @endswitch
 </x-layouts.acceso>

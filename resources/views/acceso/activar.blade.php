@@ -93,7 +93,7 @@
         <x-acceso.presentacion class="mb-[26px]" icono="listo" tamano="compacto" titulo="¡Cuenta activada!"
                                :texto="($esInterno ?? false) ? 'Todo quedó listo. Te llevamos al panel.' : 'Todo quedó listo. Te llevamos a tu taller.'">
             <div class="flex items-center gap-[10px] mt-1">
-                <span class="block size-[23px] rounded-full border-[2.5px] border-[#D5E5E6] border-t-primario animate-girar"></span>
+                <span class="block box-content size-[18px] rounded-full border-[2.5px] border-[#D5E5E6] border-t-primario animate-girar"></span>
                 {{-- El aviso es también el enlace, por si el navegador no redirige solo. --}}
                 <a href="{{ $destino }}" class="text-[13.5px] font-medium text-gris hover:text-gris no-underline hover:underline"
                    x-data x-init="setTimeout(() => window.location.replace($el.href), 1500)">{{ ($esInterno ?? false) ? 'Entrando al panel…' : 'Entrando a tu taller…' }}</a>
