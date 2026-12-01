@@ -110,7 +110,7 @@ class SaldoDePedidosTest extends TestCase
         $this->assertFalse(SaldoDePedido::de(100_000, 100_000)->estaAtrasado(CarbonImmutable::parse('2026-11-01'), $hoy), 'Saldado no se atrasa.');
     }
 
-    public function test_deVarios_calcula_todos_con_una_sola_consulta_agregada(): void
+    public function test_de_varios_calcula_todos_con_una_sola_consulta_agregada(): void
     {
         $a = $this->pedido(['total' => 100_000]);
         $b = $this->pedido(['total' => 200_000]);
@@ -136,7 +136,7 @@ class SaldoDePedidosTest extends TestCase
         $this->assertSame([], $this->saldos->deVarios([]));
     }
 
-    public function test_conSaldo_agrega_las_cifras_a_una_consulta_de_pedidos(): void
+    public function test_con_saldo_agrega_las_cifras_a_una_consulta_de_pedidos(): void
     {
         $pedido = $this->pedido(['total' => 100_000]);
         $this->pago($pedido, 30_000);
@@ -151,7 +151,7 @@ class SaldoDePedidosTest extends TestCase
         $this->assertSame(EstadoDeCobro::Pagado, $this->saldos->desdeFila($fila)->estado());
     }
 
-    public function test_enEstado_filtra_en_la_base(): void
+    public function test_en_estado_filtra_en_la_base(): void
     {
         $pendiente = $this->pedido(['total' => 100_000]);
         $anticipo = $this->pedido(['total' => 100_000]);

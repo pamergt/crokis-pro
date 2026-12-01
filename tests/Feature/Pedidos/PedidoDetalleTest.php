@@ -310,7 +310,7 @@ class PedidoDetalleTest extends TestCase
         Livewire::test(Detalle::class, ['pedido' => $pedido->uuid])
             ->set('mockupNuevo', UploadedFile::fake()->create('mockup.svg', 10, 'image/svg+xml'))->assertSee('imagen PNG, JPG o WebP')
             ->set('mockupNuevo', UploadedFile::fake()->create('mockup.exe', 10))->assertSee('imagen PNG, JPG o WebP')
-            ->set('mockupNuevo', UploadedFile::fake()->create('mockup.png', 21_000, 'image/png'))->assertSee('No pudimos subir ese archivo');
+            ->set('mockupNuevo', UploadedFile::fake()->create('mockup.png', 21_000, 'image/png'))->assertSee('La imagen puede pesar hasta 20 MB.');
         $this->assertSame(0, Mockup::query()->count());
 
         $this->como($this->operario);

@@ -39,7 +39,7 @@
             <div class="flex flex-wrap items-center gap-3">
                 <div class="flex-[1_1_240px] min-w-[190px] relative flex items-center">
                     <svg class="absolute left-[13px] pointer-events-none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#667A7E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
-                    <input type="search" wire:model.live.debounce.300ms="busqueda" placeholder="Buscá por pedido o cliente" aria-label="Buscar pago" maxlength="80"
+                    <input type="text" wire:model.live.debounce.300ms="busqueda" placeholder="Buscá por pedido o cliente" aria-label="Buscar pago" maxlength="80"
                            class="w-full h-11 box-border pl-[38px] pr-[13px] text-[14.5px] text-tinta bg-white border-[1.5px] border-borde rounded-[10px] outline-none placeholder:text-[#757575] focus:border-primario focus:shadow-foco">
                 </div>
                 <select wire:model.live="rango" aria-label="Filtrar por fecha"

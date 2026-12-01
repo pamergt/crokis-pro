@@ -263,7 +263,6 @@ class ConsultaDeCobrosTest extends TestCase
 
         $this->assertSame('Colegio Belén · 120 camisas cuello redondo', $cobro->resumen());
         $this->assertSame(70_000, $cobro->saldo->abonadoCentavos);
-        $this->assertTrue($cobro->tieneAbonosVigentes());
         $this->assertCount(2, $cobro->abonos);
         $this->assertSame('2 sep · Transferencia · Ref. 88412', $cobro->abonos[0]->detalle);
         $this->assertFalse($cobro->abonos[0]->anulado);

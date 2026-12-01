@@ -46,9 +46,4 @@ final readonly class CobroDelPedido
     {
         return $this->cliente.' · '.$this->producto;
     }
-
-    public function tieneAbonosVigentes(): bool
-    {
-        return $this->saldo->abonos > 0;
-    }
 }
