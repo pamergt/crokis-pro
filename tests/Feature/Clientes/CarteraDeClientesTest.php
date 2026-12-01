@@ -43,6 +43,16 @@ class CarteraDeClientesTest extends PruebaDeClientes
         $this->assertTrue($resumen->tieneSaldo());
     }
 
+    public function test_un_pago_de_mas_en_un_pedido_no_tapa_lo_que_debe_otro(): void
+    {
+        $belen = $this->cliente('Colegio Belén');
+        $this->cobro($this->pedido($belen, 1_000_000), 1_200_000);
+        $this->pedido($belen, 500_000);
+
+        // Igual que Finanzas: lo abonado de un pedido no pasa de su total.
+        $this->assertSame(500_000, $this->resumen($belen)->saldoCentavos);
+    }
+
     public function test_un_cobro_de_un_pedido_descartado_no_resta_del_saldo(): void
     {
         $belen = $this->cliente('Colegio Belén');

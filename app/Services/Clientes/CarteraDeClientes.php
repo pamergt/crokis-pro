@@ -3,10 +3,10 @@
 namespace App\Services\Clientes;
 
 use App\Enums\EstadoPedido;
-use App\Models\Finanzas\Pago;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Cliente;
 use App\Models\Ventas\Pedido;
+use App\Services\Finanzas\SaldoDePedidos;
 use App\Support\Tenencia\ContextoTaller;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +37,7 @@ final class CarteraDeClientes
 
     public function __construct(
         private readonly VisibilidadDeMontos $visibilidad,
+        private readonly SaldoDePedidos $saldosDePedidos,
         private readonly ContextoTaller $contexto,
     ) {}
 
@@ -148,14 +149,10 @@ final class CarteraDeClientes
      */
     private function saldos(Usuario $actor, string $alcance, ?int $clienteId): Builder
     {
-        $cobrado = Pago::query()->select('finanzas.pagos.pedido_id')
-            ->selectRaw('sum(finanzas.pagos.monto_centavos) as cobrado')
-            ->whereNull('finanzas.pagos.anulado_at')
-            ->groupBy('finanzas.pagos.pedido_id');
-
-        return Pedido::query()->select('ventas.pedidos.cliente_id')
-            ->selectRaw('sum(ventas.pedidos.total_centavos) - coalesce(sum(cobros.cobrado), 0) as saldo_centavos')
-            ->leftJoinSub($cobrado, 'cobros', 'cobros.pedido_id', '=', 'ventas.pedidos.id')
+        // El saldo sale de la misma fuente que Finanzas: lo abonado de un pedido
+        // nunca pasa de su total, así un pago de más no tapa lo que debe otro pedido.
+        return $this->saldosDePedidos->unirCobros(Pedido::query()->select('ventas.pedidos.cliente_id'))
+            ->selectRaw('sum('.SaldoDePedidos::SALDO.') as saldo_centavos')
             ->whereNotIn('ventas.pedidos.estado', EstadoPedido::descartados())
             ->when($alcance === VisibilidadDeMontos::SALDO_DE_LOS_PROPIOS, static fn (Builder $q) => $q->where('ventas.pedidos.creado_por_id', $actor->getKey()))
             ->when($clienteId !== null, static fn (Builder $q) => $q->where('ventas.pedidos.cliente_id', $clienteId))
