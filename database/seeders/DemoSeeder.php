@@ -57,6 +57,7 @@ class DemoSeeder extends Seeder
         DemoPlanesSeeder::class,
         DemoConfiguracionAdminSeeder::class,
         DemoOnboardingSeeder::class,
+        DemoDashboardSeeder::class,
     ];
 
     public function run(): void

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ModuloPendienteController;
+use App\Livewire\Admin\Inicio;
 use App\Livewire\Admin\UsuariosInternos;
 use Illuminate\Support\Facades\Route;
 
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 | Todas pasan por: auth → tipo:interno → ambito.plataforma (bootstrap/app.php).
 */
 
-Route::get('/', [ModuloPendienteController::class, 'inicioAdmin'])
+Route::get('/', Inicio::class)
     ->middleware('can:admin.inicio.ver')
     ->name('inicio');
 

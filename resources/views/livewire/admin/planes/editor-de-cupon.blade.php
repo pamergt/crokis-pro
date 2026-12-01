@@ -77,7 +77,7 @@
         </x-admin-planes.tarjeta-de-formulario>
 
         <div class="min-w-0 flex flex-col gap-3">
-            <x-admin-planes.tarjeta-de-formulario class="gap-[11px] border-primario-linea bg-superficie-clara">
+            <x-admin-planes.tarjeta-de-formulario gap="gap-[11px]" resaltada>
                 <span class="text-[14px] font-semibold">Qué va a pasar</span>
                 <div class="flex flex-col gap-[9px] p-[13px] rounded-[11px] bg-white border border-borde">
                     <span class="text-[15px] font-bold tracking-[.06em] text-primario [overflow-wrap:anywhere]">{{ $editor['previa']['codigo'] }}</span>

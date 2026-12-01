@@ -57,7 +57,7 @@ final class CargaDeProduccion
         foreach ($carga->maquinas->groupBy('tecnica_id') as $tecnicaId => $maquinas) {
             $tarjetas[] = new CargaDeTecnica(
                 nombre: $maquinas->first()->tecnica->nombre,
-                maquinas: $maquinas->map(static fn (Maquina $maquina): string => ($maquina->nombre_corto ?? $maquina->nombre).($maquina->activa ? '' : ' (en mantenimiento)'))->all(),
+                maquinas: $maquinas->map(static fn (Maquina $maquina): string => ($maquina->nombre_corto ?? $maquina->nombre).($maquina->activa ? '' : ' (parada)'))->all(),
                 capacidad: $carga->capacidadDeTecnica((int) $tecnicaId),
                 programado: $carga->horasDeTecnica((int) $tecnicaId),
                 porAsignar: $porAsignar[$tecnicaId] ?? 0,

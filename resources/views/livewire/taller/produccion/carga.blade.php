@@ -29,9 +29,9 @@
                         <span class="text-[15px] font-semibold text-tinta">{{ $tecnica->nombre }}</span>
                         <span class="text-[12.5px] text-gris">{{ implode(' · ', $tecnica->maquinas) }}</span>
                     </div>
-                    <div class="flex flex-col items-end gap-0.5">
+                    <div class="flex-none flex flex-col items-end gap-0.5">
                         <span class="text-[19px] font-bold tabular-nums leading-[1.1] {{ $alta ? 'text-coral-fuerte' : ($media ? 'text-ambar-fuerte' : 'text-primario') }}">{{ $tecnica->porcentaje() }}%</span>
-                        <span class="text-[11.5px] text-gris tabular-nums">{{ $tecnica->programado }} de {{ $tecnica->capacidad }} h</span>
+                        <span class="text-[11.5px] text-gris tabular-nums whitespace-nowrap">{{ $tecnica->programado }} de {{ $tecnica->capacidad }} h</span>
                     </div>
                 </div>
                 <div class="flex h-[14px] rounded-full bg-[#E7EFEF] overflow-hidden">

@@ -30,7 +30,7 @@
                         <label class="flex items-center gap-1 text-[11.5px] font-semibold text-tinta-suave tabular-nums">
                             <span class="sr-only">Horas para {{ $pendiente->numero }}</span>
                             <input type="number" min="1" max="24" step="1" inputmode="numeric" wire:model="horas.{{ $pendiente->pedido }}" placeholder="—"
-                                   class="w-[52px] h-7 box-border px-[6px] text-[12px] font-semibold text-tinta text-right bg-white border-[1.5px] border-borde rounded-[7px] outline-none focus:border-primario">
+                                   class="w-[52px] h-6 -my-[4px] box-border px-[6px] text-[12px] font-semibold text-tinta text-right bg-white border-[1.5px] border-borde rounded-[7px] outline-none focus:border-primario">
                             h
                         </label>
                     @else

@@ -169,6 +169,18 @@ class ProduccionAsignarTest extends TestCase
         $this->assertSame(0, Programacion::query()->where('pedido_id', $pedido->getKey())->count());
     }
 
+    public function test_si_no_se_pudo_programar_las_horas_escritas_se_quedan_para_corregirlas(): void
+    {
+        $pedido = $this->pedido(EstadoPedido::Aprobado);
+
+        // Sin máquinas disponibles no se puede asignar: la persona no pierde lo que escribió.
+        $this->pagina()
+            ->set('horas.'.$pedido->uuid, '6')
+            ->call('programarPedido', $pedido->uuid)
+            ->assertHasErrors(['movimiento'])
+            ->assertSet('horas.'.$pedido->uuid, '6');
+    }
+
     public function test_no_se_programa_un_pedido_que_no_esta_aprobado_ni_uno_inexistente(): void
     {
         $this->maquina('serigrafia', 'Pulpo 8');

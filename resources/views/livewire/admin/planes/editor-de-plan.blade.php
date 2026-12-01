@@ -73,7 +73,7 @@
                     @foreach ($editor['inclusiones'] as $inclusion)
                         <button type="button" role="switch" aria-checked="{{ $inclusion['activa'] ? 'true' : 'false' }}" wire:click="$toggle('{{ $inclusion['propiedad'] }}')"
                                 class="flex items-center gap-[11px] px-3 py-[10px] rounded-[10px] border-[1.5px] text-left hover:border-primario {{ $inclusion['activa'] ? 'bg-superficie-clara border-primario-linea' : 'bg-white border-borde' }}">
-                            <span class="w-[38px] h-[22px] flex-none p-0.5 rounded-full flex {{ $inclusion['activa'] ? 'bg-primario justify-end' : 'bg-primario-borde justify-start' }}">
+                            <span class="w-[42px] h-[26px] flex-none p-0.5 rounded-full flex {{ $inclusion['activa'] ? 'bg-primario justify-end' : 'bg-primario-borde justify-start' }}">
                                 <span class="size-[18px] rounded-full bg-white shadow-[0_1px_3px_rgba(18,51,58,.24)]"></span>
                             </span>
                             <span class="flex-1 min-w-0 flex flex-col gap-px">
@@ -87,14 +87,14 @@
         </div>
 
         <div class="min-w-0 flex flex-col gap-3">
-            <x-admin-planes.tarjeta-de-formulario class="gap-[11px]">
+            <x-admin-planes.tarjeta-de-formulario gap="gap-[11px]">
                 <span id="pl-visibilidad" class="text-[14px] font-semibold">Visibilidad</span>
                 <div role="radiogroup" aria-labelledby="pl-visibilidad" class="flex flex-col gap-[11px]">
                     @foreach ($visibilidad as [$valor, $etiqueta, $ayuda])
                         @php($elegida = $visible === $valor)
                         <button type="button" role="radio" aria-checked="{{ $elegida ? 'true' : 'false' }}" wire:click="$set('visible', {{ $valor ? 'true' : 'false' }})"
                                 class="flex items-start gap-[10px] p-3 rounded-[10px] border-[1.5px] text-left {{ $elegida ? 'bg-primario-suave border-primario' : 'bg-white border-borde' }}">
-                            <span class="size-[17px] flex-none mt-0.5 rounded-full border-2 bg-white flex items-center justify-center {{ $elegida ? 'border-primario' : 'border-primario-borde' }}">
+                            <span class="size-[21px] flex-none mt-0.5 rounded-full border-2 bg-white flex items-center justify-center {{ $elegida ? 'border-primario' : 'border-primario-borde' }}">
                                 <span class="size-[7px] rounded-full {{ $elegida ? 'bg-primario' : 'bg-transparent' }}"></span>
                             </span>
                             <span class="flex-1 min-w-0 flex flex-col gap-px">
@@ -109,7 +109,7 @@
                 @enderror
             </x-admin-planes.tarjeta-de-formulario>
 
-            <x-admin-planes.tarjeta-de-formulario class="gap-[11px] border-primario-linea bg-superficie-clara">
+            <x-admin-planes.tarjeta-de-formulario gap="gap-[11px]" resaltada>
                 <span class="text-[14px] font-semibold">Cómo lo ve el taller</span>
                 <div class="flex flex-col gap-[9px] p-[14px] rounded-[11px] bg-white border border-borde">
                     <div class="flex flex-wrap items-baseline justify-between gap-2">

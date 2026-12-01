@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $alcance todos | planes | talleres | nuevos | interno
  * @property string|null $alcance_descripcion
  * @property Carbon $updated_at
+ * @property int|null $talleres_count solo con `withCount('talleres')`
  */
 class FeatureFlag extends Model
 {
@@ -73,6 +74,33 @@ class FeatureFlag extends Model
     public function talleres(): BelongsToMany
     {
         return $this->belongsToMany(Taller::class, 'plataforma.feature_flag_taller', 'feature_flag_id', 'taller_id');
+    }
+
+    /**
+     * A quién le llega, en palabras («Todos los talleres», «Planes: Gratis, Pro», «2 talleres en prueba»).
+     *
+     * @param  list<string>  $planes  nombres de los planes elegidos (con alcance `planes`)
+     * @param  int  $talleres  cuántos talleres se eligieron (con alcance `talleres`)
+     */
+    public static function describirAlcance(string $alcance, array $planes, int $talleres): string
+    {
+        return match ($alcance) {
+            self::ALCANCE_PLANES => $planes === [] ? 'Sin planes elegidos' : 'Planes: '.implode(', ', $planes),
+            self::ALCANCE_TALLERES => match ($talleres) {
+                0 => 'Sin talleres elegidos',
+                1 => '1 taller en prueba',
+                default => "{$talleres} talleres en prueba",
+            },
+            default => self::ALCANCES[$alcance][0] ?? $alcance,
+        };
+    }
+
+    /**
+     * Lo mismo para esta función, desde lo que ya tiene cargado: la relación `planes` y el conteo `talleres_count`.
+     */
+    public function textoDeAlcance(): string
+    {
+        return self::describirAlcance($this->alcance, $this->planes->pluck('nombre')->all(), (int) $this->talleres_count);
     }
 
     /**

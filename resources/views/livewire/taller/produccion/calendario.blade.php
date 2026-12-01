@@ -5,6 +5,7 @@
     de `mover` (`data-columna="dia|fecha"`); un día cerrado dice «Taller cerrado».
     El Operario ve solo lo suyo: sin barras de carga del taller.
 --}}
+@use('App\Services\Produccion\CalendarioSemana')
 @use('App\Services\Produccion\CargaNivel')
 @use('App\Services\Produccion\ProgramadorDestino')
 
@@ -16,7 +17,7 @@
             $limite = $veTodo && $nivel === CargaNivel::AlLimite;
         @endphp
         <section wire:key="dia-{{ $dia->fecha->toDateString() }}" @if ($puedeProgramar) data-columna="{{ ProgramadorDestino::columnaDelDia($dia->fecha) }}" @endif
-                 aria-label="{{ $dia->fecha->day }} de {{ $dia->nombre() }}"
+                 aria-label="{{ CalendarioSemana::nombreLargo($dia->fecha) }}"
                  class="flex-none w-[233px] min-w-[233px] lg:flex-[1_1_0] lg:w-auto lg:min-w-[auto] flex flex-col gap-[10px] p-[11px] rounded-[14px] border-[1.5px] min-h-[260px] {{ $saturado ? 'bg-[#FFFAF8] border-coral-borde' : 'bg-superficie-clara border-borde' }}">
             <div class="flex flex-col gap-2">
                 <div class="flex items-baseline justify-between gap-2">

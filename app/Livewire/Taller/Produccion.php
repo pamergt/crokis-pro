@@ -165,13 +165,16 @@ class Produccion extends Component
     {
         $this->authorize('produccion.programar');
 
-        $this->intentar(function () use ($pedido, $programador): ProgramadorResultado {
+        $programado = $this->intentar(function () use ($pedido, $programador): ProgramadorResultado {
             $horas = filter_var($this->horas[$pedido] ?? null, FILTER_VALIDATE_INT);
 
             return $programador->programarPedido($this->taller(), $pedido, $horas === false ? 0 : $horas, $this->semanaActual(), Auth::user());
         });
 
-        unset($this->horas[$pedido]);
+        // Si no se pudo, las horas escritas se quedan para corregirlas.
+        if ($programado) {
+            unset($this->horas[$pedido]);
+        }
     }
 
     public function asignarTodos(ProgramadorDeProduccion $programador): void
@@ -299,8 +302,9 @@ class Produccion extends Component
      * Corre una acción del programador y deja el aviso o el motivo por el que no se pudo.
      *
      * @param  Closure(): mixed  $accion
+     * @return bool Si la acción salió bien.
      */
-    private function intentar(Closure $accion): void
+    private function intentar(Closure $accion): bool
     {
         $this->resetErrorBag();
         $this->aviso = '';
@@ -310,12 +314,14 @@ class Produccion extends Component
         } catch (ValidationException $error) {
             $this->addError(ProgramadorDeProduccion::CLAVE_DE_ERROR, (string) collect($error->errors())->flatten()->first());
 
-            return;
+            return false;
         }
 
         if ($resultado instanceof ProgramadorResultado) {
             $this->aviso = $resultado->mensaje();
         }
+
+        return true;
     }
 
     private function irA(CalendarioSemana $semana): void

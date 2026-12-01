@@ -4,6 +4,7 @@ namespace Tests\Feature\Produccion;
 
 use App\Enums\EstadoDeProgramacion;
 use App\Enums\EstadoPedido;
+use App\Models\Produccion\Programacion;
 use App\Services\Produccion\CalendarioDeLaSemana;
 use App\Services\Produccion\CalendarioDeProduccion;
 use App\Services\Produccion\CalendarioSemana;
@@ -41,7 +42,8 @@ class ProduccionCalendarioTest extends TestCase
         $dtf = $this->maquina('dtf', 'Plotter DTF');
         $this->trabajo($this->pedido(), $pulpo, '2026-11-30', 6);
         $this->trabajo($this->pedido(), $dtf, '2026-11-30', 11);
-        $this->trabajo($this->pedido(), $pulpo, '2026-12-01', 25);
+        $this->trabajo($this->pedido(), $pulpo, '2026-12-01', 12);
+        $this->trabajo($this->pedido(), $dtf, '2026-12-01', 13);
         $this->trabajo($this->pedido(), $pulpo, '2026-12-06', 2); // domingo: cerrado
 
         $semana = $this->semana();
@@ -54,6 +56,7 @@ class ProduccionCalendarioTest extends TestCase
         $this->assertSame('Sin turno', $semana->dias[6]->textoDeCarga());
         $this->assertSame('17 de 22 h ocupadas', $semana->dias[0]->textoDeCarga());
         $this->assertCount(2, $semana->dias[0]->trabajos);
+        $this->assertCount(2, $semana->dias[1]->trabajos);
     }
 
     public function test_un_dia_esta_al_limite_desde_el_85_por_ciento_y_saturado_al_pasar_de_la_capacidad(): void
@@ -160,6 +163,7 @@ class ProduccionCalendarioTest extends TestCase
         $this->trabajo($this->pedido(), $maquina, '2026-12-03', responsable: $this->gerente);
         $this->trabajo($this->pedido(), horas: 3, responsable: $this->operario);
 
+        $this->como($this->operario);
         $semana = $this->semana(usuario: $this->operario);
 
         $this->assertSame(1, $semana->trabajos);
@@ -183,6 +187,17 @@ class ProduccionCalendarioTest extends TestCase
         $this->assertSame([], $semana->estaciones);
     }
 
+    public function test_una_copia_de_un_trabajo_es_otro_trabajo_con_su_propio_uuid(): void
+    {
+        $trabajo = $this->trabajo($this->pedido(), $this->maquina('serigrafia', 'Pulpo 8'), '2026-12-03');
+
+        $copia = $trabajo->replicate(['estado'])->forceFill(['estado' => EstadoDeProgramacion::Pendiente, 'fecha' => '2026-12-04']);
+        $copia->save();
+
+        $this->assertNotSame($trabajo->uuid, $copia->uuid);
+        $this->assertSame(2, Programacion::query()->count());
+    }
+
     public function test_la_agenda_se_arma_con_un_numero_fijo_de_consultas(): void
     {
         $maquinas = [$this->maquina('serigrafia', 'Pulpo 8'), $this->maquina('bordado', 'Bordadora 1'), $this->maquina('dtf', 'Plotter')];
@@ -191,9 +206,10 @@ class ProduccionCalendarioTest extends TestCase
             $this->trabajo($this->pedido(), horas: 2);
         }
 
+        $this->semana(); // la primera vez carga además los permisos de la persona
         \DB::enableQueryLog();
         $this->semana();
-        $consultas = count(\DB::getQueryLog());
+        $antes = count(\DB::getQueryLog());
 
         foreach (range(1, 6) as $i) {
             $this->trabajo($this->pedido(), $maquinas[$i % 3], '2026-12-04', 1);
@@ -201,6 +217,6 @@ class ProduccionCalendarioTest extends TestCase
         \DB::flushQueryLog();
         $this->semana();
 
-        $this->assertSame($consultas, count(\DB::getQueryLog()), 'Más trabajos no deben traer más consultas.');
+        $this->assertSame($antes, count(\DB::getQueryLog()), 'Más trabajos no deben traer más consultas.');
     }
 }

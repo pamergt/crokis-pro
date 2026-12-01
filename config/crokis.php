@@ -73,7 +73,7 @@ return [
     ],
 
     'admin_modulos_disponibles' => [
-        'internos',
+        'inicio', 'internos',
     ],
 
 ];

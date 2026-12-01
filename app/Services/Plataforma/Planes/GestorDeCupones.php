@@ -91,7 +91,7 @@ final class GestorDeCupones
                 actor: $actor,
             );
 
-            return $cupon;
+            return $cupon->refresh();
         });
     }
 

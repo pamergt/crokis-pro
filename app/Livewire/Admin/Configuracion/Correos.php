@@ -161,6 +161,7 @@ class Correos extends Component
             'puedeGestionar' => Auth::user()->can('admin.configuracion.gestionar'),
             'talleres' => $this->cantidadDeTalleres(),
             'primera' => $todas->first()?->clave,
+            'correoSoporte' => app(Ajustes::class)->get(Ajustes::CORREO_SOPORTE, config('crokis.soporte.correo')),
         ]);
     }
 
@@ -253,10 +254,12 @@ class Correos extends Component
      */
     private function borradorDeLasPlantillas(array $validadas): array
     {
-        return array_map(
-            fn (array $texto, string $clave): array => [...$texto, 'activo' => (bool) $this->plantillas[$clave]['activo']],
-            $validadas,
-            array_keys($validadas),
-        );
+        $borrador = [];
+
+        foreach ($validadas as $clave => $texto) {
+            $borrador[$clave] = [...$texto, 'activo' => (bool) $this->plantillas[$clave]['activo']];
+        }
+
+        return $borrador;
     }
 }

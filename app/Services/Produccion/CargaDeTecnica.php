@@ -15,7 +15,7 @@ final readonly class CargaDeTecnica
     public const UMBRAL_MEDIO = 75;
 
     /**
-     * @param  list<string>  $maquinas  Nombres cortos de sus máquinas; las que están en mantenimiento lo indican.
+     * @param  list<string>  $maquinas  Nombres cortos de sus máquinas; las que están en mantenimiento llevan «(parada)».
      */
     public function __construct(
         public string $nombre,

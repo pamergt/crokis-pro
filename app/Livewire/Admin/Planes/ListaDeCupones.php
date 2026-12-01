@@ -330,7 +330,7 @@ class ListaDeCupones extends Component
             'estado' => $estado,
             'colores' => $estado->colores(),
             'activo' => $estado === EstadoDeCupon::Activo,
-            'agotado' => $estado === EstadoDeCupon::Agotado,
+            'agotado' => $cupon->estaAgotado(),
             'cerrado' => $estado->estaCerrado(),
             'accion' => match (true) {
                 $estado === EstadoDeCupon::Vencido => ['Extender', "ajustar('{$cupon->uuid}', 'extender')", false],

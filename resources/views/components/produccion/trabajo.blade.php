@@ -28,8 +28,8 @@
     @if ($compacta)
         <span class="text-[13px] font-semibold text-tinta leading-[1.3]">{{ $trabajo->cliente }}</span>
         <span class="text-[11.5px] text-gris leading-[1.35]">{{ $trabajo->producto }}</span>
-        <div class="flex items-center justify-between gap-2">
-            <span class="text-[11.5px] overflow-hidden text-ellipsis whitespace-nowrap {{ $enMantenimiento ? 'text-ambar-fuerte' : 'text-gris' }}">{{ $trabajo->estacion }}@if ($enMantenimiento) · en mantenimiento @endif</span>
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+            <span class="max-w-full text-[11.5px] overflow-hidden text-ellipsis whitespace-nowrap {{ $enMantenimiento ? 'text-ambar-fuerte' : 'text-gris' }}">{{ $trabajo->estacion }}@if ($enMantenimiento) · en mantenimiento @endif</span>
             @if ($trabajo->estado !== EstadoDeProgramacion::Pendiente)
                 <span class="flex-none text-[10.5px] font-semibold {{ $trabajo->estado === EstadoDeProgramacion::Terminada ? 'text-exito-fuerte' : 'text-primario' }}">{{ $trabajo->estado->etiqueta() }}</span>
             @endif
@@ -39,8 +39,8 @@
             <span class="text-[13.5px] font-semibold text-tinta leading-[1.3]">{{ $trabajo->cliente }}</span>
             <span class="text-[12.5px] text-gris leading-[1.35]">{{ $trabajo->producto }}</span>
         </div>
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-borde-suave">
-            <span class="text-[11.5px] text-gris overflow-hidden text-ellipsis whitespace-nowrap">{{ $trabajo->tecnica }}</span>
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pt-2 border-t border-borde-suave">
+            <span class="max-w-full text-[11.5px] text-gris overflow-hidden text-ellipsis whitespace-nowrap">{{ $trabajo->tecnica }}</span>
             <span class="flex-none flex items-center gap-[6px]">
                 @if ($trabajo->estado !== EstadoDeProgramacion::Pendiente)
                     <span class="text-[10.5px] font-semibold {{ $trabajo->estado === EstadoDeProgramacion::Terminada ? 'text-exito-fuerte' : 'text-primario' }}">{{ $trabajo->estado->etiqueta() }}</span>

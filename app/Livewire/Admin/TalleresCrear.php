@@ -24,8 +24,6 @@ use Livewire\Component;
     'seccion' => 'talleres',
     'subtitulo' => 'Alta de taller',
     'tituloCorto' => 'Talleres',
-    'buscador' => 'Buscar taller, NIT o correo',
-    'buscadorEtiqueta' => 'Buscar taller',
 ])]
 class TalleresCrear extends Component
 {

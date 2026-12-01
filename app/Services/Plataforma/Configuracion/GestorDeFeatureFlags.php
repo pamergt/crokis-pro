@@ -7,6 +7,7 @@ use App\Models\Plataforma\Plan;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
 use App\Services\Auditoria\Bitacora;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -76,10 +77,10 @@ final class GestorDeFeatureFlags
         $claves = array_values(array_unique($clavesDePlanes));
         $uuids = array_values(array_unique($uuidsDeTalleres));
 
-        $planes = $alcance === FeatureFlag::ALCANCE_PLANES ? Plan::query()->whereIn('clave', $claves)->orderBy('orden')->get() : collect();
+        $planes = $alcance === FeatureFlag::ALCANCE_PLANES ? Plan::query()->whereIn('clave', $claves)->orderBy('orden')->get() : new Collection;
         $talleres = $alcance === FeatureFlag::ALCANCE_TALLERES
             ? Taller::query()->whereIn('uuid', array_filter($uuids, Str::isUuid(...)))->orderBy('nombre')->get()
-            : collect();
+            : new Collection;
 
         if ($alcance === FeatureFlag::ALCANCE_PLANES && ($planes->isEmpty() || $planes->count() !== count($claves))) {
             throw ValidationException::withMessages(['planes' => 'Elegí al menos un plan de la lista.']);
@@ -89,11 +90,7 @@ final class GestorDeFeatureFlags
             throw ValidationException::withMessages(['talleres' => 'Elegí al menos un taller de la lista.']);
         }
 
-        $descripcion = match ($alcance) {
-            FeatureFlag::ALCANCE_PLANES => 'Planes: '.$planes->pluck('nombre')->implode(', '),
-            FeatureFlag::ALCANCE_TALLERES => $talleres->count() === 1 ? '1 taller en prueba' : "{$talleres->count()} talleres en prueba",
-            default => FeatureFlag::ALCANCES[$alcance][0],
-        };
+        $descripcion = FeatureFlag::describirAlcance($alcance, $planes->pluck('nombre')->all(), $talleres->count());
 
         DB::transaction(function () use ($flag, $alcance, $descripcion, $planes, $talleres, $actor): void {
             $antes = ['alcance' => $flag->alcance, 'descripcion' => $flag->alcance_descripcion];

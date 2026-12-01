@@ -54,10 +54,10 @@
                 </div>
             </div>
 
-            @if ($aviso)
-                <div role="status" class="flex items-center gap-[10px] px-[13px] py-[11px] rounded-[11px] border {{ $tonos[$aviso['tono']][0] }}">
-                    <x-icono :nombre="$tonos[$aviso['tono']][1]" tamano="16" trazo="2" />
-                    <span class="flex-1 min-w-0 text-[12.5px] leading-[1.45] font-medium text-pretty">{{ $aviso['texto'] }}</span>
+            @if ($alerta)
+                <div role="status" class="flex items-center gap-[10px] px-[13px] py-[11px] rounded-[11px] border {{ $tonos[$alerta['tono']][0] }}">
+                    <x-icono :nombre="$tonos[$alerta['tono']][1]" tamano="16" trazo="2" />
+                    <span class="flex-1 min-w-0 text-[12.5px] leading-[1.45] font-medium text-pretty">{{ $alerta['texto'] }}</span>
                 </div>
             @endif
         </div>
@@ -71,7 +71,9 @@
                     </div>
                     <div class="flex flex-col">
                         @forelse ($ficha->equipo as $miembro)
-                            @php($desactivado = $miembro->estado === \App\Enums\EstadoMembresia::Desactivado)
+                            @php
+                                $desactivado = $miembro->estado === \App\Enums\EstadoMembresia::Desactivado;
+                            @endphp
                             <div class="flex flex-wrap items-center gap-[10px] py-[10px] {{ $loop->last ? '' : 'border-b border-borde-suave' }}">
                                 <span class="size-[30px] flex-none rounded-lg flex items-center justify-center text-[11px] font-semibold {{ $desactivado ? 'bg-superficie text-gris' : 'bg-primario-suave text-primario' }}">{{ $miembro->iniciales }}</span>
                                 <div class="flex-1 min-w-[130px] flex flex-col gap-px">

@@ -34,8 +34,6 @@ use Livewire\Component;
 #[Layout('components.layouts.admin', [
     'seccion' => 'talleres',
     'tituloCorto' => 'Talleres',
-    'buscador' => 'Buscar taller, NIT o correo',
-    'buscadorEtiqueta' => 'Buscar taller',
 ])]
 class TalleresDetalle extends Component
 {
@@ -180,7 +178,7 @@ class TalleresDetalle extends Component
         $this->abrirModal(self::MODAL_ENTRAR);
     }
 
-    public function entrarComo(GestorImpersonacion $impersonacion, Request $peticion): void
+    public function entrarComo(Request $peticion): void
     {
         $this->authorize(self::PERMISO_ENTRAR);
 
@@ -190,7 +188,8 @@ class TalleresDetalle extends Component
         );
 
         // El servicio cambia la identidad de la sesión: la página se recarga entera, no se navega.
-        $this->redirect($impersonacion->iniciar($this->actor(), $this->taller(), $this->motivo, $peticion));
+        // Se pide al contenedor en el momento (y no como parámetro tipado) porque la clase es final y las pruebas la reemplazan.
+        $this->redirect(app(GestorImpersonacion::class)->iniciar($this->actor(), $this->taller(), $this->motivo, $peticion));
     }
 
     public function cerrarModal(): void
@@ -210,7 +209,7 @@ class TalleresDetalle extends Component
 
         return view('livewire.admin.talleres-detalle', [
             'ficha' => $ficha,
-            'aviso' => $this->aviso !== null ? ['tono' => 'peligro', 'texto' => $this->aviso] : $ficha->aviso($this->reenviado),
+            'alerta' => $this->aviso !== null ? ['tono' => 'peligro', 'texto' => $this->aviso] : $ficha->aviso($this->reenviado),
             'puedeGestionar' => $usuario->can(self::PERMISO_GESTIONAR),
             'puedeEntrar' => $usuario->can(self::PERMISO_ENTRAR),
             'suspendido' => $taller->estado === EstadoTaller::Suspendido,

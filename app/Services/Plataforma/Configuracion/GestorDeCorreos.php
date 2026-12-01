@@ -103,8 +103,8 @@ final class GestorDeCorreos
 
         $actor->notify(new CorreoDePrueba(
             $plantilla->clave,
-            $this->plantillas->reemplazar($asunto, $variables),
-            $this->plantillas->reemplazar($cuerpo, $variables),
+            $this->plantillas->reemplazarEnTexto($asunto, $variables),
+            $this->plantillas->reemplazarEnCorreo($cuerpo, $variables),
         ));
     }
 

@@ -82,6 +82,16 @@ class Programacion extends Model
     }
 
     /**
+     * Una copia es otro trabajo: no hereda el uuid del original.
+     *
+     * @param  list<string>|null  $except
+     */
+    public function replicate(?array $except = null): static
+    {
+        return parent::replicate([...($except ?? []), 'uuid']);
+    }
+
+    /**
      * Ya tiene máquina y día: está en la agenda.
      */
     public function estaAsignada(): bool

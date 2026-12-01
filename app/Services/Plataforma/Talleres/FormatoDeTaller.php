@@ -41,7 +41,8 @@ final class FormatoDeTaller
      */
     public static function momento(CarbonInterface $momento): string
     {
-        return str_replace('.', '', $momento->translatedFormat('j M, g:i A'));
+        // La hora con AM/PM sin traducir: en español Carbon la escribe «a. m.».
+        return str_replace('.', '', $momento->translatedFormat('j M')).', '.$momento->format('g:i A');
     }
 
     /**

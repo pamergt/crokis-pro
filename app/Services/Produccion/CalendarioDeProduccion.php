@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
  * responsable, y no la bandeja. Un trabajo está atrasado si su fecha ya pasó
  * sin terminar o si su pedido tiene programado algo después de su fecha de entrega.
  */
-final class CalendarioDeProduccion
+class CalendarioDeProduccion
 {
     /** Tarjetas que muestra cada parte de la bandeja. */
     private const LIMITE_DE_BANDEJA = 100;

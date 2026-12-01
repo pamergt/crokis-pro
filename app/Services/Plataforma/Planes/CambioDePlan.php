@@ -79,6 +79,7 @@ final class CambioDePlan
                     CicloDeSuscripcion::SinCobro => 0,
                     default => $plan->precio_mensual_centavos,
                 },
+                'vigente' => true,
                 'inicia_el' => $hoy,
                 'proximo_cobro_el' => match ($ciclo) {
                     CicloDeSuscripcion::Mensual => $hoy->copy()->addMonthNoOverflow(),

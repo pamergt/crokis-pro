@@ -5,7 +5,9 @@ namespace App\Services\Comunicacion;
 use App\Models\Comunicacion\EnvioCorreo;
 use App\Models\Comunicacion\PlantillaCorreo;
 use App\Services\Plataforma\Configuracion\Ajustes;
+use Closure;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Str;
 
 /**
  * Textos de los correos del sistema, editables desde Configuración → Correos
@@ -31,14 +33,16 @@ final class PlantillasDeCorreo
 
     /**
      * Asunto y cuerpo de la plantilla con las variables ya puestas. Cada valor
-     * se escapa como HTML; lo que no es una variable declarada queda como está.
+     * se escapa como HTML, para quien muestre el texto como HTML crudo; lo que no
+     * es una variable declarada queda como está. Para armar un correo con
+     * `MailMessage` usá `aplicar()`, que ya cuida lo que el mailer escapa por su cuenta.
      *
      * @param  array<string, scalar|null>  $variables  nombre sin llaves → valor (`['nombre' => 'Ana']`)
      * @return array{asunto: string, cuerpo: string}|null nulo si la plantilla no existe o está apagada
      */
     public function renderizar(string $clave, array $variables): ?array
     {
-        $plantilla = PlantillaCorreo::query()->where('clave', $clave)->where('activo', true)->first();
+        $plantilla = $this->activa($clave);
 
         if ($plantilla === null) {
             return null;
@@ -51,20 +55,38 @@ final class PlantillasDeCorreo
     }
 
     /**
-     * Cambia cada `{variable}` por su valor escapado. Una sola pasada: el valor
-     * puesto nunca se vuelve a interpretar como variable.
+     * Cambia cada `{variable}` por su valor escapado como HTML. Una sola pasada:
+     * el valor puesto nunca se vuelve a interpretar como variable.
      *
      * @param  array<string, scalar|null>  $variables
      */
     public function reemplazar(string $texto, array $variables): string
     {
-        $pares = [];
+        return $this->sustituir($texto, $variables, static fn (string $valor): string => e($valor));
+    }
 
-        foreach ($variables as $nombre => $valor) {
-            $pares['{'.trim((string) $nombre, '{}').'}'] = e((string) $valor);
-        }
+    /**
+     * Lo mismo con los valores tal cual: para el asunto de un correo, que es texto
+     * plano y no se escapa.
+     *
+     * @param  array<string, scalar|null>  $variables
+     */
+    public function reemplazarEnTexto(string $texto, array $variables): string
+    {
+        return $this->sustituir($texto, $variables, static fn (string $valor): string => $valor);
+    }
 
-        return strtr($texto, $pares);
+    /**
+     * Lo mismo para una línea del cuerpo de un `MailMessage`, que el mailer escapa
+     * como HTML y lee como Markdown: acá los valores quedan sin HTML (no se
+     * escapa dos veces) y con el Markdown neutralizado, para que el nombre de un
+     * taller como «[Entrá acá](https://…)» no se vuelva un enlace del correo.
+     *
+     * @param  array<string, scalar|null>  $variables
+     */
+    public function reemplazarEnCorreo(string $texto, array $variables): string
+    {
+        return $this->sustituir($texto, $variables, static fn (string $valor): string => (string) preg_replace('/([\\\\`*_{}\[\]()#!|~])/', '\\\\$1', $valor));
     }
 
     /**
@@ -82,28 +104,28 @@ final class PlantillasDeCorreo
 
     /**
      * Pone el texto de la plantilla en el mensaje: asunto, saludo (si el cuerpo
-     * empieza con «Hola …,») y un párrafo por cada línea del cuerpo. Quien llama
-     * agrega después el botón.
+     * empieza con «Hola …,», eso es el saludo y el resto sigue con mayúscula) y un
+     * párrafo por cada línea del cuerpo. Quien llama agrega después el botón.
      *
      * @param  array<string, scalar|null>  $variables
      * @return bool falso si no hay plantilla activa: el mensaje queda como estaba
      */
     public function aplicar(MailMessage $mensaje, string $clave, array $variables): bool
     {
-        $texto = $this->renderizar($clave, $variables);
+        $plantilla = $this->activa($clave);
 
-        if ($texto === null) {
+        if ($plantilla === null) {
             return false;
         }
 
-        $cuerpo = trim($texto['cuerpo']);
+        $cuerpo = trim($this->reemplazarEnCorreo($plantilla->cuerpo, $variables));
 
         if (preg_match('/^(Hola[^,\r\n]*,)\s*(.*)$/su', $cuerpo, $partes) === 1) {
             $mensaje->greeting($partes[1]);
-            $cuerpo = $partes[2];
+            $cuerpo = Str::ucfirst($partes[2]);
         }
 
-        $mensaje->subject($texto['asunto']);
+        $mensaje->subject($this->reemplazarEnTexto($plantilla->asunto, $variables));
 
         foreach (preg_split('/\R+/', trim($cuerpo)) ?: [] as $parrafo) {
             $mensaje->line($parrafo);
@@ -139,5 +161,25 @@ final class PlantillasDeCorreo
             'estado' => 'enviado',
             'es_prueba' => $prueba,
         ]);
+    }
+
+    private function activa(string $clave): ?PlantillaCorreo
+    {
+        return PlantillaCorreo::query()->where('clave', $clave)->where('activo', true)->first();
+    }
+
+    /**
+     * @param  array<string, scalar|null>  $variables
+     * @param  Closure(string): string  $escapar
+     */
+    private function sustituir(string $texto, array $variables, Closure $escapar): string
+    {
+        $pares = [];
+
+        foreach ($variables as $nombre => $valor) {
+            $pares['{'.trim((string) $nombre, '{}').'}'] = $escapar((string) $valor);
+        }
+
+        return strtr($texto, $pares);
     }
 }
