@@ -131,12 +131,13 @@
                             <a href="{{ $urlDelTaller }}" wire:navigate
                                class="flex items-center justify-center min-h-[43px] bg-white text-primario border-[1.5px] border-borde rounded-[9px] no-underline text-[12.5px] font-semibold hover:border-primario">Ver el taller en el panel</a>
                         @endif
-                        @if ($puedeEntrarComo)
-                            <button type="button"
-                                    class="flex items-center justify-center gap-2 min-h-10 bg-primario-noche text-white border-0 rounded-[9px] text-[12.5px] font-semibold hover:brightness-[1.25]">
+                        {{-- Lleva a la ficha del taller con el modal de «Entrar como» abierto (?entrar=1). --}}
+                        @if ($puedeEntrarComo && $urlDelTaller)
+                            <a href="{{ $urlDelTaller }}?entrar=1" wire:navigate
+                               class="flex items-center justify-center gap-2 min-h-10 bg-primario-noche text-white border-0 rounded-[9px] no-underline text-[12.5px] font-semibold hover:text-white hover:brightness-[1.25]">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6"></path><circle cx="12" cy="12" r="2.6"></circle></svg>
                                 Entrar como este taller
-                            </button>
+                            </a>
                         @endif
                     </div>
                 </x-admin-soporte.tarjeta-ficha>

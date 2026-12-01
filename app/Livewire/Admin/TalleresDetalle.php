@@ -84,9 +84,18 @@ class TalleresDetalle extends Component
         $this->authorize(self::PERMISO_VER);
     }
 
-    public function mount(Taller $taller): void
+    /**
+     * Con `?entrar=1` (el enlace «Entrar como este taller» de un ticket) la
+     * ficha abre el modal de entrada, si la persona puede entrar como el
+     * taller; si no, el parámetro se ignora.
+     */
+    public function mount(Taller $taller, Request $peticion): void
     {
         $this->uuid = $taller->uuid;
+
+        if ($peticion->boolean('entrar') && $this->actor()->can(self::PERMISO_ENTRAR)) {
+            $this->modal = self::MODAL_ENTRAR;
+        }
     }
 
     // --- Suspender y reactivar ---------------------------------------------

@@ -95,7 +95,9 @@ class SoporteTicketTest extends PruebaDeSoporte
             ->assertSeeInOrder(['Estado del taller', 'Activo', 'Plan', 'Crokis Pro · Taller', 'Usuarios', '3', 'Uso', '3 pedidos este mes', 'Quien escribe'])
             ->assertSee(route('admin.talleres.detalle', $taller))
             ->assertSee('Ver el taller en el panel')
-            ->assertSee('Entrar como este taller');
+            ->assertSee('Entrar como este taller')
+            // Lleva a la ficha con el modal de «Entrar como» abierto.
+            ->assertSee(route('admin.talleres.detalle', $taller).'?entrar=1', false);
     }
 
     public function test_sin_permiso_para_ver_talleres_no_ofrece_el_enlace_ni_entrar_como(): void

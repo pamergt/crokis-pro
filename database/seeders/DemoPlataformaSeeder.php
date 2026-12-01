@@ -145,8 +145,8 @@ class DemoPlataformaSeeder extends Seeder
             $quetzal->forceFill(['created_at' => Carbon::parse('2024-06-04')])->save();
             $this->ultimaActividad($quetzal, $this->ahora->subHours(2));
 
-            $this->miembro($quetzal, 'Rosa Tzoc', 'rosa@elquetzal.gt', ClaveRol::Ventas);
-            $this->miembro($quetzal, 'Mynor Ixcot', 'mynor@elquetzal.gt', ClaveRol::Operario);
+            $this->miembro($quetzal, 'Rosa Tzoc', 'rosa@serigrafiaelquetzal.gt', ClaveRol::Ventas);
+            $this->miembro($quetzal, 'Mynor Ixcot', 'mynor@serigrafiaelquetzal.gt', ClaveRol::Operario);
             $this->suscripcion($quetzal, 'pro', 'mensual');
         }
     }
@@ -173,6 +173,8 @@ class DemoPlataformaSeeder extends Seeder
             ])->save();
 
             $this->horarios($taller);
+        } else {
+            $this->completar($taller, $datos);
         }
 
         [$nombre, $correo] = $datos['dueno'];
@@ -189,6 +191,22 @@ class DemoPlataformaSeeder extends Seeder
         }
 
         $this->suscripcion($taller, $datos['plan'], $datos['ciclo']);
+    }
+
+    /**
+     * Un taller que sembró otra semilla (DemoSoporteSeeder crea «Bordados Xela»
+     * y «Uniformes del Sur»): se le pone su fecha de alta y su NIT si le faltan.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function completar(Taller $taller, array $datos): void
+    {
+        $alta = $this->momento($datos['alta']);
+
+        $taller->forceFill([
+            'nit' => $taller->nit ?? $datos['nit'],
+            'created_at' => $taller->created_at->greaterThan($alta) ? $alta : $taller->created_at,
+        ])->save();
     }
 
     // --- Producción --------------------------------------------------------
@@ -478,7 +496,11 @@ class DemoPlataformaSeeder extends Seeder
             ])->save();
         }
 
-        if (Membresia::query()->where('taller_id', $taller->getKey())->where('usuario_id', $usuario->getKey())->exists()) {
+        // Ni la misma persona ni otra con el mismo nombre (otra semilla pudo sembrarla con otro correo).
+        if (Membresia::query()->where('taller_id', $taller->getKey())
+            ->where(fn ($consulta) => $consulta->where('usuario_id', $usuario->getKey())
+                ->orWhereHas('usuario', fn ($persona) => $persona->where('nombre', $nombre)))
+            ->exists()) {
             return;
         }
 

@@ -34,11 +34,11 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-end">
                 @if ($tipo === 'monto_fijo')
-                    <x-admin-planes.campo id="cp-valor" :etiqueta="$editor['etiquetaDelValor']" nombre="monto" sin-saltos>
+                    <x-admin-planes.campo wire:key="cp-valor-monto" id="cp-valor" :etiqueta="$editor['etiquetaDelValor']" nombre="monto" sin-saltos>
                         <x-admin-planes.dinero id="cp-valor" modelo="monto" :error="$errors->has('monto')" :bloqueado="$bloqueado" />
                     </x-admin-planes.campo>
                 @else
-                    <x-admin-planes.campo id="cp-valor" :etiqueta="$editor['etiquetaDelValor']" nombre="valor" sin-saltos>
+                    <x-admin-planes.campo wire:key="cp-valor-entero" id="cp-valor" :etiqueta="$editor['etiquetaDelValor']" nombre="valor" sin-saltos>
                         <div class="relative flex items-center">
                             <x-admin-planes.entrada id="cp-valor" wire:model.live.debounce.400ms="valor" inputmode="numeric" autocomplete="off" :readonly="$bloqueado"
                                                     :placeholder="$tipo === 'porcentaje' ? '50' : '2'" class="font-medium tabular-nums {{ $tipo === 'porcentaje' ? 'pr-[34px]' : 'pr-[62px]' }}" :error="$errors->has('valor')" />

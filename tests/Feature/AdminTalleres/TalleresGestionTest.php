@@ -353,6 +353,31 @@ class TalleresGestionTest extends PruebaDeTalleres
             ->assertSee('Entrar y registrar');
     }
 
+    public function test_el_enlace_con_entrar_abre_el_modal_si_la_persona_puede_entrar_como_el_taller(): void
+    {
+        $taller = $this->tallerDe('Mono Branding');
+        $url = "/admin/talleres/{$taller->uuid}";
+
+        foreach ([ClaveRol::SuperAdmin, ClaveRol::Soporte] as $rol) {
+            $this->entrarComo($this->crearInterno($rol));
+
+            $this->get("{$url}?entrar=1")->assertOk()->assertSee('Entrar como Mono Branding')->assertSee('Entrar y registrar');
+            $this->get($url)->assertOk()->assertDontSee('Entrar y registrar');
+        }
+    }
+
+    public function test_el_enlace_con_entrar_se_ignora_sin_el_permiso(): void
+    {
+        $this->darPermisosASoporte('admin.talleres.ver');
+        $taller = $this->tallerDe('Mono Branding');
+
+        $this->entrarComo($this->crearInterno(ClaveRol::Soporte))
+            ->get("/admin/talleres/{$taller->uuid}?entrar=1")
+            ->assertOk()
+            ->assertSee('Mono Branding')
+            ->assertDontSee('Entrar y registrar');
+    }
+
     public function test_entrar_pide_un_motivo_y_no_llama_al_servicio_sin_el(): void
     {
         $this->espiarImpersonacion($llamadas);
