@@ -25,5 +25,13 @@ Route::get('/mi-cuenta/{seccion?}', MiCuenta::class)
     ->whereIn('seccion', MiCuenta::SECCIONES)
     ->name('cuenta');
 
-// Módulos que llegan en las siguientes fases: mismo shell, estado «en construcción».
+// Cada módulo registra sus rutas en routes/taller/<modulo>.php (se cargan solas).
+// Nombres fijados por config/navegacion.php: taller.pedidos, taller.catalogo,
+// taller.maquinas, taller.clientes, taller.produccion, taller.inventario,
+// taller.finanzas, taller.reportes y taller.ayuda.
+foreach (glob(__DIR__.'/taller/*.php') ?: [] as $archivo) {
+    require $archivo;
+}
+
+// Módulos que todavía no tienen pantalla: mismo shell, estado «en construcción».
 Route::get('/modulo/{modulo}', [ModuloPendienteController::class, 'taller'])->name('modulo');

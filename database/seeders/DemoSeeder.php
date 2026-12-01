@@ -38,6 +38,23 @@ class DemoSeeder extends Seeder
 {
     public const PASSWORD = 'CrokisDemo2026';
 
+    /**
+     * Semillas opcionales, en este orden (después de DemoOperacionSeeder).
+     * Cada una es idempotente y no corre en producción.
+     */
+    private const SEMILLAS_DE_MODULOS = [
+        DemoCatalogoSeeder::class,
+        DemoClientesSeeder::class,
+        DemoMaquinasSeeder::class,
+        DemoPedidosSeeder::class,
+        DemoEntregasSeeder::class,
+        DemoProduccionSeeder::class,
+        DemoInventarioSeeder::class,
+        DemoFinanzasSeeder::class,
+        DemoSoporteSeeder::class,
+        DemoPlataformaSeeder::class,
+    ];
+
     public function run(): void
     {
         if (app()->isProduction()) {
@@ -53,6 +70,13 @@ class DemoSeeder extends Seeder
 
             $this->notificaciones($paolo);
             $this->call(DemoOperacionSeeder::class);
+
+            // Datos de demostración propios de cada módulo (los agrega quien porte la pantalla).
+            foreach (self::SEMILLAS_DE_MODULOS as $semilla) {
+                if (class_exists($semilla)) {
+                    $this->call($semilla);
+                }
+            }
         });
     }
 
