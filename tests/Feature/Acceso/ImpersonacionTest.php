@@ -170,6 +170,30 @@ class ImpersonacionTest extends TestCase
         $this->assertSame(['impersonacion'], $this->camposInvalidos(fn () => $cuenta->solicitarCambioDeCorreo($this->dueno, 'otro@ejemplo.com')));
     }
 
+    public function test_dentro_del_taller_no_se_exportan_datos_en_masa(): void
+    {
+        $this->taller->suscripcionVigente()->with('plan')->firstOrFail()->plan->forceFill(['incluye_reportes' => true])->save();
+
+        // El dueño sí exporta; el soporte, mientras está dentro, no.
+        $this->entrarComo($this->dueno, $this->taller)->get(route('taller.reportes.exportar'))->assertOk();
+        $this->app['auth']->forgetGuards();
+
+        $respuesta = $this->entrarComoSoporte('Ayudar con un reporte');
+
+        $this->conCookie($respuesta)->get(route('taller.reportes.exportar'))->assertForbidden();
+        $this->assertSame(1, RegistroAuditoria::query()->where('evento', 'reportes.exportado')->count(), 'solo quedó la exportación del dueño');
+    }
+
+    public function test_lo_que_hace_el_soporte_no_cuenta_como_actividad_del_taller(): void
+    {
+        $this->assertNull($this->taller->refresh()->ultima_actividad_at);
+
+        $respuesta = $this->entrarComoSoporte('Ayudar con un pedido');
+        $this->conCookie($respuesta)->get(route('taller.inicio'))->assertOk();
+
+        $this->assertNull($this->taller->refresh()->ultima_actividad_at);
+    }
+
     public function test_el_taller_lo_fija_el_token_aunque_el_dueno_tenga_otros(): void
     {
         $otro = $this->crearTaller(['nombre' => 'Otro Taller']);

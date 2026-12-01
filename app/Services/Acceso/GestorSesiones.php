@@ -29,6 +29,8 @@ final class GestorSesiones
 
     public const MOTIVO_IMPERSONACION = 'impersonacion';
 
+    public const MOTIVO_CAMBIO_CORREO = 'cambio_correo';
+
     private const LARGO_TOKEN = 64;
 
     private const ATRIBUTO_PETICION = 'crokis.token_sesion';

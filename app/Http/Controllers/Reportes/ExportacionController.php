@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Reportes;
 
 use App\Enums\RangoDeReporte;
 use App\Http\Controllers\Controller;
+use App\Services\Acceso\GestorSesiones;
 use App\Services\Auditoria\Bitacora;
 use App\Services\Reportes\AccesoAReportes;
 use App\Services\Reportes\ExportacionDePedidos;
@@ -27,7 +28,11 @@ final class ExportacionController extends Controller
         ReporteDelTaller $reportes,
         ExportacionDePedidos $exportacion,
         Bitacora $bitacora,
+        GestorSesiones $sesiones,
     ): StreamedResponse {
+        // Dentro de un taller como soporte de Crokis no se extraen datos en masa.
+        abort_if($sesiones->impersonadorDe($request) !== null, 403);
+
         $taller = $contexto->taller() ?? abort(403);
 
         // El plan sin reportes tampoco exporta.

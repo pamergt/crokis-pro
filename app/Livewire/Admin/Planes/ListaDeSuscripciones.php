@@ -52,6 +52,7 @@ class ListaDeSuscripciones extends Component
 
     public string $busqueda = '';
 
+    #[Locked]
     public int $limite = self::POR_VEZ;
 
     /** Uuid de la suscripción cuya ventana está abierta. */

@@ -54,6 +54,7 @@ class ListaDeCupones extends Component
 
     public string $busqueda = '';
 
+    #[Locked]
     public int $limite = self::POR_VEZ;
 
     /** Pantalla abierta: ninguna (la tabla), NUEVO o el uuid del cupón que se ajusta. */

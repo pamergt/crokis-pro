@@ -13,6 +13,7 @@ use App\Services\Acceso\GestorInvitaciones;
 use App\Services\Acceso\GestorSesiones;
 use App\Services\Auditoria\Bitacora;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -50,16 +51,32 @@ final class GestorEquipoInterno
         }
 
         $cambios = $usuario->getDirty();
-        $usuario->save();
+        $correoAnterior = $usuario->isDirty('correo') ? $usuario->getOriginal('correo') : null;
 
-        $this->bitacora->registrar(
-            Bitacora::CATEGORIA_INTERNO,
-            'interno.datos_actualizados',
-            "Actualizó los datos de {$usuario->nombre}",
-            sujeto: $usuario,
-            datos: ['campos' => array_keys($cambios)],
-            actor: $actor,
-        );
+        DB::transaction(function () use ($usuario, $cambios, $correoAnterior, $actor): void {
+            $usuario->save();
+
+            $datos = ['campos' => array_keys($cambios)];
+
+            if ($correoAnterior !== null) {
+                $datos['correo'] = ['antes' => $correoAnterior, 'despues' => $usuario->correo];
+
+                // Otra persona cambió el correo de acceso: lo que estaba abierto con el anterior deja de servir.
+                Password::broker()->deleteToken($usuario);
+                $this->sesiones->revocarTodas($usuario, GestorSesiones::MOTIVO_CAMBIO_CORREO);
+                $this->dispositivos->revocarTodos($usuario);
+            }
+
+            $this->bitacora->registrar(
+                Bitacora::CATEGORIA_INTERNO,
+                'interno.datos_actualizados',
+                "Actualizó los datos de {$usuario->nombre}",
+                $correoAnterior === null ? null : "Correo: de {$correoAnterior} a {$usuario->correo}",
+                sujeto: $usuario,
+                datos: $datos,
+                actor: $actor,
+            );
+        });
     }
 
     /**
@@ -81,24 +98,28 @@ final class GestorEquipoInterno
             throw ValidationException::withMessages(['rol' => 'No podés cambiar tu propio rol.']);
         }
 
-        if ($this->esElUnicoSuperAdmin($usuario)) {
-            throw ValidationException::withMessages(['rol' => 'Tiene que quedar al menos un Super-admin activo.']);
-        }
+        DB::transaction(function () use ($usuario, $rol, $actor): void {
+            $this->bloquearSuperAdmins();
 
-        $anterior = $usuario->rolInterno;
+            if ($this->esElUnicoSuperAdmin($usuario)) {
+                throw ValidationException::withMessages(['rol' => 'Tiene que quedar al menos un Super-admin activo.']);
+            }
 
-        $usuario->forceFill(['rol_interno_id' => $rol->getKey()])->save();
-        $usuario->setRelation('rolInterno', $rol);
+            $anterior = $usuario->rolInterno;
 
-        $this->bitacora->registrar(
-            Bitacora::CATEGORIA_INTERNO,
-            'interno.rol_cambiado',
-            "Cambió el rol de {$usuario->nombre}",
-            "De {$anterior?->nombre} a {$rol->nombre}",
-            sujeto: $usuario,
-            datos: ['antes' => $anterior?->clave, 'despues' => $rol->clave],
-            actor: $actor,
-        );
+            $usuario->forceFill(['rol_interno_id' => $rol->getKey()])->save();
+            $usuario->setRelation('rolInterno', $rol);
+
+            $this->bitacora->registrar(
+                Bitacora::CATEGORIA_INTERNO,
+                'interno.rol_cambiado',
+                "Cambió el rol de {$usuario->nombre}",
+                "De {$anterior?->nombre} a {$rol->nombre}",
+                sujeto: $usuario,
+                datos: ['antes' => $anterior?->clave, 'despues' => $rol->clave],
+                actor: $actor,
+            );
+        });
     }
 
     /**
@@ -112,11 +133,13 @@ final class GestorEquipoInterno
             throw ValidationException::withMessages(['estado' => 'No podés desactivarte a vos mismo.']);
         }
 
-        if ($this->esElUnicoSuperAdmin($usuario)) {
-            throw ValidationException::withMessages(['estado' => 'Tiene que quedar al menos un Super-admin activo.']);
-        }
-
         DB::transaction(function () use ($usuario, $actor): void {
+            $this->bloquearSuperAdmins();
+
+            if ($this->esElUnicoSuperAdmin($usuario)) {
+                throw ValidationException::withMessages(['estado' => 'Tiene que quedar al menos un Super-admin activo.']);
+            }
+
             $usuario->forceFill(['estado' => EstadoUsuario::Desactivado])->save();
 
             $this->sesiones->revocarTodas($usuario, GestorSesiones::MOTIVO_DESACTIVACION);
@@ -155,6 +178,20 @@ final class GestorEquipoInterno
             sujeto: $usuario,
             actor: $actor,
         );
+    }
+
+    /**
+     * Bloquea a los Super-admin activos mientras dura la transacción: dos peticiones a la vez
+     * (cada uno degradando o desactivando al otro) esperan turno y la segunda ve el resultado.
+     */
+    private function bloquearSuperAdmins(): void
+    {
+        Usuario::query()
+            ->where('tipo', TipoUsuario::Interno)
+            ->where('estado', EstadoUsuario::Activo)
+            ->whereHas('rolInterno', fn ($consulta) => $consulta->where('clave', ClaveRol::SuperAdmin->value))
+            ->lockForUpdate()
+            ->get(['seguridad.usuarios.id']);
     }
 
     public function esElUnicoSuperAdmin(Usuario $usuario): bool

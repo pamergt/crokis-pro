@@ -74,7 +74,10 @@ final class EstablecerTallerActual
 
         $limite = now()->subMinutes(self::MINUTOS_ENTRE_REGISTROS_DE_ACTIVIDAD);
 
-        if ($taller->ultima_actividad_at === null || $taller->ultima_actividad_at->lessThan($limite)) {
+        // Lo que hace el equipo de Crokis dentro del taller no es uso del taller.
+        $esSoporte = $this->sesiones->impersonadorDe($request) !== null;
+
+        if (! $esSoporte && ($taller->ultima_actividad_at === null || $taller->ultima_actividad_at->lessThan($limite))) {
             $taller->forceFill(['ultima_actividad_at' => now()])->saveQuietly();
         }
 

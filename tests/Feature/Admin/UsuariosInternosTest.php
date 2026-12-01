@@ -15,6 +15,7 @@ use App\Models\Seguridad\Usuario;
 use App\Notifications\Acceso\InvitacionEnviada;
 use App\Services\Acceso\GestorSesiones;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -320,6 +321,26 @@ class UsuariosInternosTest extends TestCase
     }
 
     // --- Editar --------------------------------------------------------------
+
+    public function test_cambiar_el_correo_de_otro_cierra_sus_accesos_y_deja_el_correo_anterior_en_la_bitacora(): void
+    {
+        $admin = $this->crearInterno();
+        $carlos = Usuario::factory()->interno(ClaveRol::Soporte)->create(['nombre' => 'Carlos Batz', 'correo' => 'carlos@crokis.com'])->refresh();
+        $this->app->make(GestorSesiones::class)->emitir($carlos, Request::create('/'), false);
+        $this->assertNull(TokenSesion::query()->where('usuario_id', $carlos->getKey())->sole()->revocado_at);
+
+        $this->pantalla($admin)
+            ->call('editar', $carlos->uuid)
+            ->set('correo', 'otro.carlos@crokis.com')
+            ->call('guardarEdicion')
+            ->assertHasNoErrors();
+
+        $this->assertNotNull(TokenSesion::query()->where('usuario_id', $carlos->getKey())->sole()->revocado_at, 'la sesión abierta con el correo anterior se cierra');
+
+        $registro = RegistroAuditoria::query()->where('evento', 'interno.datos_actualizados')->sole();
+        $this->assertSame(['antes' => 'carlos@crokis.com', 'despues' => 'otro.carlos@crokis.com'], $registro->datos['correo']);
+        $this->assertSame($admin->getKey(), $registro->usuario_id);
+    }
 
     public function test_editar_guarda_nombre_correo_y_rol(): void
     {

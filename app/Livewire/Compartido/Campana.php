@@ -3,6 +3,7 @@
 namespace App\Livewire\Compartido;
 
 use App\Models\Comunicacion\Notificacion;
+use App\Services\Acceso\GestorSesiones;
 use App\Support\Tenencia\ContextoTaller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -47,6 +48,11 @@ class Campana extends Component
 
     public function marcarTodasComoLeidas(): void
     {
+        // Quien entra como soporte no puede dejar «leído» el aviso de su propia entrada.
+        if (app(GestorSesiones::class)->impersonadorDe(request()) !== null) {
+            return;
+        }
+
         $this->consulta()->sinLeer()->update(['leida_at' => now()]);
 
         unset($this->notificaciones, $this->sinLeer);
