@@ -5,49 +5,55 @@
 | Avisos que una persona puede encender o apagar desde «Mi cuenta»
 |--------------------------------------------------------------------------
 |
-| `en_app` y `por_correo` son los valores por defecto cuando la persona
-| todavía no guardó su preferencia (comunicacion.preferencias_notificacion).
+| La lista, los textos y el orden son los de la pantalla «Qué te avisamos y
+| por dónde». `en_app` y `por_correo` son los valores por defecto cuando la
+| persona todavía no guardó su preferencia
+| (comunicacion.preferencias_notificacion). `importante` marca los que deja
+| encendidos el botón «Solo lo importante».
+|
+| Un aviso que no está en esta lista (por ejemplo `invitacion_aceptada`) no
+| se puede apagar: App\Services\Comunicacion\Notificador lo entrega siempre
+| en la app.
 |
 */
 
 return [
 
     'catalogo' => [
-        'pedido_atrasado' => [
-            'etiqueta' => 'Pedido atrasado',
-            'ayuda' => 'Cuando una entrega pasa de su fecha.',
+        'nuevo_pedido' => [
+            'etiqueta' => 'Nuevo pedido',
+            'ayuda' => 'Cuando alguien del equipo registra un pedido',
             'en_app' => true,
             'por_correo' => true,
-        ],
-        'entrega_proxima' => [
-            'etiqueta' => 'Entrega próxima',
-            'ayuda' => 'Dos días antes de la fecha de entrega.',
-            'en_app' => true,
-            'por_correo' => false,
-        ],
-        'stock_bajo' => [
-            'etiqueta' => 'Stock bajo',
-            'ayuda' => 'Cuando un insumo llega a su punto de reorden.',
-            'en_app' => true,
-            'por_correo' => false,
+            'importante' => false,
         ],
         'mockup_aprobado' => [
             'etiqueta' => 'Mockup aprobado',
-            'ayuda' => 'Cuando un cliente aprueba el arte.',
-            'en_app' => true,
-            'por_correo' => false,
-        ],
-        'invitacion_aceptada' => [
-            'etiqueta' => 'Invitación aceptada',
-            'ayuda' => 'Cuando alguien que invitaste activa su cuenta.',
-            'en_app' => true,
-            'por_correo' => false,
-        ],
-        'respuesta_soporte' => [
-            'etiqueta' => 'Respuesta de soporte',
-            'ayuda' => 'Cuando el equipo de Crokis contesta tu consulta.',
+            'ayuda' => 'Cuando el cliente aprueba el arte y puede entrar a producción',
             'en_app' => true,
             'por_correo' => true,
+            'importante' => false,
+        ],
+        'mensaje_de_cliente' => [
+            'etiqueta' => 'Mensaje de cliente',
+            'ayuda' => 'Respuestas y consultas sobre sus pedidos',
+            'en_app' => true,
+            'por_correo' => false,
+            'importante' => false,
+        ],
+        'pedido_proximo_a_vencer' => [
+            'etiqueta' => 'Pedido próximo a vencer',
+            'ayuda' => 'Dos días antes de la fecha de entrega',
+            'en_app' => true,
+            'por_correo' => true,
+            'importante' => true,
+        ],
+        'stock_bajo' => [
+            'etiqueta' => 'Stock bajo',
+            'ayuda' => 'Cuando un insumo llega a su punto de reorden',
+            'en_app' => true,
+            'por_correo' => false,
+            'importante' => true,
         ],
     ],
 
