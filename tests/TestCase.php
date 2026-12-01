@@ -29,6 +29,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Las pruebas de backend no dependen de haber compilado el frontend.
+        $this->withoutVite();
+
         // Las pruebas preparan datos de cualquier taller; cada petición HTTP
         // fija su propio ámbito y, al terminar, vuelve a este.
         $this->contexto()->usarPlataforma();
