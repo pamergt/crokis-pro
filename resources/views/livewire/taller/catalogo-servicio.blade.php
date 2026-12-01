@@ -44,7 +44,7 @@
 
                     <x-catalogo.tarjeta titulo="Datos del servicio">
                         <x-catalogo.campo for="cat-nombre" etiqueta="Nombre del servicio" ayuda="Así lo va a ver el cliente en la cotización." :error="$errors->first('nombre')">
-                            <x-catalogo.entrada id="cat-nombre" wire:model.blur="nombre" placeholder="Playera serigrafía 1 color" maxlength="120" autocomplete="off" :error="$errors->has('nombre')" />
+                            <x-catalogo.entrada id="cat-nombre" wire:model.live.blur="nombre" placeholder="Playera serigrafía 1 color" maxlength="120" autocomplete="off" :error="$errors->has('nombre')" />
                         </x-catalogo.campo>
 
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-[14px]">
@@ -70,7 +70,7 @@
 
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-[14px]">
                             <x-catalogo.campo for="cat-sustrato" etiqueta="Detalle del sustrato" :error="$errors->first('sustrato')">
-                                <x-catalogo.entrada id="cat-sustrato" wire:model.blur="sustrato" placeholder="Algodón 100%, cuello redondo" maxlength="160" autocomplete="off" :error="$errors->has('sustrato')" />
+                                <x-catalogo.entrada id="cat-sustrato" wire:model.live.blur="sustrato" placeholder="Algodón 100%, cuello redondo" maxlength="160" autocomplete="off" :error="$errors->has('sustrato')" />
                             </x-catalogo.campo>
                         </div>
 
@@ -87,7 +87,7 @@
                                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-[14px]">
                                     @foreach ($caracteristicas as $caracteristica)
                                         <x-catalogo.campo wire:key="caracteristica-{{ $caracteristica->clave }}" for="cat-c-{{ $caracteristica->clave }}" :etiqueta="$caracteristica->etiqueta" :error="$errors->first('valores.'.$caracteristica->clave)">
-                                            <x-catalogo.entrada id="cat-c-{{ $caracteristica->clave }}" wire:model.blur="valores.{{ $caracteristica->clave }}" :placeholder="$caracteristica->ejemploParaCampo()" maxlength="120" autocomplete="off" :error="$errors->has('valores.'.$caracteristica->clave)" />
+                                            <x-catalogo.entrada id="cat-c-{{ $caracteristica->clave }}" wire:model="valores.{{ $caracteristica->clave }}" :placeholder="$caracteristica->ejemploParaCampo()" maxlength="120" autocomplete="off" :error="$errors->has('valores.'.$caracteristica->clave)" />
                                         </x-catalogo.campo>
                                     @endforeach
                                 </div>
@@ -97,12 +97,12 @@
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-[14px]">
                             <x-catalogo.campo for="cat-dias" etiqueta="Tiempo de producción" ayuda="Se suma a la fecha de entrega al cotizar." :error="$errors->first('dias')">
                                 <div class="relative flex items-center">
-                                    <x-catalogo.entrada id="cat-dias" wire:model.blur="dias" inputmode="numeric" placeholder="3" maxlength="3" autocomplete="off" class="pr-24!" :error="$errors->has('dias')" />
+                                    <x-catalogo.entrada id="cat-dias" wire:model.live.blur="dias" inputmode="numeric" placeholder="3" maxlength="3" autocomplete="off" class="pr-24!" :error="$errors->has('dias')" />
                                     <span class="absolute right-[13px] text-[13.5px] text-gris pointer-events-none">días hábiles</span>
                                 </div>
                             </x-catalogo.campo>
                             <x-catalogo.campo for="cat-minimo" etiqueta="Cantidad mínima" :error="$errors->first('minimo')">
-                                <x-catalogo.entrada id="cat-minimo" wire:model.blur="minimo" inputmode="numeric" placeholder="12" maxlength="7" autocomplete="off" :error="$errors->has('minimo')" />
+                                <x-catalogo.entrada id="cat-minimo" wire:model.live.blur="minimo" inputmode="numeric" placeholder="12" maxlength="7" autocomplete="off" :error="$errors->has('minimo')" />
                             </x-catalogo.campo>
                         </div>
                     </x-catalogo.tarjeta>
@@ -123,8 +123,8 @@
 
                             @foreach ($escalas as $posicion => $escala)
                                 <div wire:key="escala-{{ $posicion }}" class="grid grid-cols-[1fr_1fr_1.2fr_44px] lg:grid-cols-[1fr_1fr_1.3fr_44px] gap-[10px] items-center">
-                                    <x-catalogo.entrada compacto wire:model.blur="escalas.{{ $posicion }}.desde" inputmode="numeric" aria-label="Cantidad desde" maxlength="8" autocomplete="off" :error="$errors->has('escalas.'.$posicion.'.desde')" />
-                                    <x-catalogo.entrada compacto wire:model.blur="escalas.{{ $posicion }}.hasta" inputmode="numeric" placeholder="sin tope" aria-label="Cantidad hasta" maxlength="8" autocomplete="off" :error="$errors->has('escalas.'.$posicion.'.hasta')" />
+                                    <x-catalogo.entrada compacto wire:model.live.blur="escalas.{{ $posicion }}.desde" inputmode="numeric" aria-label="Cantidad desde" maxlength="8" autocomplete="off" :error="$errors->has('escalas.'.$posicion.'.desde')" />
+                                    <x-catalogo.entrada compacto wire:model.live.blur="escalas.{{ $posicion }}.hasta" inputmode="numeric" placeholder="sin tope" aria-label="Cantidad hasta" maxlength="8" autocomplete="off" :error="$errors->has('escalas.'.$posicion.'.hasta')" />
                                     <x-campo-dinero modelo="escalas.{{ $posicion }}.precio" id="cat-precio-{{ $posicion }}" :bloqueado="! $puedeGestionar" aria-label="Precio unitario"
                                                     x-on:change="$wire.$refresh()" class="h-11! px-3! text-[14.5px]! rounded-[9px]!" />
                                     <button type="button" wire:click="quitarEscala({{ $posicion }})" aria-label="Quitar escala"
@@ -221,7 +221,7 @@
                             <span class="text-[12.5px] leading-[1.45] text-gris">Probá una cantidad para ver qué precio agarra.</span>
                         </div>
                         <x-catalogo.campo for="cat-qty" etiqueta="Cantidad de prueba">
-                            <x-catalogo.entrada id="cat-qty" wire:model.blur="cantidadPrueba" inputmode="numeric" maxlength="8" autocomplete="off" class="tabular-nums" x-on:keydown.enter.prevent="$el.blur()" />
+                            <x-catalogo.entrada id="cat-qty" wire:model.live.blur="cantidadPrueba" inputmode="numeric" maxlength="8" autocomplete="off" class="tabular-nums" x-on:keydown.enter.prevent="$el.blur()" />
                         </x-catalogo.campo>
 
                         <div class="flex flex-col gap-[10px] p-[15px] rounded-xl bg-white border border-borde">

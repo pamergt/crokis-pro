@@ -271,7 +271,7 @@ class CatalogoServicio extends Component
 
         $this->nombre = trim($this->nombre);
         $this->sustrato = trim($this->sustrato);
-        $this->valores = array_map(static fn (mixed $valor): string => trim((string) $valor), $this->valores);
+        $this->valores = array_map(static fn (mixed $valor): string => is_string($valor) ? trim($valor) : '', $this->valores);
 
         $tipo = TipoProducto::tryFrom($this->tipo) ?? TipoProducto::Otro;
 
@@ -288,9 +288,9 @@ class CatalogoServicio extends Component
             'escalas.*.desde' => ['required', 'integer', 'min:1', 'max:99999999'],
             'escalas.*.hasta' => ['nullable', 'integer', 'max:99999999', 'gte:escalas.*.desde'],
             'escalas.*.precio' => ['integer', 'min:1'],
-            'colores' => ['array'],
+            'colores' => ['array', 'max:'.count(Servicio::COLORES)],
             'colores.*' => ['string', Rule::in(array_keys(Servicio::COLORES))],
-            'tallas' => ['array'],
+            'tallas' => ['array', 'max:'.count($tipo->tallas())],
             'tallas.*' => ['string', Rule::in($tipo->tallas())],
             'estado' => ['required', Rule::in(['activo', 'pausado'])],
         ], self::MENSAJES);

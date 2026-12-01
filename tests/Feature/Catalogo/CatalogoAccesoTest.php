@@ -5,7 +5,6 @@ namespace Tests\Feature\Catalogo;
 use App\Enums\ClaveRol;
 use App\Models\Catalogo\Servicio;
 use App\Models\Plataforma\Taller;
-use App\Models\Seguridad\Usuario;
 use Tests\TestCase;
 
 /**
