@@ -138,7 +138,7 @@ class AislamientoEntreTalleresTest extends TestCase
         $this->assertSame([$this->uno->id], TallerHorario::query()->pluck('taller_id')->all());
     }
 
-    public function test_todas_las_tablas_por_taller_tienen_su_politica_forzada(): void
+    public function test_toda_tabla_con_taller_obligatorio_tiene_su_politica_forzada(): void
     {
         $protegidas = DB::table('pg_class as c')
             ->join('pg_namespace as n', 'n.oid', '=', 'c.relnamespace')
@@ -148,9 +148,8 @@ class AislamientoEntreTalleresTest extends TestCase
             ->pluck('tabla')
             ->all();
 
-        $this->assertEqualsCanonicalizing(Esquema::TABLAS_POR_TALLER, $protegidas);
-
-        // Ninguna tabla con taller_id obligatorio queda fuera, salvo las que el login necesita antes de elegir taller.
+        // El invariante sale de la base, no de una lista a mano: así una tabla
+        // nueva con `taller_id` obligatorio no puede quedar sin protección.
         $conTaller = DB::table('information_schema.columns')
             ->where('column_name', 'taller_id')
             ->where('is_nullable', 'NO')
@@ -159,12 +158,13 @@ class AislamientoEntreTalleresTest extends TestCase
             ->pluck('tabla')
             ->all();
 
+        // Las que el login o el panel necesitan leer antes de saber el taller.
         $excepciones = ['seguridad.membresias', 'plataforma.feature_flag_taller'];
 
-        $this->assertEqualsCanonicalizing(
-            Esquema::TABLAS_POR_TALLER,
-            array_values(array_diff($conTaller, $excepciones)),
-        );
+        $this->assertEqualsCanonicalizing(array_values(array_diff($conTaller, $excepciones)), $protegidas);
+
+        // Y las que ya existían al activar la seguridad por fila siguen todas protegidas.
+        $this->assertEmpty(array_diff(Esquema::TABLAS_POR_TALLER, $protegidas));
     }
 
     /**

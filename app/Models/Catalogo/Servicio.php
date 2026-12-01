@@ -5,6 +5,7 @@ namespace App\Models\Catalogo;
 use App\Models\Concerns\PerteneceATaller;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -39,6 +40,14 @@ class Servicio extends Model
     /**
      * @return BelongsTo<Categoria, $this>
      */
+    /**
+     * @return HasMany<EscalaPrecio, $this>
+     */
+    public function escalas(): HasMany
+    {
+        return $this->hasMany(EscalaPrecio::class)->orderBy('desde');
+    }
+
     public function categoria(): BelongsTo
     {
         return $this->belongsTo(Categoria::class);
