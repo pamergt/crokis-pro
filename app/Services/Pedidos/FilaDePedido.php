@@ -21,6 +21,8 @@ final readonly class FilaDePedido
         public string $fecha,
         public bool $vencido,
         public EstadoPedido $estado,
+        public string $etiquetaDeEstado,
+        public string $etiquetaCortaDeEstado,
         public bool $aDomicilio,
     ) {}
 
@@ -44,6 +46,8 @@ final readonly class FilaDePedido
             fecha: $plazo->texto($pedido),
             vencido: $plazo->estaVencido($pedido),
             estado: $pedido->estado,
+            etiquetaDeEstado: $pedido->etiquetaDeEstado(),
+            etiquetaCortaDeEstado: $pedido->etiquetaDeEstado(corta: true),
             aDomicilio: $pedido->esADomicilio(),
         );
     }

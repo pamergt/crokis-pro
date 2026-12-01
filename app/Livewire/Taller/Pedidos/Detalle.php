@@ -7,6 +7,7 @@ use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\ArchivoArte;
 use App\Models\Ventas\Pedido;
+use App\Services\Logistica\GestorDeEnvios;
 use App\Services\Pedidos\ArteDelPedido;
 use App\Services\Pedidos\DetalleDelPedido;
 use App\Services\Pedidos\FlujoDelPedido;
@@ -170,7 +171,7 @@ class Detalle extends Component
         return view('livewire.taller.pedidos.detalle', [
             'pedido' => $pedido,
             'datos' => $datos,
-            'acciones' => $this->acciones($pedido, $flujo, $usuario, $datos['envioConGuia']),
+            'acciones' => $this->acciones($pedido, $flujo, $usuario),
             'puedeGestionar' => $usuario->can('pedidos.gestionar'),
             'abierto' => in_array($pedido->estado, EstadoPedido::enCurso(), true) && $pedido->entregado_at === null,
             'urlProduccion' => $usuario->can('produccion.programar') && Route::has('taller.produccion') ? route('taller.produccion') : null,
@@ -194,7 +195,7 @@ class Detalle extends Component
      *
      * @return list<array{etiqueta: string, tipo: string, accion: array<string, string>, confirmar?: string}>
      */
-    private function acciones(Pedido $pedido, FlujoDelPedido $flujo, Usuario $usuario, bool $envioConGuia): array
+    private function acciones(Pedido $pedido, FlujoDelPedido $flujo, Usuario $usuario): array
     {
         if ($pedido->estado === EstadoPedido::Borrador) {
             return $usuario->can('pedidos.gestionar')
@@ -211,12 +212,12 @@ class Detalle extends Component
             $acciones[] = ['etiqueta' => self::ETIQUETAS[$siguiente->value], 'tipo' => 'primario', 'accion' => ['estado' => $siguiente->value]];
         }
 
-        // A domicilio el cierre lo da Entregas: desde acá solo se lleva a la pestaña.
+        // A domicilio el cierre lo da Entregas: desde acá solo se abre el panel del envío.
         if ($pedido->estado === EstadoPedido::ListoParaEntregar && $pedido->esADomicilio() && $usuario->can('pedidos.ver')) {
             $acciones[] = [
-                'etiqueta' => $envioConGuia ? 'Ver envío' : 'Registrar guía',
+                'etiqueta' => app(GestorDeEnvios::class)->etiquetaDeAccion($pedido),
                 'tipo' => 'primario',
-                'accion' => ['url' => route('taller.pedidos', ['vista' => 'entregas', 'envio' => $pedido->uuid])],
+                'accion' => ['envio' => $pedido->uuid],
             ];
         }
 

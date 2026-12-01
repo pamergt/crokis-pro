@@ -135,6 +135,20 @@ class Pedido extends Model
     }
 
     /**
+     * El estado como se le muestra a la persona. `entregado_en_taller` es el
+     * único estado final, pero un pedido a domicilio no se entrega en el
+     * taller: ahí se lee «Entregado».
+     */
+    public function etiquetaDeEstado(bool $corta = false): string
+    {
+        if ($this->estado === EstadoPedido::EntregadoEnTaller && $this->esADomicilio()) {
+            return 'Entregado';
+        }
+
+        return $corta ? $this->estado->etiquetaCorta() : $this->estado->etiqueta();
+    }
+
+    /**
      * Ya se le entregó al cliente: el flujo no lo mueve más.
      */
     public function estaCerrado(): bool

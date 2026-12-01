@@ -54,12 +54,21 @@ abstract class PruebaDeClientes extends TestCase
      */
     protected function cliente(string $nombre, array $atributos = [], ?Taller $taller = null): Cliente
     {
-        return Cliente::query()->create([
+        $desde = $atributos['created_at'] ?? null;
+        unset($atributos['created_at']);
+
+        $cliente = Cliente::query()->create([
             'taller_id' => ($taller ?? $this->taller)->id,
             'nombre' => $nombre,
             'telefono' => '5550 1001',
             ...$atributos,
-        ])->refresh();
+        ]);
+
+        if ($desde !== null) {
+            $cliente->forceFill(['created_at' => $desde])->save();
+        }
+
+        return $cliente->refresh();
     }
 
     protected function pedido(

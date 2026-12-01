@@ -28,7 +28,7 @@
                 </span>
                 <span class="text-[13px] text-tinta tabular-nums text-right">{{ number_format($fila->cantidad) }}</span>
                 <span class="text-[13px] font-medium {{ $fila->vencido ? 'text-error' : 'text-tinta' }}">{{ $fila->fecha }}</span>
-                <x-pildora :bg="$fila->estado->colores()['bg']" :fg="$fila->estado->colores()['fg']" class="justify-center text-[11.5px]! whitespace-normal!">{{ $fila->estado->etiqueta() }}</x-pildora>
+                <x-pildora :bg="$fila->estado->colores()['bg']" :fg="$fila->estado->colores()['fg']" class="justify-center text-[11.5px]! whitespace-normal!">{{ $fila->etiquetaDeEstado }}</x-pildora>
             </a>
         @endforeach
     </div>
@@ -45,7 +45,7 @@
                 </div>
                 <div class="flex items-center justify-between gap-[10px]">
                     <span class="text-[12.5px] font-medium {{ $fila->vencido ? 'text-error' : 'text-tinta' }}">{{ $fila->fecha }}</span>
-                    <x-pildora :bg="$fila->estado->colores()['bg']" :fg="$fila->estado->colores()['fg']" class="text-[11.5px]! whitespace-normal!">{{ $fila->estado->etiquetaCorta() }}</x-pildora>
+                    <x-pildora :bg="$fila->estado->colores()['bg']" :fg="$fila->estado->colores()['fg']" class="text-[11.5px]! whitespace-normal!">{{ $fila->etiquetaCortaDeEstado }}</x-pildora>
                 </div>
             </a>
         @endforeach

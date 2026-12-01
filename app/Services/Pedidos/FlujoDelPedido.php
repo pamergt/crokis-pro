@@ -4,6 +4,8 @@ namespace App\Services\Pedidos;
 
 use App\Enums\EstadoMockup;
 use App\Enums\EstadoPedido;
+use App\Enums\FaseDeEnvio;
+use App\Models\Logistica\Envio;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Mockup;
 use App\Models\Ventas\Pedido;
@@ -107,6 +109,58 @@ final class FlujoDelPedido
             $this->dejarRegistro($actual, $origen, $destino, $actor);
 
             return $actual;
+        });
+    }
+
+    /**
+     * Cierra un pedido a domicilio cuando su envío llegó a la fase «Entregado»:
+     * `listo_para_entregar → entregado_en_taller`, el único estado final. Lo
+     * llama Entregas, que ya comprobó `entregas.gestionar`; por eso acá no se
+     * pide `pedidos.cambiar_estado` ni que el pedido sea «de la persona».
+     * Es idempotente: si el pedido ya está cerrado no hace nada.
+     *
+     * @throws ValidationException
+     */
+    public function cerrarPorEntrega(Pedido $pedido, Usuario $actor): void
+    {
+        DB::transaction(function () use ($pedido, $actor): void {
+            $actual = Pedido::query()->whereKey($pedido->getKey())->lockForUpdate()->first()
+                ?? throw ValidationException::withMessages(['estado' => 'Ese pedido ya no existe.']);
+
+            if (! $actual->esADomicilio()) {
+                throw ValidationException::withMessages(['estado' => 'Solo un pedido a domicilio se cierra por su entrega.']);
+            }
+
+            if ($actual->estaCerrado()) {
+                return;
+            }
+
+            if ($actual->estado !== EstadoPedido::ListoParaEntregar) {
+                throw ValidationException::withMessages(['estado' => "Un pedido en «{$actual->estado->etiqueta()}» todavía no se puede cerrar por entrega."]);
+            }
+
+            $envio = Envio::query()->where('pedido_id', $actual->getKey())->first();
+
+            if ($envio === null || $envio->fase !== FaseDeEnvio::Entregado) {
+                throw ValidationException::withMessages(['estado' => 'El envío todavía no llegó a la fase «Entregado».']);
+            }
+
+            $actual->forceFill(['estado' => EstadoPedido::EntregadoEnTaller, 'entregado_at' => $envio->entregado_at ?? now()])->save();
+
+            PedidoHistorial::query()->create([
+                'pedido_id' => $actual->getKey(),
+                'evento' => 'pedido.entregado',
+                'etiqueta' => 'Entregado al cliente',
+                'estado_anterior' => EstadoPedido::ListoParaEntregar->value,
+                'estado_nuevo' => EstadoPedido::EntregadoEnTaller->value,
+                'usuario_id' => $actor->getKey(),
+                'ocurrido_at' => now(),
+            ]);
+
+            $this->bitacora->registrar(
+                'pedido', 'pedido.entregado', "Entregado al cliente: pedido {$actual->etiquetaNumero()}", null, $actual,
+                ['de' => EstadoPedido::ListoParaEntregar->value, 'a' => EstadoPedido::EntregadoEnTaller->value], $actor, $actual->taller_id,
+            );
         });
     }
 

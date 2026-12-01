@@ -30,7 +30,7 @@
                 </a>
                 <div class="flex flex-wrap items-center gap-[10px]">
                     <h2 class="m-0 text-[20px] lg:text-[24px] font-semibold tracking-[-.01em]">{{ $pedido->etiquetaNumero() }} · {{ $pedido->cliente->nombre }}</h2>
-                    <x-pildora :bg="$colores['bg']" :fg="$colores['fg']" class="px-[11px]!">{{ $pedido->estado->etiqueta() }}</x-pildora>
+                    <x-pildora :bg="$colores['bg']" :fg="$colores['fg']" class="px-[11px]!">{{ $pedido->etiquetaDeEstado() }}</x-pildora>
                 </div>
                 <span class="text-[13px] text-gris">Creado el {{ $creado }}@if ($pedido->estado !== EstadoPedido::Borrador && $pedido->estado !== EstadoPedido::Rechazado) · {{ $fechaLinea }}@endif</span>
             </div>
@@ -39,8 +39,8 @@
                 <div class="flex flex-wrap gap-[10px] w-full lg:w-auto">
                     @foreach ($acciones as $accion)
                         @php($clases = $accion['tipo'] === 'primario' ? $botonPrimario : $botonSecundario)
-                        @if (isset($accion['accion']['url']))
-                            <a href="{{ $accion['accion']['url'] }}" class="{{ $clases }}">{{ $accion['etiqueta'] }}</a>
+                        @if (isset($accion['accion']['envio']))
+                            <button type="button" class="{{ $clases }}" x-on:click="$dispatch('abrir-envio', { pedido: @js($accion['accion']['envio']) })">{{ $accion['etiqueta'] }}</button>
                         @else
                             <button type="button" class="{{ $clases }}" wire:loading.attr="disabled"
                                     @isset($accion['confirmar']) wire:confirm="{{ $accion['confirmar'] }}" @endisset
@@ -225,4 +225,9 @@
             </div>
         </div>
     </div>
+
+    {{-- El panel del envío de Entregas (se abre con «abrir-envio»): una sola vez, sin `relative` ni `overflow` alrededor. --}}
+    @if (collect($acciones)->contains(fn ($accion) => isset($accion['accion']['envio'])))
+        <livewire:taller.pedidos.entregas-envio />
+    @endif
 </div>

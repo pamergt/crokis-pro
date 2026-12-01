@@ -11,7 +11,6 @@ use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Mockup;
 use App\Models\Ventas\Pedido;
 use App\Models\Ventas\PedidoItem;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -49,7 +48,6 @@ final class DetalleDelPedido
      *     historial: list<array{etiqueta: string, meta: string, estado: string}>,
      *     asignacion: list<array{etiqueta: string, valor: string, icono: string}>,
      *     costos: list<array{etiqueta: string, valor: string, total: bool}>|null,
-     *     envioConGuia: bool,
      * }
      */
     public function para(Pedido $pedido, Usuario $usuario, PlazoDeEntrega $plazo): array
@@ -66,7 +64,6 @@ final class DetalleDelPedido
             'historial' => $this->historial($pedido, $plazo),
             'asignacion' => $this->asignacion($pedido),
             'costos' => $verPrecios ? $this->costos($pedido) : null,
-            'envioConGuia' => $pedido->esADomicilio() && DB::table('logistica.envios')->where('pedido_id', $pedido->getKey())->whereNotNull('guia')->exists(),
         ];
     }
 
