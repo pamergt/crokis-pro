@@ -14,6 +14,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -51,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
         DB::prohibitDestructiveCommands($this->app->isProduction());
 
         if ($this->app->isProduction()) {
+            // Los enlaces (también los de los correos) salen siempre con APP_URL,
+            // nunca con el Host que mande quien hace la petición.
+            URL::forceRootUrl((string) config('app.url'));
             URL::forceScheme('https');
         }
     }
@@ -119,5 +123,12 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole() && ! $this->app->runningUnitTests()) {
             $this->app->make(ContextoTaller::class)->usarPlataforma();
         }
+
+        // El worker descarta las instancias «scoped» antes de cada trabajo:
+        // el ámbito se vuelve a fijar. Un trabajo de un taller concreto lo
+        // acota él mismo con ContextoTaller::comoTaller().
+        Event::listen(JobProcessing::class, function (): void {
+            $this->app->make(ContextoTaller::class)->usarPlataforma();
+        });
     }
 }

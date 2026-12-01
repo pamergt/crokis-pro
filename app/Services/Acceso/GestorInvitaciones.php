@@ -163,6 +163,10 @@ final class GestorInvitaciones
 
     /**
      * Invitación vigente que corresponde al token del enlace.
+     *
+     * Además del vencimiento, la persona no puede estar desactivada y, en
+     * un taller, su membresía tiene que seguir pendiente: desactivar a
+     * alguien anula su invitación aunque el enlace no haya vencido.
      */
     public function buscarVigente(string $token): ?Invitacion
     {
@@ -175,14 +179,39 @@ final class GestorInvitaciones
             ->where('token_hash', GestorSesiones::hash($token))
             ->first();
 
-        return $invitacion?->estaVigente() && $invitacion->usuario !== null ? $invitacion : null;
+        if ($invitacion === null || ! $invitacion->estaVigente() || $invitacion->usuario === null) {
+            return null;
+        }
+
+        if ($invitacion->usuario->estado === EstadoUsuario::Desactivado) {
+            return null;
+        }
+
+        if ($invitacion->taller_id === null) {
+            return $invitacion->usuario->estado === EstadoUsuario::Pendiente ? $invitacion : null;
+        }
+
+        $pendiente = $invitacion->taller !== null && $invitacion->taller->membresias()
+            ->where('usuario_id', $invitacion->usuario_id)
+            ->where('estado', EstadoMembresia::Pendiente)
+            ->exists();
+
+        return $pendiente ? $invitacion : null;
     }
 
     /**
-     * Activa la cuenta: define nombre y contraseña y deja activa la membresía.
+     * Activa una cuenta nueva: define nombre y contraseña y deja activa la
+     * membresía. Solo para cuentas que todavía no existían: a una cuenta
+     * ya activa nunca se le cambia la contraseña desde una invitación.
+     *
+     * @throws ValidationException
      */
     public function aceptar(Invitacion $invitacion, string $nombre, string $password): Usuario
     {
+        if ($invitacion->usuario->estado !== EstadoUsuario::Pendiente) {
+            throw ValidationException::withMessages(['invitacion' => 'Esta invitación ya no es válida.']);
+        }
+
         return DB::transaction(function () use ($invitacion, $nombre, $password): Usuario {
             $usuario = $invitacion->usuario;
 
@@ -190,45 +219,94 @@ final class GestorInvitaciones
                 'nombre' => trim($nombre),
                 'password' => $password,
                 'estado' => EstadoUsuario::Activo,
-                'activado_at' => $usuario->activado_at ?? now(),
+                'activado_at' => now(),
                 'password_cambiada_at' => now(),
             ])->save();
 
-            $taller = $invitacion->taller;
-
-            if ($taller !== null) {
-                $membresia = $taller->membresias()->where('usuario_id', $usuario->getKey())->firstOrFail();
-                $membresia->forceFill(['estado' => EstadoMembresia::Activo, 'aceptada_at' => now()])->save();
-
-                if ($membresia->es_principal && $taller->estado === EstadoTaller::Pendiente) {
-                    $taller->forceFill(['estado' => EstadoTaller::Activo])->save();
-                }
-            }
-
-            $invitacion->forceFill(['aceptada_at' => now()])->save();
-
-            $this->bitacora->registrar(
-                $taller === null ? Bitacora::CATEGORIA_INTERNO : Bitacora::CATEGORIA_USUARIO,
-                'usuario.activado',
-                "{$usuario->nombre} activó su cuenta",
-                sujeto: $usuario,
-                actor: $usuario,
-                tallerId: $taller?->getKey(),
-            );
-
-            if ($invitacion->invitadoPor !== null) {
-                $this->notificador->avisar(
-                    $invitacion->invitadoPor,
-                    tipo: 'usuario.invitacion_aceptada',
-                    titulo: "{$usuario->nombre} aceptó tu invitación y ya tiene acceso.",
-                    tono: TonoNotificacion::Exito,
-                    tallerId: $taller?->getKey(),
-                    aviso: 'invitacion_aceptada',
-                );
-            }
+            $this->cerrar($invitacion, 'usuario.activado', "{$usuario->nombre} activó su cuenta");
 
             return $usuario;
         });
+    }
+
+    /**
+     * Suma un taller a quien ya tiene cuenta. No toca sus credenciales:
+     * quien llama ya comprobó que la persona inició sesión como esa cuenta.
+     *
+     * @throws ValidationException
+     */
+    public function aceptarConCuentaExistente(Invitacion $invitacion): Usuario
+    {
+        $usuario = $invitacion->usuario;
+
+        if (! $usuario->estaActivo() || $invitacion->taller === null) {
+            throw ValidationException::withMessages(['invitacion' => 'Esta invitación ya no es válida.']);
+        }
+
+        return DB::transaction(function () use ($invitacion, $usuario): Usuario {
+            $this->cerrar($invitacion, 'usuario.se_unio', "{$usuario->nombre} se unió a {$invitacion->taller->nombre}");
+
+            return $usuario;
+        });
+    }
+
+    /**
+     * Anula las invitaciones pendientes de una persona (en un taller, o al
+     * equipo interno si no se pasa taller). Se llama al desactivarla.
+     */
+    public function revocarPendientes(Usuario $usuario, ?Taller $taller = null): int
+    {
+        return Invitacion::query()
+            ->where('usuario_id', $usuario->getKey())
+            ->where('taller_id', $taller?->getKey())
+            ->whereNull('aceptada_at')
+            ->whereNull('revocada_at')
+            ->update(['revocada_at' => now()]);
+    }
+
+    /**
+     * Pasos comunes al aceptar: membresía activa, taller activo si era su
+     * dueño, invitación usada, bitácora y aviso a quien invitó.
+     */
+    private function cerrar(Invitacion $invitacion, string $evento, string $descripcion): void
+    {
+        $usuario = $invitacion->usuario;
+        $taller = $invitacion->taller;
+
+        if ($taller !== null) {
+            $membresia = $taller->membresias()
+                ->where('usuario_id', $usuario->getKey())
+                ->where('estado', EstadoMembresia::Pendiente)
+                ->firstOrFail();
+
+            $membresia->forceFill(['estado' => EstadoMembresia::Activo, 'aceptada_at' => now()])->save();
+
+            if ($membresia->es_principal && $taller->estado === EstadoTaller::Pendiente) {
+                $taller->forceFill(['estado' => EstadoTaller::Activo])->save();
+            }
+        }
+
+        $invitacion->forceFill(['aceptada_at' => now()])->save();
+
+        $this->bitacora->registrar(
+            $taller === null ? Bitacora::CATEGORIA_INTERNO : Bitacora::CATEGORIA_USUARIO,
+            $evento,
+            $descripcion,
+            sujeto: $usuario,
+            actor: $usuario,
+            tallerId: $taller?->getKey(),
+        );
+
+        if ($invitacion->invitadoPor !== null) {
+            $this->notificador->avisar(
+                $invitacion->invitadoPor,
+                tipo: 'usuario.invitacion_aceptada',
+                titulo: "{$usuario->nombre} aceptó tu invitación y ya tiene acceso.",
+                tono: TonoNotificacion::Exito,
+                tallerId: $taller?->getKey(),
+                aviso: 'invitacion_aceptada',
+            );
+        }
     }
 
     /**
@@ -280,17 +358,9 @@ final class GestorInvitaciones
      */
     private function exigirCupoDeUsuarios(Taller $taller): void
     {
-        $limite = $taller->suscripcionVigente?->plan?->limite_usuarios;
-
-        if ($limite === null) {
-            return;
-        }
-
-        $ocupados = $taller->membresias()->where('estado', '!=', EstadoMembresia::Desactivado)->count();
-
-        if ($ocupados >= $limite) {
+        if ($taller->cupoDeUsuariosAgotado()) {
             throw ValidationException::withMessages([
-                'correo' => "Tu plan permite hasta {$limite} usuarios. Mejorá tu plan para invitar a más personas.",
+                'correo' => "Tu plan permite hasta {$taller->limiteDeUsuarios()} usuarios. Mejorá tu plan para invitar a más personas.",
             ]);
         }
     }

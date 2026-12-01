@@ -79,4 +79,4 @@ Los prototipos (`*.dc.html`) son la referencia visual y de comportamiento; se re
 
 ## Pruebas
 
-PHPUnit contra PostgreSQL real (`crokis_test`), porque esquemas, CHECK y Row-Level Security son parte del diseño. `Tests\TestCase` siembra roles y permisos y trae ayudas (`crearTaller()`, `crearMiembro()`, `crearInterno()`, `entrarComo()`). Toda pantalla nueva trae pruebas de: acceso por rol (quién entra y quién recibe 403), aislamiento entre talleres y sus reglas de negocio.
+PHPUnit contra PostgreSQL real (`crokis_test`), porque esquemas, CHECK y Row-Level Security son parte del diseño. `Livewire::test()` no pasa por el middleware: el ámbito se fija a mano con `trabajarEn()`; lo que dependa del middleware (taller suspendido, tipo de cuenta) se prueba con una petición HTTP. `Tests\TestCase` siembra roles y permisos y trae ayudas (`crearTaller()`, `crearMiembro()`, `crearInterno()`, `entrarComo()`). Toda pantalla nueva trae pruebas de: acceso por rol (quién entra y quién recibe 403), aislamiento entre talleres y sus reglas de negocio.

@@ -47,7 +47,7 @@ final class VerificacionController extends Controller
         $resultado = $this->ingreso->verificarCodigo($datos['codigo'], $request);
 
         return match ($resultado->estado) {
-            ResultadoIngreso::COMPLETADO => redirect()->to($this->ingreso->destino($resultado->usuario, $request)),
+            ResultadoIngreso::COMPLETADO => redirect()->intended($this->ingreso->destino($resultado->usuario, $request)),
             ResultadoIngreso::CODIGO_INVALIDO => redirect()->route('acceso.verificar')
                 ->withErrors(['codigo' => 'Ese código no es correcto. Revisalo e intentá de nuevo.']),
             default => redirect()->route('acceso.ingresar')

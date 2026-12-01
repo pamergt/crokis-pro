@@ -14,8 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Fija el taller con el que trabaja la persona durante la petición.
  *
  * El taller sale de la sesión, pero no se confía en ella: en cada petición
- * se vuelve a comprobar que la membresía sigue activa. A partir de acá,
- * Eloquent y PostgreSQL solo dejan ver filas de ese taller.
+ * se vuelve a comprobar que la membresía sigue activa. A partir de acá y
+ * hasta que la petición termina, Eloquent y PostgreSQL solo dejan ver
+ * filas de ese taller.
  */
 final class EstablecerTallerActual
 {
@@ -51,19 +52,24 @@ final class EstablecerTallerActual
 
         $taller = $membresia->taller;
 
-        return $this->contexto->comoTaller($taller, function () use ($taller, $request, $next): Response {
-            if ($taller->estaSuspendido()) {
-                return response()->view('errores.estado', ['variante' => 'suspendida'], Response::HTTP_FORBIDDEN);
-            }
+        // El ámbito queda fijado hasta que termina la petición, no solo mientras
+        // corre este middleware: Livewire ejecuta el middleware persistente en un
+        // pipeline aparte y recién después hidrata y actualiza el componente.
+        $previo = $this->contexto->instantanea();
+        $this->contexto->usarTaller($taller, $membresia);
+        app()->terminating(fn () => $this->contexto->restaurar($previo));
 
-            $limite = now()->subMinutes(self::MINUTOS_ENTRE_REGISTROS_DE_ACTIVIDAD);
+        if ($taller->estaSuspendido()) {
+            return response()->view('errores.estado', ['variante' => 'suspendida'], Response::HTTP_FORBIDDEN);
+        }
 
-            if ($taller->ultima_actividad_at === null || $taller->ultima_actividad_at->lessThan($limite)) {
-                $taller->forceFill(['ultima_actividad_at' => now()])->saveQuietly();
-            }
+        $limite = now()->subMinutes(self::MINUTOS_ENTRE_REGISTROS_DE_ACTIVIDAD);
 
-            return $next($request);
-        }, $membresia);
+        if ($taller->ultima_actividad_at === null || $taller->ultima_actividad_at->lessThan($limite)) {
+            $taller->forceFill(['ultima_actividad_at' => now()])->saveQuietly();
+        }
+
+        return $next($request);
     }
 
     private function membresiaElegida(Usuario $usuario, Request $request): ?Membresia

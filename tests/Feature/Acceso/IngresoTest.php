@@ -144,7 +144,8 @@ class IngresoTest extends TestCase
 
         $this->post('/ingresar', ['correo' => $usuario->correo, 'password' => UsuarioFactory::PASSWORD])
             ->assertRedirect('/ingresar')
-            ->assertSessionHas('acceso.correo_bloqueado', $usuario->correo);
+            ->assertSessionHas('acceso.bloqueo', fn (array $bloqueo): bool => $bloqueo['correo'] === $usuario->correo
+                && $bloqueo['hasta'] > now()->getTimestamp());
 
         $this->get('/ingresar')->assertSee('Demasiados intentos');
     }

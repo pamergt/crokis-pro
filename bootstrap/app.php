@@ -32,6 +32,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [CabecerasDeSeguridad::class]);
 
+        // Solo se atienden peticiones al host de APP_URL: un Host forjado no
+        // puede colarse en los enlaces que la aplicación genera.
+        $middleware->trustHosts(
+            at: fn (): array => ['^'.preg_quote((string) parse_url((string) config('app.url'), PHP_URL_HOST)).'$'],
+            subdomains: false,
+        );
+
         $middleware->alias([
             'tipo' => ExigirTipoDeUsuario::class,
             'taller.actual' => EstablecerTallerActual::class,

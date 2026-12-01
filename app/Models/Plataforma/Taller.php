@@ -2,6 +2,7 @@
 
 namespace App\Models\Plataforma;
 
+use App\Enums\EstadoMembresia;
 use App\Enums\EstadoTaller;
 use App\Models\Comunicacion\PlantillaMensaje;
 use App\Models\Concerns\TieneUuid;
@@ -156,6 +157,26 @@ class Taller extends Model
     public function plantillasMensaje(): HasMany
     {
         return $this->hasMany(PlantillaMensaje::class);
+    }
+
+    /**
+     * Verdadero si el plan del taller ya no admite a otra persona. Cuentan
+     * las membresías activas y las pendientes; las desactivadas no.
+     */
+    public function cupoDeUsuariosAgotado(): bool
+    {
+        $limite = $this->limiteDeUsuarios();
+
+        return $limite !== null
+            && $this->membresias()->where('estado', '!=', EstadoMembresia::Desactivado)->count() >= $limite;
+    }
+
+    /**
+     * Máximo de usuarios del plan vigente; nulo = sin límite.
+     */
+    public function limiteDeUsuarios(): ?int
+    {
+        return $this->suscripcionVigente()->with('plan')->first()?->plan?->limite_usuarios;
     }
 
     public function estaSuspendido(): bool

@@ -74,13 +74,14 @@ final class GestorDispositivos
     }
 
     /**
-     * Retira la confianza de todos los dispositivos de la persona y cierra sus sesiones.
+     * Retira la confianza de los dispositivos de la persona, salvo (opcionalmente) uno.
      */
-    public function revocarTodos(Usuario $usuario): int
+    public function revocarTodos(Usuario $usuario, ?int $exceptoId = null): int
     {
         return DispositivoConfianza::query()
             ->where('usuario_id', $usuario->getKey())
             ->whereNull('revocado_at')
+            ->when($exceptoId !== null, fn ($consulta) => $consulta->whereKeyNot($exceptoId))
             ->update(['revocado_at' => now()]);
     }
 

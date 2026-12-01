@@ -8,7 +8,6 @@ use App\Services\Acceso\ResultadoIngreso;
 use App\Services\Acceso\ServicioIngreso;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
 final class IngresoController extends Controller
@@ -17,14 +16,13 @@ final class IngresoController extends Controller
 
     public function mostrar(Request $request): View
     {
-        // Si el correo que se intentó sigue bloqueado, la pantalla muestra la cuenta regresiva.
-        $correo = (string) $request->session()->get('acceso.correo_bloqueado', '');
-        $clave = ServicioIngreso::claveDeBloqueo($correo);
-        $bloqueado = $correo !== '' && RateLimiter::tooManyAttempts($clave, (int) config('crokis.acceso.intentos_maximos'));
+        // Tras un bloqueo, la pantalla muestra la cuenta regresiva de ese correo.
+        $bloqueo = $request->session()->get('acceso.bloqueo');
+        $segundos = is_array($bloqueo) ? max(0, (int) $bloqueo['hasta'] - now()->getTimestamp()) : 0;
 
         return view('acceso.ingresar', [
-            'segundosBloqueo' => $bloqueado ? RateLimiter::availableIn($clave) : 0,
-            'correoBloqueado' => $bloqueado ? $correo : '',
+            'segundosBloqueo' => $segundos,
+            'correoBloqueado' => $segundos > 0 ? (string) $bloqueo['correo'] : '',
         ]);
     }
 
@@ -38,10 +36,13 @@ final class IngresoController extends Controller
         );
 
         return match ($resultado->estado) {
-            ResultadoIngreso::COMPLETADO => redirect()->to($this->ingreso->destino($resultado->usuario, $request)),
+            // Vuelve a la página que pidió antes de iniciar sesión, si la había.
+            ResultadoIngreso::COMPLETADO => redirect()->intended($this->ingreso->destino($resultado->usuario, $request)),
             ResultadoIngreso::REQUIERE_CODIGO => redirect()->route('acceso.verificar'),
-            ResultadoIngreso::BLOQUEADO => redirect()->route('acceso.ingresar')
-                ->with('acceso.correo_bloqueado', mb_strtolower($request->string('correo')->trim()->toString())),
+            ResultadoIngreso::BLOQUEADO => redirect()->route('acceso.ingresar')->with('acceso.bloqueo', [
+                'correo' => mb_strtolower($request->string('correo')->trim()->toString()),
+                'hasta' => now()->getTimestamp() + $resultado->segundosDeEspera,
+            ]),
             default => redirect()->route('acceso.ingresar')
                 ->withInput($request->only('correo', 'recordar'))
                 ->withErrors(['credenciales' => 'Correo o contraseña incorrectos']),

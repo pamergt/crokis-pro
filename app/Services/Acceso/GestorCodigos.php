@@ -58,17 +58,25 @@ final class GestorCodigos
             return false;
         }
 
-        $registro->increment('intentos');
+        $maximos = (int) config('crokis.acceso.codigo.intentos_maximos');
+        $pendiente = fn () => CodigoVerificacion::query()->whereKey($registro->getKey())->whereNull('consumido_at');
+
+        // El intento se reserva en una sola sentencia: aunque lleguen muchas
+        // peticiones a la vez, solo cuentan las que caben en el límite.
+        if ($pendiente()->where('intentos', '<', $maximos)->increment('intentos') === 0) {
+            return false;
+        }
 
         if (! hash_equals($registro->codigo_hash, $this->hash($codigo))) {
-            if ($registro->intentos >= (int) config('crokis.acceso.codigo.intentos_maximos')) {
-                $registro->forceFill(['consumido_at' => now()])->save();
-            }
+            $pendiente()->where('intentos', '>=', $maximos)->update(['consumido_at' => now()]);
 
             return false;
         }
 
-        $registro->forceFill(['consumido_at' => now()])->save();
+        // Y se consume igual: el mismo código no abre dos sesiones.
+        if ($pendiente()->update(['consumido_at' => now()]) === 0) {
+            return false;
+        }
 
         // Un código ya usado no debe frenar el siguiente ingreso desde otro navegador.
         RateLimiter::clear($this->claveDeEspera($usuario));

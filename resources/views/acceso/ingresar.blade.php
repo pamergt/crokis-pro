@@ -3,6 +3,10 @@
 
     @php($bloqueado = $segundosBloqueo > 0)
 
+    @if (session('estado'))
+        <x-alerta tipo="exito">{{ session('estado') }}</x-alerta>
+    @endif
+
     @if ($bloqueado)
         <div x-data="cuentaRegresiva({{ $segundosBloqueo }}, true)">
             <x-alerta tipo="aviso" titulo="Demasiados intentos">

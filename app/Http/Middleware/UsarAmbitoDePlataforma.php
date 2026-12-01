@@ -17,6 +17,11 @@ final class UsarAmbitoDePlataforma
 
     public function handle(Request $request, Closure $next): Response
     {
-        return $this->contexto->comoPlataforma(fn (): Response => $next($request));
+        // Queda fijado hasta que termina la petición (ver EstablecerTallerActual).
+        $previo = $this->contexto->instantanea();
+        $this->contexto->usarPlataforma();
+        app()->terminating(fn () => $this->contexto->restaurar($previo));
+
+        return $next($request);
     }
 }

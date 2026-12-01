@@ -41,11 +41,10 @@ final class GestorCuenta
         DB::transaction(function () use ($usuario, $nueva, $request): void {
             $usuario->forceFill(['password' => $nueva, 'password_cambiada_at' => now()])->save();
 
-            $this->sesiones->revocarTodas(
-                $usuario,
-                GestorSesiones::MOTIVO_CAMBIO_PASSWORD,
-                excepto: $this->sesiones->tokenDe($request),
-            );
+            $actual = $this->sesiones->tokenDe($request);
+
+            $this->sesiones->revocarTodas($usuario, GestorSesiones::MOTIVO_CAMBIO_PASSWORD, excepto: $actual);
+            $this->dispositivos->revocarTodos($usuario, exceptoId: $actual?->dispositivo_id);
 
             $this->bitacora->registrar(
                 Bitacora::CATEGORIA_ACCESO,

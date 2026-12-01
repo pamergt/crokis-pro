@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
 
+use function Illuminate\Support\defer;
+
 /**
  * Recuperar contraseña: correo → enlace → contraseña nueva.
  *
@@ -35,15 +37,18 @@ final class RecuperacionController extends Controller
         );
 
         $correo = mb_strtolower(trim($datos['correo']));
-        $usuario = Usuario::query()->where('correo', $correo)->first();
 
-        // Solo cuentas activas reciben enlace; el broker ya limita un envío por minuto.
-        if ($usuario?->estaActivo()) {
-            Password::broker()->sendResetLink(
-                ['correo' => $correo],
-                static fn (Usuario $destino, string $token) => $destino->notify(new RestablecerPassword($token)),
-            );
-        }
+        // La búsqueda y el envío corren después de responder: así el tiempo de
+        // respuesta es el mismo exista o no la cuenta. Solo las cuentas activas
+        // reciben enlace, y el broker ya limita un envío por minuto.
+        defer(static function () use ($correo): void {
+            if (Usuario::query()->where('correo', $correo)->first()?->estaActivo()) {
+                Password::broker()->sendResetLink(
+                    ['correo' => $correo],
+                    static fn (Usuario $destino, string $token) => $destino->notify(new RestablecerPassword($token)),
+                );
+            }
+        });
 
         return redirect()->route('acceso.recuperar.enviado')->with('acceso.correo_recuperacion', $correo);
     }
@@ -58,12 +63,18 @@ final class RecuperacionController extends Controller
 
         $request->session()->keep('acceso.correo_recuperacion');
 
-        return view('acceso.recuperar', ['paso' => 'enviado', 'correo' => $correo]);
+        return view('acceso.recuperar', [
+            'paso' => 'enviado',
+            'correo' => $correo,
+            // El broker no manda otro enlace antes de este plazo: el contador de «Reenviar» espera lo mismo.
+            'segundosParaReenviar' => (int) config('auth.passwords.usuarios.throttle'),
+        ]);
     }
 
     public function definir(Request $request, string $token): View
     {
-        $correo = mb_strtolower(trim((string) $request->query('correo', '')));
+        $correo = $request->query('correo');
+        $correo = is_string($correo) ? mb_strtolower(trim($correo)) : '';
         $usuario = Usuario::query()->where('correo', $correo)->first();
 
         $valido = $usuario !== null

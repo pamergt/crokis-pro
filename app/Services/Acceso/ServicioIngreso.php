@@ -41,14 +41,22 @@ final class ServicioIngreso
     public function intentar(string $correo, string $password, bool $recordar, Request $request): ResultadoIngreso
     {
         $correo = mb_strtolower(trim($correo));
-        $clave = self::claveDeBloqueo($correo);
         $maximos = (int) config('crokis.acceso.intentos_maximos');
+
+        $usuario = Usuario::query()->where('correo', $correo)->first();
+        $dispositivo = $usuario === null ? null : $this->dispositivos->confiable($usuario, $request);
+
+        // El bloqueo se lleva por correo. Quien entra desde un dispositivo de
+        // confianza de esa cuenta tiene su propio contador: así nadie puede
+        // dejar afuera a una persona equivocándose a propósito con su correo.
+        $clave = $dispositivo === null
+            ? self::claveDeBloqueo($correo)
+            : 'acceso:ingreso:dispositivo:'.$dispositivo->getKey();
 
         if (RateLimiter::tooManyAttempts($clave, $maximos)) {
             return ResultadoIngreso::bloqueado(RateLimiter::availableIn($clave));
         }
 
-        $usuario = Usuario::query()->where('correo', $correo)->first();
         $motivo = $this->motivoDeRechazo($usuario, $password);
 
         if ($motivo !== null) {
@@ -65,8 +73,6 @@ final class ServicioIngreso
         if (Hash::needsRehash((string) $usuario->password)) {
             $usuario->forceFill(['password' => $password])->save();
         }
-
-        $dispositivo = $this->dispositivos->confiable($usuario, $request);
 
         if ($dispositivo !== null) {
             $this->completar($usuario, $recordar, $request, $dispositivo, dispositivoNuevo: false);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Acceso;
 
 use App\Http\Controllers\Controller;
+use App\Models\Seguridad\Invitacion;
 use App\Rules\PasswordSegura;
 use App\Services\Acceso\GestorInvitaciones;
 use App\Services\Acceso\ServicioIngreso;
@@ -20,17 +21,22 @@ final class InvitacionController extends Controller
         private readonly ServicioIngreso $ingreso,
     ) {}
 
-    public function mostrar(Request $request, string $token): View
+    public function mostrar(Request $request, string $token): View|RedirectResponse
     {
-        // Si había otra sesión abierta en este navegador, se cierra antes de activar.
-        if ($request->user() !== null) {
-            $this->ingreso->salir($request);
-        }
-
+        // Primero se valida el enlace: uno inventado no cierra la sesión de nadie.
         $invitacion = $this->invitaciones->buscarVigente($token);
 
         if ($invitacion === null) {
             return view('acceso.activar', ['variante' => 'invalido']);
+        }
+
+        if ($invitacion->usuario->estaActivo()) {
+            return $this->sumarTallerACuentaExistente($request, $invitacion, $token);
+        }
+
+        // Cuenta nueva: si había otra sesión abierta en este navegador, se cierra antes de activar.
+        if ($request->user() !== null) {
+            $this->ingreso->salir($request);
         }
 
         return view('acceso.activar', [
@@ -45,7 +51,9 @@ final class InvitacionController extends Controller
     {
         $invitacion = $this->invitaciones->buscarVigente($token);
 
-        if ($invitacion === null) {
+        // Definir contraseña es solo para cuentas nuevas: a una cuenta que ya
+        // existe nunca se le cambia la contraseña desde una invitación.
+        if ($invitacion === null || $invitacion->usuario->estaActivo()) {
             return view('acceso.activar', ['variante' => 'invalido']);
         }
 
@@ -68,6 +76,30 @@ final class InvitacionController extends Controller
         return view('acceso.activar', [
             'variante' => 'exito',
             'destino' => $this->ingreso->destino($usuario, $request),
+            'esInterno' => $usuario->esInterno(),
         ]);
+    }
+
+    /**
+     * Quien ya tiene cuenta no crea otra contraseña: acepta con su sesión.
+     * Si no la tiene abierta (o es de otra persona), pasa por el ingreso
+     * normal —con su código si el dispositivo es nuevo— y vuelve al enlace.
+     */
+    private function sumarTallerACuentaExistente(Request $request, Invitacion $invitacion, string $token): RedirectResponse
+    {
+        if ($request->user()?->is($invitacion->usuario)) {
+            $this->invitaciones->aceptarConCuentaExistente($invitacion);
+
+            return redirect()->route('acceso.talleres');
+        }
+
+        if ($request->user() !== null) {
+            $this->ingreso->salir($request);
+        }
+
+        redirect()->setIntendedUrl(route('acceso.invitacion', $token));
+
+        return redirect()->route('acceso.ingresar')
+            ->with('estado', "Iniciá sesión con {$invitacion->usuario->correo} para sumarte a {$invitacion->taller->nombre}.");
     }
 }

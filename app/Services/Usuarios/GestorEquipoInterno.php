@@ -9,6 +9,7 @@ use App\Enums\TipoUsuario;
 use App\Models\Seguridad\Rol;
 use App\Models\Seguridad\Usuario;
 use App\Services\Acceso\GestorDispositivos;
+use App\Services\Acceso\GestorInvitaciones;
 use App\Services\Acceso\GestorSesiones;
 use App\Services\Auditoria\Bitacora;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ final class GestorEquipoInterno
         private readonly Bitacora $bitacora,
         private readonly GestorSesiones $sesiones,
         private readonly GestorDispositivos $dispositivos,
+        private readonly GestorInvitaciones $invitaciones,
     ) {}
 
     /**
@@ -114,6 +116,7 @@ final class GestorEquipoInterno
 
             $this->sesiones->revocarTodas($usuario, GestorSesiones::MOTIVO_DESACTIVACION);
             $this->dispositivos->revocarTodos($usuario);
+            $this->invitaciones->revocarPendientes($usuario);
 
             $this->bitacora->registrar(
                 Bitacora::CATEGORIA_INTERNO,

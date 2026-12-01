@@ -7,6 +7,7 @@ use App\Enums\EstadoMembresia;
 use App\Models\Seguridad\Membresia;
 use App\Models\Seguridad\Rol;
 use App\Models\Seguridad\Usuario;
+use App\Services\Acceso\GestorInvitaciones;
 use App\Services\Acceso\GestorSesiones;
 use App\Services\Auditoria\Bitacora;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ final class GestorEquipoTaller
     public function __construct(
         private readonly Bitacora $bitacora,
         private readonly GestorSesiones $sesiones,
+        private readonly GestorInvitaciones $invitaciones,
     ) {}
 
     /**
@@ -73,6 +75,9 @@ final class GestorEquipoTaller
 
             $usuario = $membresia->usuario;
 
+            // Un enlace de invitación que siga dando vueltas deja de servir.
+            $this->invitaciones->revocarPendientes($usuario, $membresia->taller);
+
             // Si ya no le queda ningún taller, sus sesiones dejan de servir en el acto.
             if (! $usuario->membresiasVigentes()->exists()) {
                 $this->sesiones->revocarTodas($usuario, GestorSesiones::MOTIVO_DESACTIVACION);
@@ -94,8 +99,16 @@ final class GestorEquipoTaller
      */
     public function reactivar(Membresia $membresia, Usuario $actor): void
     {
+        $this->exigirMismoTaller($membresia, $actor);
+
         if ($membresia->estado !== EstadoMembresia::Desactivado) {
             return;
+        }
+
+        if ($membresia->taller->cupoDeUsuariosAgotado()) {
+            throw ValidationException::withMessages([
+                'estado' => "Tu plan permite hasta {$membresia->taller->limiteDeUsuarios()} usuarios. Mejorá tu plan para reactivar a esta persona.",
+            ]);
         }
 
         $usuario = $membresia->usuario;
@@ -121,6 +134,8 @@ final class GestorEquipoTaller
      */
     private function exigirQueSePuedaTocar(Membresia $membresia, Usuario $actor, string $campo): void
     {
+        $this->exigirMismoTaller($membresia, $actor);
+
         if ($membresia->usuario_id === $actor->getKey()) {
             throw ValidationException::withMessages([
                 $campo => $campo === 'rol'
@@ -133,6 +148,25 @@ final class GestorEquipoTaller
             throw ValidationException::withMessages([
                 $campo => 'El dueño principal del taller no se puede modificar.',
             ]);
+        }
+    }
+
+    /**
+     * Defensa en profundidad: quien actúa tiene que ser miembro activo del
+     * mismo taller, aunque la pantalla ya busque la membresía dentro del suyo.
+     *
+     * @throws ValidationException
+     */
+    private function exigirMismoTaller(Membresia $membresia, Usuario $actor): void
+    {
+        $esDelTaller = Membresia::query()
+            ->where('taller_id', $membresia->taller_id)
+            ->where('usuario_id', $actor->getKey())
+            ->activas()
+            ->exists();
+
+        if (! $esDelTaller) {
+            throw ValidationException::withMessages(['usuario' => 'Esa persona no pertenece a tu taller.']);
         }
     }
 }

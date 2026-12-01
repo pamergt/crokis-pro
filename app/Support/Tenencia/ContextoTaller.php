@@ -117,6 +117,26 @@ final class ContextoTaller
     }
 
     /**
+     * Foto del ámbito actual, para devolverlo después con restaurar().
+     *
+     * @return array{0: ?string, 1: ?Taller, 2: ?Membresia}
+     */
+    public function instantanea(): array
+    {
+        return [$this->ambito, $this->taller, $this->membresia];
+    }
+
+    /**
+     * @param  array{0: ?string, 1: ?Taller, 2: ?Membresia}  $instantanea
+     */
+    public function restaurar(array $instantanea): void
+    {
+        [$this->ambito, $this->taller, $this->membresia] = $instantanea;
+
+        $this->sincronizarConexion();
+    }
+
+    /**
      * Vuelve a aplicar el ámbito cuando la conexión se abre o se reabre.
      */
     public function reaplicarEnConexion(): void
@@ -135,17 +155,14 @@ final class ContextoTaller
      */
     private function conAmbitoTemporal(callable $cambiar, callable $tarea): mixed
     {
-        [$ambito, $taller, $membresia] = [$this->ambito, $this->taller, $this->membresia];
+        $previo = $this->instantanea();
 
         $cambiar();
 
         try {
             return $tarea();
         } finally {
-            $this->ambito = $ambito;
-            $this->taller = $taller;
-            $this->membresia = $membresia;
-            $this->sincronizarConexion();
+            $this->restaurar($previo);
         }
     }
 
