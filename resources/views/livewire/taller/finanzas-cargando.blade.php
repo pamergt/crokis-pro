@@ -3,6 +3,8 @@
     No consulta nada: dibuja las tres tarjetas y las filas que va a ver la persona.
 --}}
 <x-finanzas.pagina>
+    <x-finanzas.vistas actual="cobros" />
+
     <div class="flex flex-col gap-[18px]" aria-busy="true">
         <span class="sr-only" role="status">Cargando los cobros…</span>
 

@@ -100,6 +100,25 @@ class ConsultaDeCobros
     }
 
     /**
+     * Lo que entró a caja en el rango: la suma de los pagos vigentes con
+     * fecha de pago dentro de él, en los pedidos que la persona ve. No es lo
+     * mismo que `resumen()->cobradoCentavos`, que cuenta lo abonado a los
+     * pedidos que se entregan en el rango sin importar cuándo se pagó.
+     */
+    public function cobradoEnFechas(Usuario $usuario, RangoDeCobros $rango, PlazoDeEntrega $plazo): int
+    {
+        $pagos = Pago::query()->vigentes()
+            ->whereIn('pedido_id', $this->pedidos($usuario)->select('ventas.pedidos.id'));
+        $limites = $rango->limites($plazo->hoy());
+
+        if ($limites !== null) {
+            $pagos->whereBetween('fecha', $limites);
+        }
+
+        return (int) $pagos->sum('monto_centavos');
+    }
+
+    /**
      * La tabla: del más reciente al más viejo. Pide una fila más que el
      * `limite` para saber si hay para «Mostrar más».
      *

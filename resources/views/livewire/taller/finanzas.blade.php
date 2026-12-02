@@ -8,6 +8,8 @@
 @use('App\Services\Finanzas\Quetzal')
 
 <x-finanzas.pagina>
+    <x-finanzas.vistas actual="cobros" />
+
     @if ($pantalla === 'error')
         <x-finanzas.estado-error :$urlSoporte />
     @elseif ($pantalla === 'vacio')

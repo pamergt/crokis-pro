@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Finanzas;
 
+use App\Enums\CategoriaDeGasto;
 use App\Enums\ClaveRol;
 use App\Enums\EstadoPedido;
+use App\Models\Finanzas\Gasto;
 use App\Models\Finanzas\Pago;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
@@ -207,6 +209,38 @@ class DemoFinanzasSeederTest extends TestCase
         $this->seed(DemoFinanzasSeeder::class);
 
         $this->assertSame($primero, [$this->pagos(), Pedido::query()->withoutGlobalScopes()->count()]);
+    }
+
+    public function test_registra_gastos_de_los_ultimos_tres_meses_y_uno_de_ellos_anulado(): void
+    {
+        $this->pedidoNumero(1041, 390_000);
+
+        $this->seed(DemoFinanzasSeeder::class);
+
+        $this->contexto()->usarPlataforma();
+        $gastos = Gasto::query()->get();
+
+        $this->assertGreaterThanOrEqual(12, $gastos->count());
+        $this->assertLessThanOrEqual(15, $gastos->count());
+        $this->assertSame([$this->mono->getKey()], $gastos->pluck('taller_id')->unique()->values()->all());
+        $this->assertSame(1, $gastos->filter->estaAnulado()->count());
+        $this->assertTrue($gastos->every(fn (Gasto $gasto): bool => $gasto->fecha->toDateString() <= '2026-12-01' && $gasto->fecha->toDateString() >= '2026-09-01' && $gasto->monto_centavos > 0));
+        $this->assertEqualsCanonicalizing(array_column(CategoriaDeGasto::cases(), 'value'), $gastos->pluck('categoria')->map->value->unique()->values()->all());
+    }
+
+    public function test_los_gastos_no_se_repiten_al_sembrar_otra_vez_ni_pisan_los_que_ya_hay(): void
+    {
+        $this->pedidoNumero(1041, 390_000);
+        $propio = $this->gasto(['taller' => $this->mono, 'concepto' => 'Renta del local de diciembre', 'monto' => 1_000_000, 'fecha' => '2026-11-30']);
+
+        $this->seed(DemoFinanzasSeeder::class);
+        $this->contexto()->usarPlataforma();
+        $primera = Gasto::query()->count();
+        $this->seed(DemoFinanzasSeeder::class);
+
+        $this->contexto()->usarPlataforma();
+        $this->assertSame($primera, Gasto::query()->count());
+        $this->assertSame(1_000_000, $propio->refresh()->monto_centavos);
     }
 
     public function test_sin_el_taller_de_demostracion_no_hace_nada(): void

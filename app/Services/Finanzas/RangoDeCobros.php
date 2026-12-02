@@ -28,6 +28,19 @@ enum RangoDeCobros: string
     }
 
     /**
+     * Cómo se nombra el periodo en el título de una cifra: «Gastos del mes».
+     */
+    public function periodo(): string
+    {
+        return match ($this) {
+            self::Mes => 'del mes',
+            self::UltimosSieteDias => 'de los últimos 7 días',
+            self::MesPasado => 'del mes pasado',
+            self::Todo => 'de todo el historial',
+        };
+    }
+
+    /**
      * Primer y último día del rango (inclusive), o nulo si no limita.
      *
      * @return array{string, string}|null

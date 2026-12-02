@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Enums\CategoriaDeGasto;
 use App\Enums\EstadoPedido;
+use App\Models\Finanzas\Gasto;
 use App\Models\Finanzas\Pago;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
@@ -26,6 +28,9 @@ use RuntimeException;
  *   - A cada pedido del prototipo que ya existe con ese número le agrega sus
  *     abonos, a escala de su total real; si todavía no tiene ninguno.
  *   - Crea los pedidos del prototipo que faltan (PD-1028, PD-1038 y PD-1044).
+ *   - Registra los gastos de los últimos tres meses (renta, nómina, insumos,
+ *     servicios…), uno de ellos anulado, para la vista «Gastos». Un gasto que
+ *     ya existe con el mismo concepto y la misma fecha no se repite.
  *
  * Es idempotente y la consola corre con ámbito de plataforma, por eso cada
  * fila lleva su `taller_id`. Nunca corre en producción.
@@ -77,6 +82,31 @@ class DemoFinanzasSeeder extends Seeder
      */
     private const REFERENCIAS_DEL_PROTOTIPO = [1008 => '88412', 1003 => '68012'];
 
+    /**
+     * Gastos de ejemplo de los últimos tres meses: categoría, concepto,
+     * proveedor, monto en centavos, días hacia atrás desde hoy, nota y, si se
+     * anuló, el motivo. Los montos están a la escala de los cobros de la demo.
+     *
+     * @var list<array{categoria: CategoriaDeGasto, concepto: string, proveedor: ?string, monto: int, dias: int, nota: ?string, anulado: ?string}>
+     */
+    private const GASTOS = [
+        ['categoria' => CategoriaDeGasto::Renta, 'concepto' => 'Renta del local de diciembre', 'proveedor' => 'Inversiones Roca', 'monto' => 950_000, 'dias' => 1, 'nota' => 'Contrato anual: se paga el día 1', 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Insumos, 'concepto' => 'Tinta plastisol y emulsión', 'proveedor' => 'Distribuidora Gráfica Guatemalteca', 'monto' => 642_000, 'dias' => 1, 'nota' => null, 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Nomina, 'concepto' => 'Planilla de noviembre', 'proveedor' => null, 'monto' => 3_800_000, 'dias' => 4, 'nota' => 'Cinco colaboradores', 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Transporte, 'concepto' => 'Flete de prendas en blanco', 'proveedor' => 'Transportes Gutiérrez', 'monto' => 145_000, 'dias' => 7, 'nota' => null, 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Insumos, 'concepto' => 'Pantallas de serigrafía', 'proveedor' => 'Distribuidora Gráfica Guatemalteca', 'monto' => 230_000, 'dias' => 9, 'nota' => null, 'anulado' => 'Se registró dos veces por error'],
+        ['categoria' => CategoriaDeGasto::Mantenimiento, 'concepto' => 'Mantenimiento de la bordadora de seis cabezas', 'proveedor' => 'Servicio Técnico Textil', 'monto' => 320_000, 'dias' => 11, 'nota' => 'Cambio de agujas y limpieza de cabezales', 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Servicios, 'concepto' => 'Luz del taller', 'proveedor' => 'Energuate', 'monto' => 385_000, 'dias' => 16, 'nota' => 'Recibo de noviembre', 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Insumos, 'concepto' => 'Camisetas blancas, 200 unidades', 'proveedor' => 'Textiles del Pacífico', 'monto' => 2_250_000, 'dias' => 20, 'nota' => null, 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Renta, 'concepto' => 'Renta del local de noviembre', 'proveedor' => 'Inversiones Roca', 'monto' => 950_000, 'dias' => 31, 'nota' => null, 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Nomina, 'concepto' => 'Planilla de octubre', 'proveedor' => null, 'monto' => 3_650_000, 'dias' => 35, 'nota' => 'Cinco colaboradores', 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Servicios, 'concepto' => 'Internet y teléfono', 'proveedor' => 'Claro Empresas', 'monto' => 65_000, 'dias' => 41, 'nota' => null, 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Insumos, 'concepto' => 'Hilos de bordado y estabilizador', 'proveedor' => 'Hilos y Más', 'monto' => 498_000, 'dias' => 49, 'nota' => null, 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Transporte, 'concepto' => 'Gasolina y mensajería de entregas', 'proveedor' => null, 'monto' => 112_000, 'dias' => 55, 'nota' => 'Entregas de la primera quincena', 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Renta, 'concepto' => 'Renta del local de octubre', 'proveedor' => 'Inversiones Roca', 'monto' => 950_000, 'dias' => 61, 'nota' => null, 'anulado' => null],
+        ['categoria' => CategoriaDeGasto::Otros, 'concepto' => 'Artículos de limpieza y papelería', 'proveedor' => 'Despensa Familiar', 'monto' => 89_000, 'dias' => 70, 'nota' => null, 'anulado' => null],
+    ];
+
     private Taller $taller;
 
     private CarbonImmutable $hoy;
@@ -100,6 +130,7 @@ class DemoFinanzasSeeder extends Seeder
             $this->completarLosPagosDeLaOperacion();
             $this->crearLosPedidosQueFaltan();
             $this->registrarLosAbonosDelPrototipo();
+            $this->registrarLosGastos();
             $this->ajustarElCorrelativo();
         });
     }
@@ -230,6 +261,46 @@ class DemoFinanzasSeeder extends Seeder
                     'registrado_por_id' => $registra,
                 ]);
             }
+        }
+    }
+
+    /**
+     * Los gastos de ejemplo, a nombre del dueño. Uno que ya existe (mismo
+     * concepto y misma fecha, aunque esté anulado) se deja como está.
+     */
+    private function registrarLosGastos(): void
+    {
+        $registra = Usuario::query()->where('correo', 'paolo@monobranding.gt')->value('id');
+
+        foreach (self::GASTOS as $datos) {
+            $fecha = $this->hoy->subDays($datos['dias']);
+
+            $existe = Gasto::query()->withTrashed()
+                ->where('taller_id', $this->taller->getKey())
+                ->where('concepto', $datos['concepto'])
+                ->whereDate('fecha', $fecha->toDateString())
+                ->exists();
+
+            if ($existe) {
+                continue;
+            }
+
+            $gasto = new Gasto([
+                'taller_id' => $this->taller->getKey(),
+                'concepto' => $datos['concepto'],
+                'categoria' => $datos['categoria'],
+                'monto_centavos' => $datos['monto'],
+                'fecha' => $fecha->toDateString(),
+                'proveedor' => $datos['proveedor'],
+                'nota' => $datos['nota'],
+                'registrado_por_id' => $registra,
+            ]);
+
+            if ($datos['anulado'] !== null) {
+                $gasto->forceFill(['anulado_at' => $fecha->addDay()->setTime(9, 30), 'motivo_anulacion' => $datos['anulado']]);
+            }
+
+            $gasto->save();
         }
     }
 

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Finanzas;
 
+use App\Enums\CategoriaDeGasto;
 use App\Enums\ClaveRol;
 use App\Enums\EstadoPedido;
 use App\Enums\MedioDePago;
 use App\Enums\TipoDeCobro;
+use App\Models\Finanzas\Gasto;
 use App\Models\Finanzas\Pago;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
@@ -116,5 +118,31 @@ trait PruebaDeFinanzas
         $pago->save();
 
         return $pago->refresh();
+    }
+
+    /**
+     * Un gasto ya registrado (sin pasar por el registrador). Por defecto: Q 100.00 en insumos, de hoy.
+     *
+     * @param  array{taller?: Taller, categoria?: CategoriaDeGasto, concepto?: string, monto?: int, fecha?: string, proveedor?: ?string, nota?: ?string, anulado?: bool}  $atributos
+     */
+    protected function gasto(array $atributos = []): Gasto
+    {
+        $gasto = new Gasto([
+            'taller_id' => ($atributos['taller'] ?? $this->taller)->getKey(),
+            'concepto' => $atributos['concepto'] ?? 'Tinta plastisol',
+            'categoria' => $atributos['categoria'] ?? CategoriaDeGasto::Insumos,
+            'monto_centavos' => $atributos['monto'] ?? 10_000,
+            'fecha' => $atributos['fecha'] ?? '2026-12-01',
+            'proveedor' => $atributos['proveedor'] ?? null,
+            'nota' => $atributos['nota'] ?? null,
+        ]);
+
+        if ($atributos['anulado'] ?? false) {
+            $gasto->forceFill(['anulado_at' => now(), 'motivo_anulacion' => 'Se registró dos veces por error.']);
+        }
+
+        $gasto->save();
+
+        return $gasto->refresh();
     }
 }
