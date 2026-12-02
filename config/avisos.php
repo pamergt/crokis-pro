@@ -48,6 +48,13 @@ return [
             'por_correo' => true,
             'importante' => true,
         ],
+        'pedido_atrasado' => [
+            'etiqueta' => 'Pedido atrasado',
+            'ayuda' => 'Cuando un pedido pasa su fecha de entrega sin entregarse, y un recordatorio cada 3 días',
+            'en_app' => true,
+            'por_correo' => true,
+            'importante' => true,
+        ],
         'stock_bajo' => [
             'etiqueta' => 'Stock bajo',
             'ayuda' => 'Cuando un insumo llega a su punto de reorden',

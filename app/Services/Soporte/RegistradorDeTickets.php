@@ -102,6 +102,14 @@ final class RegistradorDeTickets
     }
 
     /**
+     * «Soporte prioritario» es un beneficio del plan: sus tickets entran con prioridad alta.
+     */
+    private function tienePlanConSoportePrioritario(Taller $taller): bool
+    {
+        return (bool) $taller->suscripcionVigente()->with('plan')->first()?->plan?->incluye_soporte_prioritario;
+    }
+
+    /**
      * @param  array{tema: string, asunto: string, detalle: string|null}  $datos
      */
     private function crear(Taller $taller, Usuario $autor, array $datos, string $pantallaOrigen): Ticket
@@ -113,7 +121,7 @@ final class RegistradorDeTickets
             'tema' => TemaDeTicket::from($datos['tema']),
             'pantalla_origen' => mb_substr($pantallaOrigen, 0, 60),
             'estado' => EstadoDeTicket::Abierto,
-            'prioridad' => PrioridadDeTicket::Media,
+            'prioridad' => $this->tienePlanConSoportePrioritario($taller) ? PrioridadDeTicket::Alta : PrioridadDeTicket::Media,
             'canal' => CanalDeTicket::Hilo,
         ]);
 

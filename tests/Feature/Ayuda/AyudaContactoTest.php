@@ -38,6 +38,22 @@ class AyudaContactoTest extends TestCase
         return AyudaAccesoTest::roles();
     }
 
+    public function test_un_taller_con_soporte_prioritario_en_su_plan_entra_con_prioridad_alta(): void
+    {
+        $taller = $this->crearTaller();
+        $taller->suscripcionVigente()->with('plan')->firstOrFail()->plan->forceFill(['incluye_soporte_prioritario' => true])->save();
+        $this->como($taller);
+
+        Livewire::test(AyudaContacto::class)
+            ->set('tema', 'catalogo')
+            ->set('asunto', 'Necesito ayuda con las escalas')
+            ->set('detalle', 'Intento guardar y no pasa nada.')
+            ->call('enviar')
+            ->assertHasNoErrors();
+
+        $this->assertSame(PrioridadDeTicket::Alta, Ticket::query()->sole()->prioridad);
+    }
+
     public function test_el_boton_abre_el_panel_con_el_taller_y_la_persona_y_cerrar_lo_deja_en_blanco(): void
     {
         $taller = $this->crearTaller(['nombre' => 'Mono Branding']);

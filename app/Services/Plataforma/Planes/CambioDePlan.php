@@ -9,6 +9,7 @@ use App\Models\Plataforma\Suscripcion;
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
 use App\Services\Auditoria\Bitacora;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -41,23 +42,21 @@ final class CambioDePlan
     ) {}
 
     /**
+     * @param  string  $nota  se suma al detalle de la bitácora (por ejemplo, que lo pidió el propio taller)
+     *
      * @throws ValidationException
      */
-    public function cambiar(Taller $taller, Plan $plan, string $ciclo, Usuario $actor): Suscripcion
+    public function cambiar(Taller $taller, Plan $plan, string $ciclo, Usuario $actor, string $nota = ''): Suscripcion
     {
         $ciclo = CicloDeSuscripcion::tryFrom($ciclo)
             ?? throw ValidationException::withMessages(['ciclo' => 'Ese ciclo de cobro no existe.']);
 
-        return DB::transaction(function () use ($taller, $plan, $ciclo, $actor): Suscripcion {
+        return DB::transaction(function () use ($taller, $plan, $ciclo, $actor, $nota): Suscripcion {
             $plan = Plan::query()->find($plan->getKey()) ?? throw ValidationException::withMessages(['plan' => 'Ese plan ya no existe.']);
             $this->exigirCombinacion($plan, $ciclo);
 
-            $actual = Suscripcion::query()
-                ->where('taller_id', $taller->getKey())
-                ->vigentes()
-                ->with('plan')
-                ->lockForUpdate()
-                ->first();
+            $this->bloquearTaller($taller);
+            $actual = $this->vigenteBloqueada($taller);
 
             if ($actual !== null
                 && $actual->estado !== EstadoSuscripcion::Cancelada
@@ -70,24 +69,33 @@ final class CambioDePlan
 
             $nueva = $this->abrir($taller, $plan, $ciclo);
 
-            $this->bitacora->registrar(
-                Bitacora::CATEGORIA_PLAN,
-                'taller.plan_cambiado',
-                "Cambió el plan de {$taller->nombre} a {$plan->nombre}",
-                'Ciclo: '.$ciclo->etiqueta(),
-                $nueva,
-                [
-                    'plan_anterior' => $actual?->plan?->clave,
-                    'plan_nuevo' => $plan->clave,
-                    'ciclo' => $ciclo->value,
-                    'monto_centavos' => $nueva->monto_centavos,
-                ],
-                $actor,
-                $taller->getKey(),
-            );
+            $this->anotarCambio($taller, $plan, $ciclo, $nueva, $actual, $actor, $nota);
 
             return $nueva;
         });
+    }
+
+    /**
+     * Serializa los cambios de plan de un taller: quien cierra su suscripción
+     * vigente y abre otra lo hace con esta fila bloqueada, para que dos
+     * cambios a la vez (el equipo, una solicitud que se activa) no choquen con
+     * el índice de «una sola vigente». Solo dentro de una transacción.
+     */
+    public function bloquearTaller(Taller $taller): Taller
+    {
+        return Taller::query()->whereKey($taller->getKey())->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Cierra la suscripción vigente del taller (queda de historial) y la devuelve.
+     * Solo dentro de una transacción, con el taller bloqueado.
+     */
+    public function cerrarVigente(Taller $taller): ?Suscripcion
+    {
+        $actual = $this->vigenteBloqueada($taller);
+        $actual?->forceFill(['vigente' => false])->save();
+
+        return $actual;
     }
 
     /**
@@ -108,27 +116,67 @@ final class CambioDePlan
             'plan_id' => $plan->getKey(),
             'ciclo' => $ciclo->value,
             'estado' => $ciclo === CicloDeSuscripcion::Prueba ? EstadoSuscripcion::Prueba : EstadoSuscripcion::AlDia,
-            'monto_centavos' => match ($ciclo) {
-                CicloDeSuscripcion::Anual => $plan->precio_anual_centavos,
-                CicloDeSuscripcion::SinCobro => 0,
-                default => $plan->precio_mensual_centavos,
-            },
+            'monto_centavos' => $this->montoDelCiclo($plan, $ciclo),
             'vigente' => true,
             'inicia_el' => $hoy,
-            'proximo_cobro_el' => match ($ciclo) {
-                CicloDeSuscripcion::Mensual => $hoy->copy()->addMonthNoOverflow(),
-                CicloDeSuscripcion::Anual => $hoy->copy()->addYearNoOverflow(),
-                CicloDeSuscripcion::Prueba => $hoy->copy()->addDays(CicloDeSuscripcion::DIAS_DE_PRUEBA),
-                CicloDeSuscripcion::SinCobro => null,
-            },
+            'proximo_cobro_el' => $this->proximoCobro($ciclo, $hoy),
             'prueba_termina_el' => $ciclo === CicloDeSuscripcion::Prueba ? $hoy->copy()->addDays(CicloDeSuscripcion::DIAS_DE_PRUEBA) : null,
         ]);
     }
 
     /**
+     * Lo que cuesta un plan en un ciclo, sin IVA ni descuentos.
+     */
+    public function montoDelCiclo(Plan $plan, CicloDeSuscripcion $ciclo): int
+    {
+        return match ($ciclo) {
+            CicloDeSuscripcion::Anual => $plan->precio_anual_centavos,
+            CicloDeSuscripcion::SinCobro => 0,
+            default => $plan->precio_mensual_centavos,
+        };
+    }
+
+    /**
+     * Cuándo se cobra de nuevo una suscripción que arranca en `$desde`.
+     */
+    public function proximoCobro(CicloDeSuscripcion $ciclo, Carbon $desde): ?Carbon
+    {
+        return match ($ciclo) {
+            CicloDeSuscripcion::Mensual => $desde->copy()->addMonthNoOverflow(),
+            CicloDeSuscripcion::Anual => $desde->copy()->addYearNoOverflow(),
+            CicloDeSuscripcion::Prueba => $desde->copy()->addDays(CicloDeSuscripcion::DIAS_DE_PRUEBA),
+            CicloDeSuscripcion::SinCobro => null,
+        };
+    }
+
+    /**
+     * La entrada de bitácora de un cambio de plan (`taller.plan_cambiado`), venga de donde venga.
+     */
+    public function anotarCambio(Taller $taller, Plan $plan, CicloDeSuscripcion $ciclo, Suscripcion $nueva, ?Suscripcion $anterior, Usuario $actor, string $nota = ''): void
+    {
+        $this->bitacora->registrar(
+            Bitacora::CATEGORIA_PLAN,
+            'taller.plan_cambiado',
+            "Cambió el plan de {$taller->nombre} a {$plan->nombre}",
+            'Ciclo: '.$ciclo->etiqueta().($nota !== '' ? '. '.$nota : ''),
+            $nueva,
+            [
+                'plan_anterior' => $anterior?->plan?->clave,
+                'plan_nuevo' => $plan->clave,
+                'ciclo' => $ciclo->value,
+                'monto_centavos' => $nueva->monto_centavos,
+            ],
+            $actor,
+            $taller->getKey(),
+        );
+    }
+
+    /**
+     * Valida que un plan y un ciclo se puedan combinar y asignar.
+     *
      * @throws ValidationException
      */
-    private function exigirCombinacion(Plan $plan, CicloDeSuscripcion $ciclo): void
+    public function exigirCombinacion(Plan $plan, CicloDeSuscripcion $ciclo): void
     {
         if ($plan->esGratis()) {
             if ($ciclo !== CicloDeSuscripcion::SinCobro) {
@@ -145,5 +193,15 @@ final class CambioDePlan
         if ($ciclo === CicloDeSuscripcion::Anual && $plan->precio_anual_centavos === 0) {
             throw ValidationException::withMessages(['ciclo' => 'Este plan no tiene precio anual: poné uno en el plan o elegí el ciclo mensual.']);
         }
+    }
+
+    private function vigenteBloqueada(Taller $taller): ?Suscripcion
+    {
+        return Suscripcion::query()
+            ->where('taller_id', $taller->getKey())
+            ->vigentes()
+            ->with('plan')
+            ->lockForUpdate()
+            ->first();
     }
 }
