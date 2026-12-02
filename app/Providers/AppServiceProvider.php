@@ -14,6 +14,7 @@ use App\View\Composers\ShellTallerComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
@@ -133,7 +134,13 @@ class AppServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole() && ! $this->app->runningUnitTests()) {
-            $this->app->make(ContextoTaller::class)->usarPlataforma();
+            try {
+                $this->app->make(ContextoTaller::class)->usarPlataforma();
+            } catch (QueryException) {
+                // Todavía no hay base a la que hablarle (un `composer install` antes de tener `.env`, la
+                // construcción de una imagen): el ámbito ya quedó fijado en memoria y se aplica solo
+                // cuando la conexión se abra (evento ConnectionEstablished, arriba).
+            }
         }
 
         // El worker descarta las instancias «scoped» antes de cada trabajo:
