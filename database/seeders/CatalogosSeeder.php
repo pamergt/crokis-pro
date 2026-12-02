@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Plataforma\Plan;
+use App\Services\Plataforma\Configuracion\Ajustes;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -159,6 +160,7 @@ class CatalogosSeeder extends Seeder
             'correo_soporte' => 'soporte@crokis.com',
             'remitente_nombre' => 'Crokis Pro',
             'remitente_correo' => 'no-responder@crokis.com',
+            Ajustes::LEYENDA_DEL_COMPROBANTE => Ajustes::LEYENDA_POR_DEFECTO,
         ];
 
         foreach ($ajustes as $clave => $valor) {

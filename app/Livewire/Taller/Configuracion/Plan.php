@@ -228,6 +228,8 @@ class Plan extends Component
             'esGratis' => $plan?->esGratis() ?? true,
             'puedeGestionar' => Gate::allows(self::PERMISO_GESTIONAR),
             'solicitud' => $abierta === null ? null : $this->resumenDeSolicitud($abierta, $taller),
+            // Un cobro de renovación (o el primer cobro tras la prueba) esperando que Crokis confirme el pago.
+            'cobroPendiente' => $abierta === null && $suscripcion?->estado === EstadoSuscripcion::Pendiente && ! ($plan?->esGratis() ?? true),
             'cambio' => $this->modal === 'cambiar' && $abierta === null ? $this->cambio($taller, $suscripcion, $solicitudes, $baja) : null,
         ]);
     }

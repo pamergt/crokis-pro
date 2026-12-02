@@ -54,6 +54,17 @@
             </p>
             @if ($cobroVencido)
                 <a href="{{ route('taller.configuracion', 'plan') }}" class="flex items-center min-h-11 lg:min-h-0 px-[14px] py-[6px] rounded-[8px] border border-ambar-fuerte bg-transparent text-[13px] font-semibold text-ambar-fuerte hover:text-ambar-fuerte hover:bg-white no-underline">Ver mi plan</a>
+                @inject('instruccionesDePago', 'App\Services\Plataforma\Planes\InstruccionesDePago')
+                @if ($instrucciones = $instruccionesDePago->texto())
+                    {{-- Cómo pagar: texto plano que escribe Crokis (escapado, con sus saltos de línea), plegado para no alargar el aviso. --}}
+                    <details class="basis-full group">
+                        <summary class="flex items-center gap-[6px] w-fit min-h-11 lg:min-h-0 cursor-pointer list-none text-[13px] font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
+                            Cómo pagar
+                            <svg class="transition-transform group-open:rotate-180" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </summary>
+                        <p class="m-0 pb-1 text-[13px] leading-[1.45] [overflow-wrap:anywhere] whitespace-pre-line">{{ $instrucciones }}</p>
+                    </details>
+                @endif
             @endif
         </div>
     @endif

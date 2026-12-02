@@ -16,6 +16,11 @@
 @if ($variante === 'pago')
     <x-errores.pagina titulo="Tenés un pago pendiente" etiqueta="Pago pendiente" tono="primario" arte="pago" :meta="$taller">
         Regularizá tu suscripción para seguir usando Crokis.
+        @inject('instruccionesDePago', 'App\Services\Plataforma\Planes\InstruccionesDePago')
+        @if ($instrucciones = $instruccionesDePago->texto())
+            {{-- Texto plano que escribe Crokis: se escapa y respeta sus saltos de línea. --}}
+            <span class="mt-3 flex flex-col gap-1 px-4 py-3 rounded-[12px] bg-primario-suave border border-primario-borde text-left"><span class="text-[12px] font-semibold tracking-[.06em] uppercase text-primario">Cómo pagar</span><span class="text-[14px] leading-[1.55] text-tinta [overflow-wrap:anywhere] whitespace-pre-line">{{ $instrucciones }}</span></span>
+        @endif
 
         <x-slot:acciones>
             <x-errores.accion :href="route('taller.configuracion', 'plan')">Ver mi plan</x-errores.accion>

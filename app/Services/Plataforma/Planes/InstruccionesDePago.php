@@ -27,12 +27,12 @@ final class InstruccionesDePago
     }
 
     /**
-     * Las instrucciones por bloques (los separa una línea en blanco), cada uno con sus líneas.
-     * Para el correo, que arma un párrafo por bloque.
+     * Las líneas con texto, sin espacios en los bordes ni líneas en blanco. Para el correo, que
+     * arma un párrafo por línea (como las plantillas de Configuración → Correos).
      *
-     * @return list<list<string>>
+     * @return list<string>
      */
-    public function bloques(): array
+    public function lineas(): array
     {
         $texto = $this->texto();
 
@@ -40,16 +40,9 @@ final class InstruccionesDePago
             return [];
         }
 
-        $bloques = [];
-
-        foreach (preg_split('/(?:\R[ \t]*){2,}/u', $texto) ?: [] as $bloque) {
-            $lineas = array_values(array_filter(array_map(trim(...), preg_split('/\R/u', $bloque) ?: []), static fn (string $linea): bool => $linea !== ''));
-
-            if ($lineas !== []) {
-                $bloques[] = $lineas;
-            }
-        }
-
-        return $bloques;
+        return array_values(array_filter(
+            array_map(trim(...), preg_split('/\R/u', $texto) ?: []),
+            static fn (string $linea): bool => $linea !== '',
+        ));
     }
 }

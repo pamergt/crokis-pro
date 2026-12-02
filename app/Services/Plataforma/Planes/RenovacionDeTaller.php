@@ -302,7 +302,7 @@ final class RenovacionDeTaller
             match ($evento) {
                 'plan.prueba_terminada' => "Terminó la prueba de {$taller->nombre}: factura {$factura->numeroImpreso()} del primer cobro",
                 'plan.renovacion_sin_cobro' => "Renovó la suscripción de {$taller->nombre} sin costo: factura {$factura->numeroImpreso()}",
-                default => "Generó la factura {$factura->numeroImpreso()} de {$taller->nombre}",
+                default => "Generó el comprobante de cobro {$factura->numeroImpreso()} de {$taller->nombre}",
             },
             "{$suscripcion->plan->nombre}. Periodo: {$factura->periodo_inicia_el->toDateString()} al {$factura->periodo_termina_el->toDateString()}. Total: ".Quetzales::formato($cobro->totalCentavos, compacto: false).'.',
             $factura,
@@ -322,7 +322,7 @@ final class RenovacionDeTaller
         $this->avisos->alTaller(
             $taller,
             'plan.factura_generada',
-            "Ya está la factura {$factura->numeroImpreso()} de {$suscripcion->plan->nombre} por ".Quetzales::formato($factura->total_centavos, compacto: false)
+            "Ya está el comprobante de cobro {$factura->numeroImpreso()} de {$suscripcion->plan->nombre} por ".Quetzales::formato($factura->total_centavos, compacto: false)
                 .'. Vence el '.$factura->periodo_inicia_el->isoFormat(self::FORMATO_DE_FECHA).'.',
             TonoNotificacion::Aviso,
             ['suscripcion' => $suscripcion->uuid, 'factura' => $factura->uuid],

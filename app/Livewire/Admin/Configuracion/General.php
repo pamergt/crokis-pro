@@ -175,6 +175,7 @@ class General extends Component
         return view('livewire.admin.configuracion.general', [
             'visibles' => $visibles,
             'logoUrl' => $this->logoUrl($ajustes),
+            'hayDatos' => in_array(true, array_diff_key($visibles, array_flip(self::CAMPOS_DE_FACTURACION)), true),
             'hayFacturacion' => in_array(true, array_intersect_key($visibles, array_flip(self::CAMPOS_DE_FACTURACION)), true),
             'maximoDeInstrucciones' => self::MAXIMO_DE_INSTRUCCIONES,
             'puedeGestionar' => Auth::user()->can('admin.configuracion.gestionar'),

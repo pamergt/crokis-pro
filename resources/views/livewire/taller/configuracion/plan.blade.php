@@ -62,14 +62,42 @@
                     Pediste pasar a <strong class="font-semibold">{{ $solicitud['plan'] }}</strong>, ciclo {{ $solicitud['ciclo'] }}{{ $solicitud['cupon'] ? ', con el cupón '.$solicitud['cupon'] : '' }}.
                     Total a pagar: <strong class="font-semibold tabular-nums">{{ $solicitud['total'] }}</strong> (IVA incluido). La pediste el {{ $solicitud['fecha'] }}.
                 </p>
-                <p class="m-0 text-[13px] leading-normal text-[#7A5410] text-pretty">
-                    Seguís con tu plan actual hasta que el equipo de Crokis confirme tu pago por transferencia o depósito. Si necesitás los datos para pagar, escribinos desde <a href="{{ route('taller.ayuda') }}" wire:navigate class="font-semibold text-ambar-fuerte underline">Ayuda</a>.
-                </p>
+                @inject('instruccionesDePago', 'App\Services\Plataforma\Planes\InstruccionesDePago')
+                @if ($instrucciones = $instruccionesDePago->texto())
+                    <p class="m-0 text-[13px] leading-normal text-[#7A5410] text-pretty">
+                        Seguís con tu plan actual hasta que el equipo de Crokis confirme tu pago por transferencia o depósito. Para pagar, seguí estas instrucciones:
+                    </p>
+                    {{-- Texto plano que escribe Crokis: se escapa y respeta sus saltos de línea. --}}
+                    <p class="m-0 mt-px px-3 py-[10px] rounded-[10px] bg-white border border-ambar-borde text-[13px] leading-[1.55] text-tinta [overflow-wrap:anywhere] whitespace-pre-line">{{ $instrucciones }}</p>
+                @else
+                    <p class="m-0 text-[13px] leading-normal text-[#7A5410] text-pretty">
+                        Seguís con tu plan actual hasta que el equipo de Crokis confirme tu pago por transferencia o depósito. Si necesitás los datos para pagar, escribinos desde <a href="{{ route('taller.ayuda') }}" wire:navigate class="font-semibold text-ambar-fuerte underline">Ayuda</a>.
+                    </p>
+                @endif
             </div>
             @if ($puedeGestionar)
                 <button type="button" wire:click="cancelarSolicitud" wire:loading.attr="disabled" wire:target="cancelarSolicitud"
                         wire:confirm="¿Cancelar tu solicitud de cambio de plan? Tu plan actual no cambia."
                         class="min-h-11 flex-[1_1_100%] lg:flex-none px-[16px] bg-white text-ambar-fuerte border-[1.5px] border-ambar-borde rounded-[10px] text-[13.5px] font-semibold hover:border-ambar-fuerte disabled:opacity-60">Cancelar solicitud</button>
+            @endif
+        </section>
+    @endif
+
+    {{-- Cobro pendiente (renovación o fin de la prueba): cómo pagar --}}
+    @if ($cobroPendiente)
+        @inject('instruccionesDelCobro', 'App\Services\Plataforma\Planes\InstruccionesDePago')
+        <section aria-labelledby="plan-cobro-titulo" class="flex flex-col gap-[5px] px-[15px] py-[13px] rounded-xl bg-ambar-suave border border-ambar-borde">
+            <h2 id="plan-cobro-titulo" class="m-0 text-[14px] font-semibold text-ambar-fuerte">Tenés un pago pendiente</h2>
+            <p class="m-0 text-[13px] leading-normal text-[#7A5410] text-pretty">
+                El comprobante de cobro de tu suscripción está en el historial de abajo. El equipo de Crokis confirma el pago por transferencia o depósito.
+            </p>
+            @if ($instrucciones = $instruccionesDelCobro->texto())
+                {{-- Texto plano que escribe Crokis: se escapa y respeta sus saltos de línea. --}}
+                <p class="m-0 mt-px px-3 py-[10px] rounded-[10px] bg-white border border-ambar-borde text-[13px] leading-[1.55] text-tinta [overflow-wrap:anywhere] whitespace-pre-line">{{ $instrucciones }}</p>
+            @else
+                <p class="m-0 text-[13px] leading-normal text-[#7A5410] text-pretty">
+                    Si necesitás los datos para pagar, escribinos desde <a href="{{ route('taller.ayuda') }}" class="font-semibold text-ambar-fuerte underline">Ayuda</a>.
+                </p>
             @endif
         </section>
     @endif

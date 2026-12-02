@@ -125,7 +125,7 @@ class RenovacionDeSuscripcionesTest extends PruebaDePlanes
         $factura = $this->facturasDe($taller)->sole();
         $aviso = Notificacion::query()->where('taller_id', $taller->getKey())->where('tipo', 'plan.factura_generada')->sole();
 
-        $this->assertSame("Ya está la factura {$factura->numeroImpreso()} de Crokis Pro · Taller por Q 390.88. Vence el 3 de diciembre de 2026.", $aviso->titulo);
+        $this->assertSame("Ya está el comprobante de cobro {$factura->numeroImpreso()} de Crokis Pro · Taller por Q 390.88. Vence el 3 de diciembre de 2026.", $aviso->titulo);
     }
 
     public function test_correr_el_comando_dos_veces_el_mismo_dia_no_duplica_facturas_ni_avisos(): void

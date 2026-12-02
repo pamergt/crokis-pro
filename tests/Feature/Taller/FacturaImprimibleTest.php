@@ -17,9 +17,10 @@ use Livewire\Livewire;
 use Tests\Feature\AdminPlanes\PruebaDePlanes;
 
 /**
- * La factura de la suscripción como página para imprimir o guardar como PDF
- * (`GET /configuracion/plan/facturas/{uuid}`): lo que dice, quién la puede ver,
- * que solo sea de su taller y el enlace «Descargar» del historial de Plan.
+ * El comprobante de cobro de la suscripción como página para imprimir o guardar como
+ * PDF (`GET /configuracion/plan/facturas/{uuid}`): lo que dice (no es una factura
+ * electrónica y no se hace pasar por una), quién lo puede ver, que solo sea de su
+ * taller y el enlace «Descargar» del historial de Plan.
  */
 class FacturaImprimibleTest extends PruebaDePlanes
 {
@@ -72,20 +73,24 @@ class FacturaImprimibleTest extends PruebaDePlanes
 
     // --- Lo que dice -------------------------------------------------------------------
 
-    public function test_la_factura_muestra_numero_estado_concepto_montos_emisor_y_receptor(): void
+    public function test_el_comprobante_muestra_referencia_estado_concepto_montos_emisor_y_receptor(): void
     {
         $factura = $this->factura(atributos: ['periodo_inicia_el' => '2026-12-03', 'periodo_termina_el' => '2027-01-02']);
 
         $this->ver($factura)
             ->assertOk()
-            ->assertSee('Factura '.$factura->numeroImpreso())
+            ->assertSee('Comprobante de cobro')
+            ->assertSee('Referencia')
+            ->assertSee($factura->numeroImpreso())
+            ->assertDontSee('Factura '.$factura->numeroImpreso())
             ->assertSee('Pendiente')
             ->assertSee('3 de diciembre de 2026')
             ->assertSee('Del 3 de diciembre de 2026 al 2 de enero de 2027')
             ->assertSee('Crokis Pro · Taller — renovación del plan mensual')
             ->assertSeeInOrder(['Subtotal', 'Q 349.00', 'IVA 12 %', 'Q 41.88', 'Total', 'Q 390.88'])
             ->assertDontSee('Precio de lista')
-            ->assertSee('Facturada a')
+            ->assertSee('Cobrado a')
+            ->assertDontSee('Facturada a')
             ->assertSee('Bordados Xela')
             ->assertSee('NIT 1234567-8')
             ->assertSee('5a avenida 10-22 zona 1')
@@ -136,7 +141,8 @@ class FacturaImprimibleTest extends PruebaDePlanes
         $this->ver($factura)
             ->assertOk()
             ->assertSee('Anulada')
-            ->assertSee('Esta factura está anulada: no hay nada que pagar por ella.');
+            ->assertSee('Este comprobante está anulado: no hay nada que pagar por él.')
+            ->assertDontSee('Cómo pagar');
     }
 
     public function test_no_inventa_datos_el_emisor_sale_de_los_ajustes_y_el_receptor_del_perfil(): void
@@ -154,6 +160,109 @@ class FacturaImprimibleTest extends PruebaDePlanes
         Cache::flush();
 
         $this->ver($factura)->assertSee('Crokis')->assertSee('hola@crokis.com')->assertSee('Tel. 2222 3333')->assertDontSee('NIT');
+    }
+
+    public function test_el_titulo_ya_no_dice_factura_y_al_pie_va_la_leyenda_de_que_no_es_una_factura_electronica(): void
+    {
+        $factura = $this->factura();
+
+        $html = $this->ver($factura)->assertOk()->getContent();
+
+        $this->assertStringContainsString('<title>Comprobante de cobro '.$factura->numeroImpreso().' ·', $html);
+        $this->assertMatchesRegularExpression('#<h1[^>]*>Comprobante de cobro</h1>#u', $html);
+        $this->assertDoesNotMatchRegularExpression('#<h1[^>]*>\s*Factura#u', $html);
+
+        // Sin ajuste (la prueba no siembra los catálogos) vale la leyenda de siempre.
+        $this->ver($factura)->assertSee('Comprobante de cobro. No es una factura electrónica (FEL); la factura se emite por separado.');
+
+        // Y la que el equipo de Crokis escribió, si la cambió.
+        app(Ajustes::class)->escribir([Ajustes::LEYENDA_DEL_COMPROBANTE => 'Esto no es una factura FEL <b>todavía</b>.']);
+
+        $this->ver($factura)
+            ->assertSee('Esto no es una factura FEL &lt;b&gt;todavía&lt;/b&gt;.', false)
+            ->assertDontSee('Comprobante de cobro. No es una factura electrónica (FEL)');
+    }
+
+    public function test_el_emisor_muestra_razon_social_nit_y_direccion_fiscal_si_existen(): void
+    {
+        app(Ajustes::class)->escribir([
+            Ajustes::NOMBRE_PLATAFORMA => 'Crokis',
+            Ajustes::RAZON_SOCIAL => 'Crokis, Sociedad Anónima',
+            Ajustes::NIT => '2841902-6',
+            Ajustes::DIRECCION_FISCAL => '7a avenida 12-34, zona 9, Ciudad de Guatemala',
+        ]);
+
+        $this->ver($this->factura())
+            ->assertOk()
+            ->assertSeeInOrder(['Emite', 'Crokis, Sociedad Anónima', 'NIT 2841902-6', '7a avenida 12-34, zona 9, Ciudad de Guatemala', 'Cobrado a', 'Bordados Xela']);
+    }
+
+    public function test_sin_datos_del_emisor_no_se_inventan_y_se_ve_el_nombre_de_la_plataforma(): void
+    {
+        app(Ajustes::class)->escribir([Ajustes::NOMBRE_PLATAFORMA => 'Crokis']);
+
+        $html = $this->ver($this->factura(atributos: ['nit' => null]))->assertOk()->getContent();
+        $emisor = (string) substr($html, (int) strpos($html, 'id="factura-emisor"'), (int) strpos($html, 'id="factura-receptor"') - (int) strpos($html, 'id="factura-emisor"'));
+
+        $this->assertStringContainsString('Crokis', $emisor);
+        $this->assertStringNotContainsString('NIT', $emisor);
+        $this->assertStringNotContainsString('Sociedad', $emisor);
+    }
+
+    public function test_un_dato_del_emisor_con_html_sale_como_texto(): void
+    {
+        app(Ajustes::class)->escribir([
+            Ajustes::RAZON_SOCIAL => '<script>alert(1)</script> S. A.',
+            Ajustes::DIRECCION_FISCAL => '<img src=x onerror=alert(1)>',
+        ]);
+
+        $this->ver($this->factura())
+            ->assertOk()
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt; S. A.', false)
+            ->assertSee('&lt;img src=x onerror=alert(1)&gt;', false)
+            ->assertDontSee('<script>alert(1)', false)
+            ->assertDontSee('<img src=x', false);
+    }
+
+    // --- Cómo pagar ----------------------------------------------------------------------
+
+    public function test_un_comprobante_pendiente_trae_las_instrucciones_de_pago_con_sus_saltos_de_linea(): void
+    {
+        app(Ajustes::class)->escribir([Ajustes::INSTRUCCIONES_DE_PAGO => "Banco Industrial\nCuenta monetaria 123-456789-0\nA nombre de Crokis, S. A."]);
+
+        $html = $this->ver($this->factura())->assertOk()->assertSee('Cómo pagar')->getContent();
+
+        $this->assertStringContainsString('whitespace-pre-line">Banco Industrial'."\n".'Cuenta monetaria 123-456789-0'."\n".'A nombre de Crokis, S. A.</p>', $html);
+    }
+
+    public function test_las_instrucciones_con_html_se_escapan(): void
+    {
+        app(Ajustes::class)->escribir([Ajustes::INSTRUCCIONES_DE_PAGO => "<script>alert('x')</script>\n<b>Banco</b>"]);
+
+        $this->ver($this->factura())
+            ->assertOk()
+            ->assertDontSee('<script>alert', false)
+            ->assertDontSee('<b>Banco</b>', false)
+            ->assertSee('&lt;script&gt;alert(&#039;x&#039;)&lt;/script&gt;', false)
+            ->assertSee('&lt;b&gt;Banco&lt;/b&gt;', false);
+    }
+
+    public function test_sin_instrucciones_escritas_el_comprobante_pendiente_no_dibuja_el_bloque(): void
+    {
+        $this->ver($this->factura())->assertOk()->assertDontSee('Cómo pagar');
+
+        app(Ajustes::class)->escribir([Ajustes::INSTRUCCIONES_DE_PAGO => "  \n "]);
+
+        $this->ver($this->factura())->assertOk()->assertDontSee('Cómo pagar');
+    }
+
+    public function test_un_comprobante_pagado_o_anulado_no_trae_las_instrucciones(): void
+    {
+        app(Ajustes::class)->escribir([Ajustes::INSTRUCCIONES_DE_PAGO => 'Banco Industrial']);
+
+        $this->ver($this->factura(atributos: ['estado' => 'pagada', 'pagada_at' => '2026-12-05 16:30:00']))->assertOk()->assertDontSee('Cómo pagar')->assertDontSee('Banco Industrial');
+        $this->ver($this->factura(atributos: ['estado' => 'anulada']))->assertOk()->assertDontSee('Cómo pagar')->assertDontSee('Banco Industrial');
+        $this->ver($this->factura())->assertOk()->assertSee('Cómo pagar')->assertSee('Banco Industrial');
     }
 
     public function test_una_factura_vieja_sin_periodo_no_muestra_el_periodo(): void
@@ -211,7 +320,8 @@ class FacturaImprimibleTest extends PruebaDePlanes
 
         $this->withCookie('crokis_sesion', $cookie->getValue())->get('/configuracion/plan/facturas/'.$factura->uuid)
             ->assertOk()
-            ->assertSee('Factura '.$factura->numeroImpreso());
+            ->assertSee('Comprobante de cobro')
+            ->assertSee($factura->numeroImpreso());
     }
 
     // --- Historial de Plan -------------------------------------------------------------
