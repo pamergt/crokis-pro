@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  * mismo patrón que el asistente de alta (`LlevarAlAsistenteDeAlta`). Quien no
  * puede regularizar el pago no se desvía nunca.
  *
- * Se engancha al Inicio en `AppServiceProvider` (la ruta `taller.inicio`).
+ * Va en la ruta del Inicio (`pago.vencido` en `routes/taller.php`).
  */
 final class MostrarPagoVencido
 {

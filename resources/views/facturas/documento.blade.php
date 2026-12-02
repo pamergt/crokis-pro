@@ -30,11 +30,7 @@
             </div>
 
             <article aria-labelledby="factura-titulo"
-                     class="relative overflow-hidden flex flex-col gap-6 p-5 lg:p-10 bg-white border border-borde rounded-[14px] print:border-0 print:rounded-none print:p-0 print:overflow-visible">
-
-                @if ($anulada)
-                    <span aria-hidden="true" class="pointer-events-none select-none absolute right-5 top-[88px] lg:right-10 lg:top-[100px] rotate-[-8deg] px-3 py-1 border-[3px] border-coral-fuerte rounded-lg text-[22px] font-bold tracking-[.12em] uppercase text-coral-fuerte opacity-30">Anulada</span>
-                @endif
+                     class="flex flex-col gap-6 p-5 lg:p-10 bg-white border border-borde rounded-[14px] print:border-0 print:rounded-none print:p-0">
 
                 {{-- Encabezado --}}
                 <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 pb-5 border-b border-borde">
@@ -99,7 +95,7 @@
                     </div>
                     <div class="py-[14px] border-b border-borde-suave text-[13.5px] text-tinta">{{ $factura['concepto'] }}</div>
 
-                    <dl class="m-0 self-end w-full sm:w-[320px] flex flex-col pt-2 {{ $anulada ? 'opacity-60' : '' }}">
+                    <dl class="m-0 self-end w-full sm:w-[320px] flex flex-col pt-2 {{ $anulada ? 'opacity-60 line-through' : '' }}">
                         @foreach ($factura['lineas'] as $linea)
                             <div class="flex items-baseline justify-between gap-4 py-[7px] {{ $linea['fuerte'] ? 'mt-1 pt-3 border-t border-borde' : '' }}">
                                 <dt class="{{ $linea['fuerte'] ? 'text-[14.5px] font-semibold text-tinta' : 'text-[13px] text-tinta-suave' }}">{{ $linea['etiqueta'] }}</dt>
@@ -110,7 +106,7 @@
                 </section>
 
                 <p class="m-0 pt-4 border-t border-borde-suave text-[12px] leading-normal text-gris text-pretty">
-                    Cobro de la suscripción de tu taller a {{ $factura['emisor']['nombre'] }}. Los montos están en quetzales (Q) y ya incluyen el IVA que se detalla arriba.
+                    Cobro de la suscripción de tu taller a {{ $factura['emisor']['nombre'] }}. Los montos están en quetzales (Q); el total incluye el IVA detallado arriba.
                 </p>
             </article>
         </div>

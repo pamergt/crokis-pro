@@ -433,7 +433,14 @@ class Plan extends Component
         $detalle .= $esGratis ? '. Sin costo mientras no lo pasés.' : ', '.self::incluye($plan).'.';
 
         if (! $esGratis && $suscripcion->proximo_cobro_el !== null && $suscripcion->estado !== EstadoSuscripcion::Cancelada) {
-            $detalle .= ' Se renueva el '.$suscripcion->proximo_cobro_el->isoFormat('D [de] MMMM [de] YYYY').'.';
+            $fecha = $suscripcion->proximo_cobro_el->isoFormat('D [de] MMMM [de] YYYY');
+
+            // Con el pago pendiente la renovación ya se facturó: lo que cuenta es cuándo vence (o venció) el pago.
+            $detalle .= match (true) {
+                $suscripcion->estado !== EstadoSuscripcion::Pendiente => " Se renueva el {$fecha}.",
+                $suscripcion->proximo_cobro_el->lt(today()) => " Su pago venció el {$fecha}.",
+                default => " Su pago vence el {$fecha}.",
+            };
         }
 
         return [

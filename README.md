@@ -89,7 +89,7 @@ php artisan crokis:crear-admin "Nombre Apellido" correo@crokis.com
 - Un servicio de correo real (`MAIL_*`): sin correo no llegan códigos ni invitaciones.
 - `TRUSTED_PROXIES` con las IP del balanceador o proxy, si hay uno delante: sin eso, los límites por IP se comparten entre todos los visitantes.
 - El servidor web solo debe atender el dominio de `APP_URL` (la aplicación también rechaza cualquier otro `Host`).
-- Cron: `* * * * * php artisan schedule:run` (depura tokens y códigos vencidos y manda cada mañana, 07:00 de Guatemala, los avisos de pedidos por vencer y atrasados). Sin el cron esos avisos no salen.
+- Cron: `* * * * * php artisan schedule:run` (depura tokens y códigos vencidos, renueva suscripciones y genera sus facturas a las 06:30 y manda a las 07:00, hora de Guatemala, los avisos de pedidos por vencer y atrasados). Sin el cron no hay renovaciones ni avisos.
 - PHP con `upload_max_filesize` ≥ 52M y `post_max_size` ≥ 60M (el arte de un pedido llega a 50 MB; fotos y logos, 5 MB). Con PHP-FPM ya lo fija `public/.user.ini`. Si hay Nginx delante, `client_max_body_size 60m;`.
 - `php artisan config:cache route:cache view:cache` en cada despliegue.
 

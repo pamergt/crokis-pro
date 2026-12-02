@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Http\Middleware\EstablecerTallerActual;
 use App\Http\Middleware\ExigirTipoDeUsuario;
-use App\Http\Middleware\MostrarPagoVencido;
 use App\Http\Middleware\UsarAmbitoDePlataforma;
 use App\Models\Seguridad\Usuario;
 use App\Services\Acceso\GestorSesiones;
@@ -17,7 +16,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
-use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -100,14 +98,6 @@ class AppServiceProvider extends ServiceProvider
     {
         View::composer('components.layouts.taller', ShellTallerComposer::class);
         View::composer('components.layouts.admin', ShellAdminComposer::class);
-
-        // Al entrar al Inicio con el taller en solo lectura, el Dueño ve el aviso de pago
-        // vencido (una vez por sesión). Se engancha a la ruta cuando la petición la encuentra.
-        Event::listen(RouteMatched::class, static function (RouteMatched $evento): void {
-            if ($evento->route->getName() === 'taller.inicio') {
-                $evento->route->middleware(MostrarPagoVencido::class);
-            }
-        });
 
         // Las peticiones de actualización de Livewire no pasan por la ruta
         // original: estos middleware se reaplican en cada una, para que el

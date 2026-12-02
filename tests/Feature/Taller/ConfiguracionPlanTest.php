@@ -22,8 +22,6 @@ class ConfiguracionPlanTest extends TestCase
 {
     private const AYUDA_DEL_PAGO = 'title="El pago se confirma con el equipo de Crokis después de tu solicitud"';
 
-    private const SIN_DESCARGA = 'title="Todavía no se pueden descargar las facturas. Pedila desde Ayuda."';
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -100,7 +98,7 @@ class ConfiguracionPlanTest extends TestCase
             ->assertSee('Sin facturas todavía');
     }
 
-    public function test_cambiar_de_plan_y_cancelar_estan_activos_y_las_tarjetas_y_descargas_siguen_deshabilitadas(): void
+    public function test_cambiar_de_plan_y_cancelar_estan_activos_las_descargas_son_enlaces_y_las_tarjetas_siguen_deshabilitadas(): void
     {
         $taller = $this->crearTaller(plan: $this->planPro());
         $this->suscribirAlPlanPro($taller);
@@ -113,12 +111,12 @@ class ConfiguracionPlanTest extends TestCase
         $this->assertSame(1, substr_count($html, 'wire:click="abrirCambio"'));
         $this->assertSame(1, substr_count($html, 'wire:click="abrirCambio(true)"'));
 
-        // «Agregar tarjeta» explica el flujo real; cada «Descargar» dice por qué no se puede todavía.
+        // «Agregar tarjeta» explica el flujo real; cada «Descargar» es un enlace a su factura (ver FacturaImprimibleTest).
         $this->assertSame(1, substr_count($html, self::AYUDA_DEL_PAGO));
-        $this->assertSame(2, substr_count($html, self::SIN_DESCARGA));
+        $this->assertSame(2, preg_match_all('/<a\b[^>]*href="[^"]*\/configuracion\/plan\/facturas\/[0-9a-f-]{36}"[^>]*>\s*Descargar\s*<\/a>/', $html));
         $this->assertStringNotContainsString('pasarela', $html);
 
-        // Todo botón sin acción de Livewire (tarjetas y descargas) está deshabilitado.
+        // Todo botón sin acción de Livewire (las tarjetas) está deshabilitado.
         preg_match_all('/<button\b[^>]*>/', $html, $botones);
         $sinAccion = array_filter($botones[0], static fn (string $boton): bool => ! str_contains($boton, 'wire:click'));
         $this->assertNotEmpty($sinAccion);
