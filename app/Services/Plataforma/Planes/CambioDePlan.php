@@ -81,9 +81,9 @@ final class CambioDePlan
      * cambios a la vez (el equipo, una solicitud que se activa) no choquen con
      * el índice de «una sola vigente». Solo dentro de una transacción.
      */
-    public function bloquearTaller(Taller $taller): Taller
+    public function bloquearTaller(Taller|int $taller): Taller
     {
-        return Taller::query()->whereKey($taller->getKey())->lockForUpdate()->firstOrFail();
+        return Taller::query()->whereKey($taller instanceof Taller ? $taller->getKey() : $taller)->lockForUpdate()->firstOrFail();
     }
 
     /**

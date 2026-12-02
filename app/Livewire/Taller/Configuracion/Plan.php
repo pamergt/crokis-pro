@@ -2,31 +2,72 @@
 
 namespace App\Livewire\Taller\Configuracion;
 
-use App\Enums\EstadoMembresia;
+use App\Enums\CicloDeSuscripcion;
 use App\Enums\EstadoSuscripcion;
 use App\Models\Plataforma\Factura;
 use App\Models\Plataforma\MetodoPago;
 use App\Models\Plataforma\Plan as PlanDeSuscripcion;
 use App\Models\Plataforma\Suscripcion;
 use App\Models\Plataforma\Taller;
-use App\Services\Taller\LimitesDelPlan;
+use App\Services\Plataforma\Planes\BajaAPlanGratis;
+use App\Services\Plataforma\Planes\Quetzales;
+use App\Services\Plataforma\Planes\SolicitudesDePlan;
+use App\Services\Plataforma\Planes\UsoDelTaller;
 use App\Support\Tenencia\ContextoTaller;
+use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Configuración → Plan y facturación (solo quien tiene `facturacion.ver`):
- * lo que el taller le paga a Crokis. Es de solo lectura; cambiar de plan,
- * cancelar y manejar tarjetas llegan con la pasarela de pagos.
+ * Configuración → Plan y facturación (solo quien tiene `facturacion.ver`): lo que
+ * el taller le paga a Crokis. Cambiar de plan lo pide quien tiene
+ * `facturacion.gestionar` (el Dueño).
+ *
+ * Sin pasarela de pagos, el taller **solicita** el cambio y el equipo de Crokis
+ * confirma el pago a mano: mientras la solicitud está en revisión, el plan
+ * vigente no cambia y no se puede pedir otra. «Cancelar suscripción» (o elegir
+ * Gratis) baja al plan Gratis al instante, si lo que el taller usa cabe en él.
+ * Las reglas viven en `SolicitudesDePlan` y `BajaAPlanGratis`; las tarjetas
+ * siguen deshabilitadas.
  */
 class Plan extends Component
 {
     private const FACTURAS_VISIBLES = 12;
 
+    private const PERMISO_GESTIONAR = 'facturacion.gestionar';
+
     /** Sin límite no hay un 100 %: la barra se dibuja contra esta escala, solo como referencia visual. */
     private const ESCALA_SIN_LIMITE = ['pedidos' => 100, 'usuarios' => 15, 'maquinas' => 20];
+
+    /** Ventana abierta: `cambiar` o nada. */
+    #[Locked]
+    public ?string $modal = null;
+
+    /** Uuid del plan elegido en la ventana (puede ser el de Gratis). */
+    public string $planElegido = '';
+
+    /** `mensual` o `anual`. */
+    public string $cicloElegido = 'mensual';
+
+    /** Lo que se escribe en el campo del cupón. */
+    public string $cupon = '';
+
+    /** Código del cupón ya comprobado; el servidor lo vuelve a comprobar al solicitar. */
+    #[Locked]
+    public ?string $cuponAplicado = null;
+
+    /** Motivo por el que no se pudo hacer la última acción. */
+    #[Locked]
+    public ?string $aviso = null;
+
+    /** Lo que se hizo en la última acción («Cancelaste tu solicitud…»). */
+    #[Locked]
+    public ?string $confirmacion = null;
 
     /**
      * Corre en cada petición, también en las de actualización de Livewire.
@@ -36,19 +77,342 @@ class Plan extends Component
         $this->authorize('facturacion.ver');
     }
 
-    public function render(): View
+    // --- Ventana «Cambiar de plan» ---------------------------------------------------
+
+    /**
+     * Abre la ventana; `aGratis` la deja con el plan Gratis elegido («Cancelar suscripción»).
+     */
+    public function abrirCambio(bool $aGratis = false): void
     {
-        $taller = app(ContextoTaller::class)->taller() ?? abort(403);
-        $suscripcion = $taller->suscripcionVigente()->with('plan')->first();
+        $this->authorize(self::PERMISO_GESTIONAR);
+
+        $this->cerrarCambio();
+        $this->confirmacion = null;
+
+        $taller = $this->taller();
+        $vigente = $this->vigente($taller);
+
+        if (app(SolicitudesDePlan::class)->abierta($taller) !== null) {
+            $this->aviso = 'Ya tenés una solicitud en revisión. Cancelala o esperá a que Crokis la confirme.';
+
+            return;
+        }
+
+        $this->modal = 'cambiar';
+        $opciones = $this->opciones($vigente);
+
+        if ($aGratis && $opciones['gratis'] !== null) {
+            $this->planElegido = $opciones['gratis']->uuid;
+
+            return;
+        }
+
+        [$plan, $ciclo] = $this->primeraCombinacion($opciones['planes'], $vigente);
+        $this->planElegido = (string) $plan?->uuid;
+        $this->cicloElegido = $ciclo;
+    }
+
+    public function cerrarCambio(): void
+    {
+        $this->reset('modal', 'planElegido', 'cicloElegido', 'cupon', 'cuponAplicado');
+        $this->aviso = null;
+        $this->resetErrorBag();
+    }
+
+    /**
+     * Si el plan no tiene precio anual, el ciclo vuelve al mensual.
+     */
+    public function updatedPlanElegido(): void
+    {
+        $plan = $this->opciones($this->vigente($this->taller()))['planes']->firstWhere('uuid', $this->planElegido);
+
+        if ($plan !== null && $plan->precio_anual_centavos === 0) {
+            $this->cicloElegido = CicloDeSuscripcion::Mensual->value;
+        }
+
+        $this->resetErrorBag();
+        $this->aviso = null;
+    }
+
+    /**
+     * Comprueba el cupón escrito contra el plan elegido; si sirve, queda aplicado.
+     */
+    public function aplicarCupon(SolicitudesDePlan $solicitudes): void
+    {
+        $this->authorize(self::PERMISO_GESTIONAR);
+        $this->resetErrorBag();
+        $this->aviso = null;
+
+        $this->cuponAplicado = null;
+        $plan = $this->opciones($this->vigente($this->taller()))['planes']->firstWhere('uuid', $this->planElegido);
+
+        if ($plan === null) {
+            $this->addError('cupon', 'Elegí primero el plan de pago al que se lo querés aplicar.');
+
+            return;
+        }
+
+        $this->conAviso(function () use ($solicitudes, $plan): void {
+            $cupon = $solicitudes->validarCupon($this->taller(), $plan, $this->cupon);
+
+            $this->cuponAplicado = $cupon->codigo;
+            $this->cupon = $cupon->codigo;
+        });
+    }
+
+    public function quitarCupon(): void
+    {
+        $this->authorize(self::PERMISO_GESTIONAR);
+
+        $this->reset('cupon', 'cuponAplicado');
+        $this->resetErrorBag('cupon');
+    }
+
+    /**
+     * «Solicitar cambio» (plan de pago) o «Pasar al plan Gratis», según lo elegido.
+     * El monto lo calcula el servidor con el plan, el ciclo y el cupón: nada de lo que llega vale como precio.
+     */
+    public function confirmarCambio(SolicitudesDePlan $solicitudes, BajaAPlanGratis $baja): void
+    {
+        $this->authorize(self::PERMISO_GESTIONAR);
+
+        $taller = $this->taller();
+        $gratis = $this->opciones($this->vigente($taller))['gratis'];
+        $aGratis = $gratis !== null && $this->planElegido === $gratis->uuid;
+
+        $hecho = $aGratis
+            ? $this->conAviso(fn () => $baja->bajar($taller, Auth::user()))
+            : $this->conAviso(
+                fn () => $solicitudes->solicitar($taller, Auth::user(), $this->planElegido, $this->cicloElegido, $this->cuponAplicado),
+                ['plan' => 'planElegido', 'ciclo' => 'cicloElegido', 'cupon' => 'cupon'],
+            );
+
+        if ($hecho) {
+            $this->cerrarCambio();
+            $this->confirmacion = $aGratis ? 'Tu taller pasó al plan Gratis.' : null;
+        }
+    }
+
+    /**
+     * El taller retira su solicitud en revisión: su plan sigue igual.
+     */
+    public function cancelarSolicitud(SolicitudesDePlan $solicitudes): void
+    {
+        $this->authorize(self::PERMISO_GESTIONAR);
+
+        $this->confirmacion = null;
+
+        if ($this->conAviso(fn () => $solicitudes->cancelar($this->taller(), Auth::user()))) {
+            $this->confirmacion = 'Cancelaste tu solicitud. Tu plan sigue igual.';
+        }
+    }
+
+    // --- Pantalla --------------------------------------------------------------------
+
+    public function render(SolicitudesDePlan $solicitudes, BajaAPlanGratis $baja, UsoDelTaller $uso): View
+    {
+        $taller = $this->taller();
+        $suscripcion = $this->vigente($taller);
         $plan = $suscripcion?->plan;
+        $abierta = $solicitudes->abierta($taller);
 
         return view('livewire.taller.configuracion.plan', [
             'plan' => $plan === null ? null : $this->resumen($suscripcion, $plan),
-            'uso' => $this->uso($taller, $plan),
+            'uso' => $this->uso($taller, $plan, $uso),
             'tarjetas' => $this->tarjetas($taller),
             'facturas' => $this->facturas($taller),
             'esGratis' => $plan?->esGratis() ?? true,
+            'puedeGestionar' => Gate::allows(self::PERMISO_GESTIONAR),
+            'solicitud' => $abierta === null ? null : $this->resumenDeSolicitud($abierta, $taller),
+            'cambio' => $this->modal === 'cambiar' && $abierta === null ? $this->cambio($taller, $suscripcion, $solicitudes, $baja) : null,
         ]);
+    }
+
+    private function taller(): Taller
+    {
+        return app(ContextoTaller::class)->taller() ?? abort(403);
+    }
+
+    private function vigente(Taller $taller): ?Suscripcion
+    {
+        return $taller->suscripcionVigente()->with('plan')->first();
+    }
+
+    /**
+     * Ejecuta la acción; si una regla la frena, deja el motivo bajo su campo o, si no tiene, arriba.
+     *
+     * @param  array<string, string>  $campos  nombre del error del servicio → propiedad del formulario
+     * @return bool verdadero si se hizo
+     */
+    private function conAviso(Closure $accion, array $campos = []): bool
+    {
+        $this->aviso = null;
+        $this->resetErrorBag();
+
+        try {
+            $accion();
+        } catch (ValidationException $excepcion) {
+            foreach ($excepcion->errors() as $campo => $mensajes) {
+                if (isset($campos[$campo])) {
+                    $this->addError($campos[$campo], $mensajes[0]);
+                } else {
+                    $this->aviso = $mensajes[0];
+                }
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Los planes que se pueden elegir: los de pago visibles y, si el taller ya paga, el Gratis.
+     *
+     * @return array{planes: Collection<int, PlanDeSuscripcion>, gratis: ?PlanDeSuscripcion}
+     */
+    private function opciones(?Suscripcion $vigente): array
+    {
+        $enPlanDePago = $vigente !== null && ! $vigente->plan->esGratis();
+
+        return [
+            'planes' => app(SolicitudesDePlan::class)->planesSolicitables(),
+            'gratis' => $enPlanDePago ? app(BajaAPlanGratis::class)->planGratis() : null,
+        ];
+    }
+
+    /**
+     * El primer plan y ciclo que el taller todavía no tiene: lo que la ventana trae elegido al abrirse.
+     *
+     * @param  Collection<int, PlanDeSuscripcion>  $planes
+     * @return array{0: ?PlanDeSuscripcion, 1: string}
+     */
+    private function primeraCombinacion(Collection $planes, ?Suscripcion $vigente): array
+    {
+        foreach ($planes as $plan) {
+            foreach (SolicitudesDePlan::CICLOS as $ciclo) {
+                if ($ciclo === CicloDeSuscripcion::Anual && $plan->precio_anual_centavos === 0) {
+                    continue;
+                }
+
+                if (! self::esElVigente($vigente, $plan, $ciclo)) {
+                    return [$plan, $ciclo->value];
+                }
+            }
+        }
+
+        return [$planes->first(), CicloDeSuscripcion::Mensual->value];
+    }
+
+    private static function esElVigente(?Suscripcion $vigente, PlanDeSuscripcion $plan, CicloDeSuscripcion $ciclo): bool
+    {
+        return $vigente !== null
+            && $vigente->estado !== EstadoSuscripcion::Cancelada
+            && $vigente->plan_id === $plan->getKey()
+            && $vigente->ciclo === $ciclo->value;
+    }
+
+    /**
+     * Todo lo que dibuja la ventana: los planes, los ciclos del elegido, el cupón y el resumen del primer cobro
+     * o, si se elige el plan Gratis, lo que hay que reducir para poder pasar.
+     *
+     * @return array<string, mixed>
+     */
+    private function cambio(Taller $taller, ?Suscripcion $vigente, SolicitudesDePlan $solicitudes, BajaAPlanGratis $baja): array
+    {
+        ['planes' => $planes, 'gratis' => $gratis] = $this->opciones($vigente);
+
+        $opciones = $planes->map(fn (PlanDeSuscripcion $plan): array => [
+            'uuid' => $plan->uuid,
+            'nombre' => $plan->nombre,
+            'detalle' => self::limites($plan).', '.self::incluye($plan).'.',
+            'precio' => Quetzales::formato($plan->precio_mensual_centavos).' por mes',
+            'actual' => $vigente !== null && $vigente->estado !== EstadoSuscripcion::Cancelada && $vigente->plan_id === $plan->getKey(),
+            'bloqueado' => $plan->precio_anual_centavos === 0 && self::esElVigente($vigente, $plan, CicloDeSuscripcion::Mensual),
+        ])->all();
+
+        if ($gratis !== null) {
+            $opciones[] = [
+                'uuid' => $gratis->uuid,
+                'nombre' => $gratis->nombre,
+                'detalle' => self::limites($gratis).'.',
+                'precio' => 'Sin costo',
+                'actual' => false,
+                'bloqueado' => false,
+            ];
+        }
+
+        $base = ['opciones' => $opciones, 'sinPlanes' => $opciones === []];
+
+        if ($gratis !== null && $this->planElegido === $gratis->uuid) {
+            $excesos = $baja->excesos($taller, $gratis);
+
+            return $base + ['aGratis' => true, 'excesos' => $excesos, 'listo' => $excesos === []];
+        }
+
+        $plan = $planes->firstWhere('uuid', $this->planElegido);
+
+        if ($plan === null) {
+            return $base + ['aGratis' => false, 'listo' => false];
+        }
+
+        $ciclo = $this->cicloElegido === CicloDeSuscripcion::Anual->value && $plan->precio_anual_centavos > 0
+            ? CicloDeSuscripcion::Anual
+            : CicloDeSuscripcion::Mensual;
+
+        $vista = $solicitudes->vistaPrevia($plan, $ciclo, $this->cuponAplicado);
+        $cobro = $vista['cobro'];
+
+        $ciclos = [[
+            'valor' => CicloDeSuscripcion::Mensual->value,
+            'etiqueta' => 'Mensual',
+            'precio' => Quetzales::formato($plan->precio_mensual_centavos).' por mes',
+            'nota' => null,
+            'actual' => self::esElVigente($vigente, $plan, CicloDeSuscripcion::Mensual),
+        ]];
+
+        if ($plan->precio_anual_centavos > 0) {
+            $ahorro = $plan->precio_mensual_centavos * 12 - $plan->precio_anual_centavos;
+
+            $ciclos[] = [
+                'valor' => CicloDeSuscripcion::Anual->value,
+                'etiqueta' => 'Anual',
+                'precio' => Quetzales::formato($plan->precio_anual_centavos).' por año',
+                'nota' => $ahorro > 0 ? 'Ahorrás '.Quetzales::formato($ahorro).' al año' : null,
+                'actual' => self::esElVigente($vigente, $plan, CicloDeSuscripcion::Anual),
+            ];
+        }
+
+        return $base + [
+            'aGratis' => false,
+            'plan' => $plan->nombre,
+            'ciclo' => $ciclo,
+            'ciclos' => $ciclos,
+            'cupon' => $vista['cupon'],
+            'errorCupon' => $vista['errorCupon'],
+            'precio' => Quetzales::formato($cobro->precioCentavos, compacto: false),
+            'descuento' => $cobro->descuentoCentavos() > 0 ? Quetzales::formato($cobro->descuentoCentavos(), compacto: false) : null,
+            'iva' => Quetzales::formato($cobro->ivaCentavos, compacto: false),
+            'total' => Quetzales::formato($cobro->totalCentavos, compacto: false),
+            'listo' => $vista['errorCupon'] === null && ! self::esElVigente($vigente, $plan, $ciclo),
+            'esElVigente' => self::esElVigente($vigente, $plan, $ciclo),
+        ];
+    }
+
+    /**
+     * Lo que dice el aviso «Solicitud en revisión».
+     *
+     * @return array{plan: string, ciclo: string, total: string, fecha: string, cupon: ?string}
+     */
+    private function resumenDeSolicitud(Suscripcion $solicitud, Taller $taller): array
+    {
+        return [
+            'plan' => $solicitud->plan->nombre,
+            'ciclo' => mb_strtolower(CicloDeSuscripcion::tryFrom($solicitud->ciclo)?->etiqueta() ?? $solicitud->ciclo),
+            'total' => Quetzales::formato((int) $solicitud->facturas->sum('total_centavos'), compacto: false),
+            'fecha' => $solicitud->solicitada_at->timezone($taller->zona_horaria)->isoFormat('D [de] MMMM [de] YYYY'),
+            'cupon' => $solicitud->cupon?->codigo,
+        ];
     }
 
     /**
@@ -93,23 +457,14 @@ class Plan extends Component
      *
      * @return list<array{etiqueta: string, valor: string, porcentaje: int, tono: string}>
      */
-    private function uso(Taller $taller, ?PlanDeSuscripcion $plan): array
+    private function uso(Taller $taller, ?PlanDeSuscripcion $plan, UsoDelTaller $uso): array
     {
-        $pedidos = app(LimitesDelPlan::class)->pedidosDelMes($taller);
-
-        $usuarios = $taller->membresias()->where('estado', '!=', EstadoMembresia::Desactivado)->count();
-
-        $maquinas = (int) DB::table('produccion.maquinas')
-            ->where('taller_id', $taller->getKey())
-            ->whereNull('deleted_at')
-            ->sum('cantidad');
-
         $limiteDeMaquinas = $plan?->limite_maquinas;
 
         return [
-            self::medida('Pedidos este mes', $pedidos, $plan?->limite_pedidos_mes, 'ilimitados', self::ESCALA_SIN_LIMITE['pedidos']),
-            self::medida('Usuarios', $usuarios, $taller->limiteDeUsuarios(), 'ilimitados', self::ESCALA_SIN_LIMITE['usuarios']),
-            self::medida($limiteDeMaquinas === null ? 'Máquinas registradas' : 'Máquinas', $maquinas, $limiteDeMaquinas, 'ilimitadas', self::ESCALA_SIN_LIMITE['maquinas']),
+            self::medida('Pedidos este mes', $uso->pedidosDelMes($taller), $plan?->limite_pedidos_mes, 'ilimitados', self::ESCALA_SIN_LIMITE['pedidos']),
+            self::medida('Usuarios', $uso->usuarios($taller), $plan?->limite_usuarios, 'ilimitados', self::ESCALA_SIN_LIMITE['usuarios']),
+            self::medida($limiteDeMaquinas === null ? 'Máquinas registradas' : 'Máquinas', $uso->maquinas($taller), $limiteDeMaquinas, 'ilimitadas', self::ESCALA_SIN_LIMITE['maquinas']),
         ];
     }
 

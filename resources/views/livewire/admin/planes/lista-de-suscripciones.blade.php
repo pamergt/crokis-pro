@@ -18,8 +18,12 @@
     @else
         <x-admin-planes.barra pestana="suscripciones" :conteos="$conteos" />
 
-        @if ($aviso && ! $ventana)
+        @if ($aviso && ! $ventana && ! $ventanaDeSolicitud)
             <x-alerta tipo="error">{{ $aviso }}</x-alerta>
+        @endif
+
+        @if ($confirmacion)
+            <x-alerta tipo="exito">{{ $confirmacion }}</x-alerta>
         @endif
 
         <div class="flex flex-col gap-3">
@@ -81,7 +85,7 @@
                             </span>
                             <span class="min-w-0 flex flex-col gap-px">
                                 <span class="text-[12.5px] text-tinta overflow-hidden text-ellipsis whitespace-nowrap">{{ $fila['plan'] }}</span>
-                                <span class="text-[11px] text-gris">{{ $fila['ciclo'] }}</span>
+                                <span class="text-[11px] {{ ($fila['solicitud'] ?? false) ? 'text-primario font-medium' : 'text-gris' }}">{{ $fila['ciclo'] }}</span>
                             </span>
                             <span class="flex justify-center">
                                 <x-admin-planes.pildora :colores="$fila['estado']->colores()">{{ $fila['estado']->etiqueta() }}</x-admin-planes.pildora>
@@ -91,7 +95,8 @@
                                 <span class="text-[11px] tabular-nums overflow-hidden text-ellipsis whitespace-nowrap {{ $fila['pendiente'] ? 'text-coral-fuerte' : 'text-tinta-suave' }}">{{ $fila['cobro'] }}</span>
                             </span>
                             @if ($puedeGestionar)
-                                <button type="button" wire:click="gestionar('{{ $fila['uuid'] }}')" aria-label="Gestionar la suscripción de {{ $fila['taller'] }}"
+                                <button type="button" wire:click="{{ ($fila['solicitud'] ?? false) ? 'gestionarSolicitud' : 'gestionar' }}('{{ $fila['uuid'] }}')"
+                                        aria-label="{{ ($fila['solicitud'] ?? false) ? 'Revisar la solicitud de plan de' : 'Gestionar la suscripción de' }} {{ $fila['taller'] }}"
                                         class="size-[34px] flex items-center justify-center bg-white border-[1.5px] border-borde rounded-lg text-tinta-suave hover:border-primario">
                                     <x-icono nombre="puntos" tamano="16" trazo="2.4" />
                                 </button>
@@ -121,5 +126,9 @@
 
     @if ($ventana)
         @include('livewire.admin.planes.ventana-de-suscripcion')
+    @endif
+
+    @if ($ventanaDeSolicitud)
+        @include('livewire.admin.planes.ventana-de-solicitud')
     @endif
 </div>

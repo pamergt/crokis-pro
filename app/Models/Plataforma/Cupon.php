@@ -93,6 +93,18 @@ class Cupon extends Model
         };
     }
 
+    /**
+     * Lo que descuenta, en palabras: «20 % de descuento», «Q 50 de descuento en cada cobro» o «2 meses gratis».
+     */
+    public function descripcionDelDescuento(): string
+    {
+        return match ($this->tipo) {
+            TipoDeCupon::Porcentaje => "{$this->valor} % de descuento",
+            TipoDeCupon::MontoFijo => 'Q '.number_format($this->valor / 100, $this->valor % 100 === 0 ? 0 : 2).' de descuento en cada cobro',
+            TipoDeCupon::MesesGratis => $this->valor === 1 ? '1 mes gratis' : "{$this->valor} meses gratis",
+        };
+    }
+
     public function estaAgotado(): bool
     {
         return $this->limite_usos !== null && $this->usos >= $this->limite_usos;

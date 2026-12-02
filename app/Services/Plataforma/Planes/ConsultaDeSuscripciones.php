@@ -55,6 +55,50 @@ final class ConsultaDeSuscripciones
     }
 
     /**
+     * Solicitudes de cambio de plan que esperan que el equipo confirme el pago.
+     * No son suscripciones en curso: no entran en las cifras, los filtros ni la pestaña.
+     */
+    public function totalDeSolicitudes(): int
+    {
+        return $this->solicitudesAbiertas()->count();
+    }
+
+    /**
+     * Las solicitudes abiertas, la más antigua primero, con su taller, su plan,
+     * quién la pidió y su factura pendiente (de ahí sale lo que debe pagar).
+     *
+     * @param  string  $plan  uuid del plan pedido, o vacío para todos
+     * @param  string  $busqueda  parte del nombre o de la ubicación del taller
+     * @return Collection<int, Suscripcion>
+     */
+    public function solicitudes(string $plan, string $busqueda): Collection
+    {
+        $texto = trim($busqueda);
+
+        return $this->solicitudesAbiertas()
+            ->with([
+                'taller:id,uuid,nombre,departamento,municipio_zona',
+                'plan:id,nombre',
+                'solicitadaPor:id,nombre',
+                'facturas' => fn ($facturas) => $facturas->where('estado', 'pendiente'),
+            ])
+            ->when($plan !== '', fn (Builder $consulta) => $consulta->whereIn('plan_id', Plan::query()->withTrashed()->where('uuid', $plan)->select('id')))
+            ->when($texto !== '', function (Builder $consulta) use ($texto): void {
+                $patron = '%'.addcslashes($texto, '\\%_').'%';
+
+                $consulta->whereHas('taller', fn (Builder $taller) => $taller->where(
+                    fn (Builder $coincide) => $coincide
+                        ->where('nombre', 'ilike', $patron)
+                        ->orWhere('departamento', 'ilike', $patron)
+                        ->orWhere('municipio_zona', 'ilike', $patron),
+                ));
+            })
+            ->orderBy('solicitada_at')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
      * Una página de la lista: primero lo que pide atención (pago pendiente, en
      * prueba), luego lo que está al día y al final lo cancelado; dentro de cada
      * grupo, por nombre del taller.
@@ -89,6 +133,16 @@ final class ConsultaDeSuscripciones
             ->get();
 
         return ['filas' => $suscripciones->take($limite), 'hayMas' => $suscripciones->count() > $limite];
+    }
+
+    /**
+     * Las solicitudes abiertas de talleres que existen.
+     *
+     * @return Builder<Suscripcion>
+     */
+    private function solicitudesAbiertas(): Builder
+    {
+        return Suscripcion::query()->solicitudesAbiertas()->whereHas('taller', fn (Builder $taller) => $taller->withoutTrashed());
     }
 
     /**
