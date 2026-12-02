@@ -318,7 +318,7 @@ Tomadas al revisar los flujos A–F de la sección 6 contra lo construido:
 - **Operario en móvil:** el menú sale de sus permisos y es una vista reducida: Inicio con sus entregas y Producción con sus propias tareas. No ve clientes ni finanzas.
 - **IVA:** el taller elige si los precios lo incluyen (por defecto), si se cobra por separado o si no aplica. Con «por separado», el IVA y el redondeo se calculan al registrar el pedido y se congelan con él; el total es lo que debe el cliente. Los reportes de ventas son netos de IVA y el CSV agrega una columna de IVA cuando el periodo lo tiene. Los formatos de fecha y de número de Preferencias se guardan pero todavía no cambian las pantallas.
 - **Inventario:** el consumo de insumos se registra a mano (no hay recetas por servicio).
-- **Retención de la bitácora:** los 24 meses se declaran pero no se purgan solos: la bitácora es de solo inserción y una depuración es un procedimiento de base de datos, no de la aplicación.
+- **Retención de la bitácora:** se conserva 24 meses (configurable con `CROKIS_MESES_DE_BITACORA`, nunca menos de 12). La bitácora sigue siendo de solo inserción; su única salida es `crokis:depurar-bitacora` (el día 1 de cada mes), que declara la depuración en su transacción y solo alcanza registros de más de 12 meses: la base misma rechaza cualquier otro borrado. Cada depuración deja su propia constancia.
 - **Producción:** un trabajo nuevo hereda el responsable de otro trabajo del mismo pedido; si no hay, queda sin responsable.
 - **Asistente de alta:** lo enciende o apaga la función `onboarding.guiado` (Configuración → Funciones del panel admin); sin esa función registrada va activo.
 

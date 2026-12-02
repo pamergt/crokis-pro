@@ -77,7 +77,7 @@ php artisan crokis:crear-admin "Nombre Apellido" correo@crokis.com
 - **Permisos en el servidor.** Cada rol es un conjunto de permisos guardado en la base (`seguridad.rol_permiso`); rutas y acciones los validan siempre, además de ocultar el menú.
 - **Aislamiento entre talleres en dos capas**: scope global de Eloquent y Row-Level Security de PostgreSQL. Una consulta que olvide el filtro tampoco puede leer ni escribir datos de otro taller.
 - **«Entrar como este taller»** (soporte): el equipo interno trabaja dentro de un taller con la identidad de su dueño, con permiso propio (`admin.talleres.entrar_como`) y un motivo escrito. Es una sesión aparte de 60 minutos duros (no se renueva con el uso), atada a ese taller, revocable y que deja de valer si quien la abrió se desactiva. El dueño recibe un aviso, un banner permanente muestra la salida, la bitácora registra a la persona de Crokis y no al dueño, y mientras dura no se cambian contraseña, correo ni equipo, ni se cambia de taller.
-- **Bitácora de solo inserción** (`auditoria.registros`): la base rechaza cualquier `UPDATE` o `DELETE`.
+- **Bitácora de solo inserción** (`auditoria.registros`): la base rechaza cualquier `UPDATE` o `DELETE`. La única salida es la depuración mensual de lo que pasa de 24 meses, y la base solo la admite para registros de más de 12 meses.
 - Cabeceras de seguridad y Content Security Policy con nonce en toda respuesta.
 
 > El rol de PostgreSQL de la aplicación **no debe ser superusuario ni tener `BYPASSRLS`**: esos roles se saltan Row-Level Security. `docker/postgres/init.sql` lo crea bien.

@@ -147,6 +147,33 @@ final class Esquema
     }
 
     /**
+     * La función que rechaza cualquier UPDATE o DELETE de las tablas de solo inserción.
+     *
+     * Una sola excepción, cuidada en tres capas: se puede borrar de `auditoria.registros` cuando la
+     * conexión lo declara (`app.depurando_bitacora = si`, solo lo hace `crokis:depurar-bitacora`) y la
+     * fila tiene más de 12 meses. Aun si la aplicación pidiera otra cosa, la base no suelta lo reciente.
+     */
+    public static function funcionDeSoloInsercion(): void
+    {
+        DB::statement(<<<'SQL'
+            CREATE OR REPLACE FUNCTION auditoria.impedir_modificacion() RETURNS trigger
+            LANGUAGE plpgsql AS $$
+            BEGIN
+                IF TG_OP = 'DELETE'
+                   AND TG_TABLE_SCHEMA = 'auditoria' AND TG_TABLE_NAME = 'registros'
+                   AND current_setting('app.depurando_bitacora', true) = 'si'
+                   AND OLD.created_at < now() - interval '12 months' THEN
+                    RETURN OLD;
+                END IF;
+
+                RAISE EXCEPTION 'La tabla %.% es de solo inserción', TG_TABLE_SCHEMA, TG_TABLE_NAME
+                    USING ERRCODE = 'insufficient_privilege';
+            END;
+            $$
+            SQL);
+    }
+
+    /**
      * Convierte la tabla en un registro de solo inserción: cualquier UPDATE
      * o DELETE falla en la base de datos, venga de donde venga.
      */
@@ -155,15 +182,7 @@ final class Esquema
         $nombre = self::tabla($tabla);
         $disparador = self::identificador(self::nombreCorto($tabla).'_solo_insercion');
 
-        DB::statement(<<<'SQL'
-            CREATE OR REPLACE FUNCTION auditoria.impedir_modificacion() RETURNS trigger
-            LANGUAGE plpgsql AS $$
-            BEGIN
-                RAISE EXCEPTION 'La tabla %.% es de solo inserción', TG_TABLE_SCHEMA, TG_TABLE_NAME
-                    USING ERRCODE = 'insufficient_privilege';
-            END;
-            $$
-            SQL);
+        self::funcionDeSoloInsercion();
 
         DB::statement("DROP TRIGGER IF EXISTS {$disparador} ON {$nombre}");
         DB::statement(

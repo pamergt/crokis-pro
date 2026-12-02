@@ -74,6 +74,12 @@ return [
         'arte_por_taller_mb' => (int) env('CROKIS_ARTE_POR_TALLER_MB', 2048),
     ],
 
+    // La bitácora es de solo inserción; lo que pasa de este plazo lo depura `crokis:depurar-bitacora`
+    // (nunca menos de 12 meses: la base misma lo impide).
+    'auditoria' => [
+        'meses_de_retencion' => (int) env('CROKIS_MESES_DE_BITACORA', 24),
+    ],
+
     'soporte' => [
         'correo' => env('CROKIS_CORREO_SOPORTE', 'hola@crokis.com'),
     ],

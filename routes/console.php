@@ -25,3 +25,6 @@ Schedule::command('crokis:avisar-vencimientos')
     ->timezone('America/Guatemala')
     ->withoutOverlapping(60)
     ->onOneServer();
+
+// La bitácora conserva 24 meses (configurable, nunca menos de 12): el primer día de cada mes se depura lo anterior.
+Schedule::command('crokis:depurar-bitacora')->monthlyOn(1, '03:40')->timezone('America/Guatemala')->withoutOverlapping(60)->onOneServer();
