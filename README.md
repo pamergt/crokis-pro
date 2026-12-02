@@ -85,11 +85,11 @@ php artisan crokis:crear-admin "Nombre Apellido" correo@crokis.com
 ### Lista para producción
 
 - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` con `https`.
-- `SESSION_SECURE_COOKIE=true` (las cookies de sesión, token y dispositivo solo viajan por HTTPS).
+- `SESSION_SECURE_COOKIE=true` (las cookies de sesión, token y dispositivo solo viajan por HTTPS; con `APP_ENV=production` ya queda así por defecto).
 - Un servicio de correo real (`MAIL_*`): sin correo no llegan códigos ni invitaciones.
 - `TRUSTED_PROXIES` con las IP del balanceador o proxy, si hay uno delante: sin eso, los límites por IP se comparten entre todos los visitantes.
 - El servidor web solo debe atender el dominio de `APP_URL` (la aplicación también rechaza cualquier otro `Host`).
-- Cron: `* * * * * php artisan schedule:run` (depura tokens y códigos vencidos).
+- Cron: `* * * * * php artisan schedule:run` (depura tokens y códigos vencidos y manda cada mañana, 07:00 de Guatemala, los avisos de pedidos por vencer y atrasados). Sin el cron esos avisos no salen.
 - PHP con `upload_max_filesize` ≥ 52M y `post_max_size` ≥ 60M (el arte de un pedido llega a 50 MB; fotos y logos, 5 MB). Con PHP-FPM ya lo fija `public/.user.ini`. Si hay Nginx delante, `client_max_body_size 60m;`.
 - `php artisan config:cache route:cache view:cache` en cada despliegue.
 

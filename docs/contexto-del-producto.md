@@ -299,4 +299,21 @@ Estas decisiones se tomaron con el dueño del producto y **prevalecen** sobre el
 - **Saldo de un cliente:** sale de la misma fuente que Finanzas: lo abonado de un pedido nunca pasa de su total.
 - **Asistente de alta:** el dueño de un taller recién activado entra al asistente desde Inicio; «Terminar después» lo deja trabajar esa sesión.
 
-Pendientes que siguen abiertos (sección 12): pasarela de pago, límites definitivos del plan Gratis y vista móvil reducida del Operario. La matriz de roles internos quedó como la dibuja la pantalla «Usuarios internos»: Super-admin y Soporte.
+### Decisiones de producto: flujo y funcionalidad (diciembre 2026)
+
+Tomadas al revisar los flujos A–F de la sección 6 contra lo construido:
+
+- **Programar es mandar a producción (flujo B).** Programar un pedido aprobado en el calendario lo pasa a «En producción». La asignación automática salta los pedidos que todavía esperan su mockup y lo avisa.
+- **El mockup se exige cuando el servicio lo pide.** Un servicio con «Requiere mockup» no entra a producción sin un mockup aprobado por el cliente; los demás sí. El mensaje dice cómo resolverlo, incluso quitar la casilla del servicio.
+- **Fecha de entrega sugerida con la carga real.** Al crear un pedido, la fecha parte de la capacidad del taller (máquinas, horario y lo ya programado) y se recalcula con la cantidad hasta que alguien elige una. Sin datos para estimarla, vale los días de producción del servicio.
+- **Avisos del paso del tiempo.** Un comando diario (07:00 de Guatemala) avisa a la campana y al correo dos días antes de la fecha de entrega y cuando un pedido se atrasa (recordatorio cada 3 días, con tope). Un aviso por persona y pedido; con más de 3 del mismo tipo, un resumen. Por vencer y atrasado comparten la preferencia «Pedido próximo a vencer» de Mi cuenta.
+- **Pagos manuales en la primera versión.** Sin pasarela, el taller pide el cambio de plan (con cupón opcional) y Crokis confirma el pago a mano desde Planes → Suscripciones. El plan vigente no cambia hasta esa confirmación. Bajar a Gratis solo se permite si el uso actual cabe en sus límites.
+- **Límites del plan Gratis:** 2 usuarios, 20 pedidos al mes y 3 máquinas. Usuarios y máquinas se frenan al agregarlos; los pedidos, al registrar o confirmar uno. Los beneficios del plan que se aplican hoy: reportes y soporte prioritario (los tickets entran con prioridad alta). Inventario y capacidad no se restringen por plan en esta versión.
+- **Operario en móvil:** el menú sale de sus permisos y es una vista reducida: Inicio con sus entregas y Producción con sus propias tareas. No ve clientes ni finanzas.
+- **IVA:** los precios incluyen IVA; la preferencia del taller se guarda pero todavía no desglosa el impuesto en pedidos ni reportes.
+- **Inventario:** el consumo de insumos se registra a mano (no hay recetas por servicio).
+- **Retención de la bitácora:** los 24 meses se declaran pero no se purgan solos: la bitácora es de solo inserción y una depuración es un procedimiento de base de datos, no de la aplicación.
+- **Producción:** un trabajo nuevo hereda el responsable de otro trabajo del mismo pedido; si no hay, queda sin responsable.
+- **Asistente de alta:** lo enciende o apaga la función `onboarding.guiado` (Configuración → Funciones del panel admin); sin esa función registrada va activo.
+
+Pendientes que siguen abiertos (sección 12): la pasarela de pago automática (hoy el pago se confirma a mano), el desglose del IVA y restringir por plan las funciones de inventario y capacidad. Los límites del plan Gratis y la vista móvil del Operario quedaron decididos arriba. La matriz de roles internos quedó como la dibuja la pantalla «Usuarios internos»: Super-admin y Soporte.
