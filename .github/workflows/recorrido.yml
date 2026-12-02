@@ -1,0 +1,56 @@
+name: Recorrido de navegador
+
+# Manual: levanta la aplicación con los datos de demostración y la recorre con cada rol
+# (escritorio y móvil) buscando errores 5xx, errores de consola y textos de error.
+# No bloquea los pull requests; se lanza a mano desde la pestaña Actions antes de un despliegue.
+on:
+  workflow_dispatch:
+
+jobs:
+  recorrido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependencias y assets
+        run: |
+          composer install --no-interaction --no-progress
+          npm ci
+          npm run build
+      - name: Base de datos y aplicación
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f docker/postgres/init.sql
+          cp .env.example .env
+          php artisan key:generate
+          sed -i 's#^APP_URL=.*#APP_URL=http://127.0.0.1:8000#' .env
+          php artisan migrate --seed --force
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          sleep 5
+      - name: Navegador
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Recorrido
+        run: |
+          for cuenta in "paolo@monobranding.gt /" "luis@monobranding.gt /" "marta@monobranding.gt /" "mynor@serigrafiaelquetzal.gt /" "julio@crokis.com /admin" "carlos@crokis.com /admin"; do
+            set -- $cuenta
+            node tests/e2e/recorrido.mjs "$1" "$2" --max=40
+            node tests/e2e/recorrido.mjs "$1" "$2" --ancho=390 --alto=844 --max=25
+          done

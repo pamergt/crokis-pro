@@ -120,10 +120,23 @@ php artisan test          # pruebas (base crokis_test)
 vendor/bin/pint           # formato de código
 ```
 
+**Recorrido de navegador** (`tests/e2e/recorrido.mjs`): entra con cada cuenta de demostración, sigue los enlaces y avisa de errores 5xx, de consola o textos de error. Con la app corriendo y `npm i --no-save playwright && npx playwright install chromium`:
+
+```bash
+node tests/e2e/recorrido.mjs paolo@monobranding.gt /              # escritorio
+node tests/e2e/recorrido.mjs julio@crokis.com /admin --ancho=390 --alto=844 --max=25
+```
+
+También hay un flujo manual en GitHub (Actions → «Recorrido de navegador») para correrlo antes de un despliegue.
+
 Las convenciones del proyecto (idioma del código, tenencia, permisos y cómo portar una pantalla del diseño) están en [`CLAUDE.md`](CLAUDE.md). El contexto de negocio, en [`docs/contexto-del-producto.md`](docs/contexto-del-producto.md).
 
 ## Estado
 
-**Fase 1:** base del proyecto, base de datos completa, login tokenizado, usuarios, roles y permisos, shell del workspace y del panel, pantallas de acceso, Inicio, Configuración del taller, Mi cuenta y Usuarios internos.
+Están construidos todos los módulos del documento de contexto:
 
-**Siguientes fases**, en el orden del documento de contexto: catálogo, clientes y máquinas → pedidos → producción → entregas → inventario, finanzas y reportes → panel admin (talleres, planes, soporte, configuración) → facturación del plan. Los módulos pendientes ya tienen su lugar en el menú, sus tablas y sus permisos.
+- **Workspace del taller:** Inicio, Pedidos (lista, tablero, detalle, crear y entregas), Producción, Catálogo, Máquinas y capacidad, Inventario, Clientes, Finanzas (cobros y gastos), Reportes, Configuración, Mi cuenta, Ayuda y el asistente de alta.
+- **Panel admin de Crokis:** Dashboard, Talleres (con «Entrar como este taller»), Soporte, Usuarios internos, Planes (planes, cupones y suscripciones) y Configuración (general, correos, funciones, auditoría y transportistas).
+- **Ciclo de cobro manual:** solicitud de plan, renovación, factura imprimible, pago vencido y solo lectura. Sin pasarela de pago todavía.
+
+Lo que sigue abierto, y por qué, está en [`docs/pendientes.md`](docs/pendientes.md). Cómo publicarlo, en [`docs/despliegue.md`](docs/despliegue.md).
