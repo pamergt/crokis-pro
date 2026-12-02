@@ -48,7 +48,7 @@ final class VentasDelPeriodo
             ->selectRaw('(p.entregado_at at time zone ?)::date as dia', [$zona])
             ->selectRaw('count(*) as pedidos')
             ->selectRaw('count(*) filter (where (p.entregado_at at time zone ?)::date <= p.fecha_entrega) as a_tiempo', [$zona])
-            ->when($conMontos, static fn ($consulta) => $consulta->selectRaw('sum(p.total_centavos) as ventas'))
+            ->when($conMontos, static fn ($consulta) => $consulta->selectRaw('sum(p.total_centavos - p.iva_centavos) as ventas'))
             ->groupBy('dia')
             ->get()
             ->mapWithKeys(static fn (object $fila): array => [$fila->dia => [

@@ -35,7 +35,7 @@ final class DesgloseDeVentas
             ->leftJoin('catalogo.categorias as c', 'c.id', '=', 's.categoria_id')
             ->leftJoin('catalogo.tecnicas as t', 't.id', '=', 'c.tecnica_id')
             ->selectRaw("coalesce(t.nombre, c.nombre, 'Sin técnica') as tecnica, count(*) as pedidos, coalesce(min(t.orden), 1000) as orden")
-            ->when($conMontos, static fn (Builder $consulta) => $consulta->selectRaw('sum(p.total_centavos) as ventas'))
+            ->when($conMontos, static fn (Builder $consulta) => $consulta->selectRaw('sum(p.total_centavos - p.iva_centavos) as ventas'))
             ->groupByRaw("coalesce(t.nombre, c.nombre, 'Sin técnica')")
             ->get();
 
@@ -104,7 +104,7 @@ final class DesgloseDeVentas
     public function origen(Taller $taller, PeriodoDeReporte $periodo): OrigenDeVentas
     {
         $porCliente = ConsultaDeCompletados::delPeriodo($taller, $periodo)
-            ->selectRaw('p.cliente_id, sum(p.total_centavos) as ventas')
+            ->selectRaw('p.cliente_id, sum(p.total_centavos - p.iva_centavos) as ventas')
             ->selectRaw(
                 '(exists (select 1 from ventas.pedidos h where h.taller_id = p.taller_id and h.cliente_id = p.cliente_id '
                 .'and h.deleted_at is null and h.estado = ? and h.entregado_at < ?))::int as repite',

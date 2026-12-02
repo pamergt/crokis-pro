@@ -55,6 +55,20 @@ class ReporteDelTallerTest extends PruebaDeReportes
         $this->assertSame([67, 34], $cifras['Entregas a tiempo']);
     }
 
+    public function test_las_ventas_son_netas_de_iva_cuando_el_taller_lo_cobra_por_separado(): void
+    {
+        $cliente = $this->cliente('Colegio Belén');
+
+        // Un pedido con IVA por separado: el total es lo que debe el cliente, la venta es lo que queda sin el impuesto.
+        $conIva = $this->venta($cliente, '2026-09-02 15:00:00', 1_120_000);
+        $conIva->forceFill(['iva_centavos' => 120_000])->save();
+        $this->venta($cliente, '2026-09-03 09:00:00', 500_000);
+
+        $cifras = $this->cifras(RangoDeReporte::Dias7);
+
+        $this->assertSame(1_500_000, $cifras['Ventas'][0]);
+    }
+
     public function test_una_entrega_cuenta_el_dia_en_que_ocurrio_en_hora_de_guatemala(): void
     {
         $cliente = $this->cliente('Colegio Belén');
