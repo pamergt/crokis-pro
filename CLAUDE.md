@@ -16,7 +16,7 @@ php artisan test                  # usa la base crokis_test
 vendor/bin/pint                   # formato
 ```
 
-Cuentas de demostración (solo en local, contraseña `CrokisDemo2026`): `paolo@monobranding.gt` (Dueño), `luis@monobranding.gt` (Gerente), `marta@monobranding.gt` (Ventas), `sofia@elquetzal.gt` (tres talleres), `mynor@elquetzal.gt` (Operario), `julio@crokis.com` (Super-admin), `carlos@crokis.com` (Soporte). Con `MAIL_MAILER=log`, el código de verificación sale en `storage/logs/laravel.log`.
+Cuentas de demostración (solo en local, contraseña `CrokisDemo2026`): `paolo@monobranding.gt` (Dueño), `luis@monobranding.gt` (Gerente), `marta@monobranding.gt` (Ventas), `sofia@elquetzal.gt` (tres talleres), `mynor@serigrafiaelquetzal.gt` (Operario), `julio@crokis.com` (Super-admin), `carlos@crokis.com` (Soporte). Con `MAIL_MAILER=log`, el código de verificación sale en `storage/logs/laravel.log`.
 
 ## Idioma del código
 
