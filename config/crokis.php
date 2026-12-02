@@ -37,6 +37,8 @@ return [
         'dispositivo' => [
             'cookie' => 'crokis_dispositivo',
             'dias_confianza' => (int) env('CROKIS_DIAS_DISPOSITIVO', 30),
+            // El equipo interno entra a los datos de todos los talleres: su dispositivo de confianza dura menos.
+            'dias_confianza_interno' => (int) env('CROKIS_DIAS_DISPOSITIVO_INTERNO', 7),
         ],
 
         // Token de sesión: la cookie guarda el token, la base solo su hash.
@@ -62,6 +64,14 @@ return [
 
         // Dominio que deben tener los correos del equipo interno. Vacío = cualquiera.
         'dominio_interno' => env('CROKIS_DOMINIO_INTERNO', 'crokis.com'),
+    ],
+
+    // Topes de uso razonable por taller: protegen el almacenamiento y la base de un abuso o un descuido.
+    'topes' => [
+        // Pedidos guardados como borrador que un taller puede tener a la vez.
+        'borradores_por_taller' => (int) env('CROKIS_BORRADORES_POR_TALLER', 30),
+        // Arte de los pedidos (archivos de diseño) que un taller puede guardar en total.
+        'arte_por_taller_mb' => (int) env('CROKIS_ARTE_POR_TALLER_MB', 2048),
     ],
 
     'soporte' => [

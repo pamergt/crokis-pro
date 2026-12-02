@@ -46,7 +46,7 @@ final class GestorDispositivos
     public function confiar(Usuario $usuario, Request $request): DispositivoConfianza
     {
         $plano = Str::random(self::LARGO_TOKEN);
-        $dias = (int) config('crokis.acceso.dispositivo.dias_confianza');
+        $dias = (int) config($usuario->esInterno() ? 'crokis.acceso.dispositivo.dias_confianza_interno' : 'crokis.acceso.dispositivo.dias_confianza');
 
         $dispositivo = DispositivoConfianza::query()->create([
             'usuario_id' => $usuario->getKey(),

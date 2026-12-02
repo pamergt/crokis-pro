@@ -343,6 +343,24 @@ class EntregasEnvioTest extends PruebaDeEntregas
             ->assertDontSee('{fecha}');
     }
 
+    public function test_la_variable_saldo_sale_en_el_formato_de_numero_del_taller_y_solo_para_quien_ve_cobros(): void
+    {
+        $this->taller->forceFill(['formato_numero' => '1.234,56'])->save();
+        $this->contexto()->usarTaller($this->taller);
+        PlantillaMensaje::query()->create([
+            'taller_id' => $this->taller->getKey(), 'clave' => 'listo', 'etiqueta' => 'Listo para entrega',
+            'texto' => 'Saldo: {saldo}.',
+        ]);
+        $pedido = $this->pedido();
+        $esperado = 'Q '.number_format($pedido->total_centavos / 100, 2, ',', '.');
+
+        $this->panel($this->duenio)->dispatch('abrir-envio', pedido: $pedido->uuid)->assertSee('Saldo: '.$esperado.'.');
+
+        // Quien no ve cobros (un Operario) arma el mensaje sin el saldo: ni el número ni la llave suelta.
+        $operario = $this->crearMiembro($this->taller, ClaveRol::Operario);
+        $this->panel($operario)->dispatch('abrir-envio', pedido: $pedido->uuid)->assertDontSee($esperado)->assertDontSee('{saldo}');
+    }
+
     public function test_un_envio_nacional_sin_guia_no_se_puede_enviar_por_whatsapp(): void
     {
         $pedido = $this->pedido();

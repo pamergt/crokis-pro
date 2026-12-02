@@ -13,7 +13,10 @@ use App\Models\Ventas\Cliente;
 use App\Models\Ventas\Pedido;
 use App\Models\Ventas\PedidoHistorial;
 use App\Models\Ventas\PrecioCliente;
+use App\Services\Pedidos\ArteDelPedido;
 use App\Services\Pedidos\RegistradorDePedidos;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -195,6 +198,44 @@ class RegistradorDePedidosTest extends TestCase
         $this->assertSame($pedido->getKey(), $registro->sujeto_id);
         $this->assertSame(3800, $registro->datos['renglones'][0]['catalogo_centavos']);
         $this->assertSame(1, $registro->datos['renglones'][0]['aplicado_centavos']);
+    }
+
+    public function test_un_taller_no_acumula_borradores_sin_fin(): void
+    {
+        config(['crokis.topes.borradores_por_taller' => 2]);
+
+        $this->registrar(10, borrador: true);
+        $this->registrar(10, borrador: true);
+
+        try {
+            $this->registrar(10, borrador: true);
+            $this->fail('El tercer borrador pasa el tope.');
+        } catch (ValidationException $excepcion) {
+            $this->assertStringContainsString('2 borradores', $excepcion->errors()['borradores'][0]);
+        }
+
+        // Los pedidos registrados no cuentan como borradores.
+        $this->assertSame(EstadoPedido::Recibido, $this->registrar(10)->estado);
+    }
+
+    public function test_el_arte_de_un_taller_tiene_un_tope_total(): void
+    {
+        Storage::fake('local');
+        config(['crokis.topes.arte_por_taller_mb' => 1]);
+        $pedido = $this->registrar(10);
+        $item = $pedido->items()->firstOrFail();
+        $arte = app(ArteDelPedido::class);
+
+        $arte->guardar($pedido, $item, [UploadedFile::fake()->create('uno.pdf', 600)], $this->actor);
+
+        try {
+            $arte->guardar($pedido, $item, [UploadedFile::fake()->create('dos.pdf', 600)], $this->actor);
+            $this->fail('El segundo archivo pasa el tope de almacenamiento.');
+        } catch (ValidationException $excepcion) {
+            $this->assertStringContainsString('límite de almacenamiento', $excepcion->errors()['arte'][0]);
+        }
+
+        $this->assertSame(1, $item->archivos()->count());
     }
 
     private function limitarPedidosDelMes(?int $limite): void

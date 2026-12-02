@@ -53,6 +53,8 @@ final class ArteDelPedido
             throw ValidationException::withMessages(['arte' => 'Ese producto no es de este pedido.']);
         }
 
+        $this->exigirEspacio($pedido, $archivos);
+
         $guardados = [];
 
         try {
@@ -112,5 +114,30 @@ final class ArteDelPedido
         DB::transaction(fn () => $archivo->delete());
 
         Storage::disk(self::DISCO)->delete($archivo->ruta);
+    }
+
+    /**
+     * El arte de un taller tiene un tope total (el archivo grande de un pedido cuenta igual que mil chicos).
+     *
+     * @param  list<UploadedFile>  $archivos
+     *
+     * @throws ValidationException
+     */
+    private function exigirEspacio(Pedido $pedido, array $archivos): void
+    {
+        $limite = (int) config('crokis.topes.arte_por_taller_mb') * 1_048_576;
+
+        if ($limite <= 0) {
+            return;
+        }
+
+        $usado = (int) ArchivoArte::query()->where('taller_id', $pedido->taller_id)->sum('tamano_bytes');
+        $nuevo = array_sum(array_map(static fn (UploadedFile $archivo): int => (int) $archivo->getSize(), $archivos));
+
+        if ($usado + $nuevo > $limite) {
+            throw ValidationException::withMessages([
+                'arte' => 'Tu taller llegó al límite de almacenamiento de arte ('.(int) config('crokis.topes.arte_por_taller_mb').' MB). Escribinos desde Ayuda para ampliarlo.',
+            ]);
+        }
     }
 }

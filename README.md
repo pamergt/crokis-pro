@@ -71,7 +71,7 @@ php artisan crokis:crear-admin "Nombre Apellido" correo@crokis.com
 ## Seguridad
 
 - **Login tokenizado.** Al iniciar sesión se emite un token aleatorio que viaja en una cookie cifrada, `HttpOnly` y `SameSite`. La base guarda solo su SHA-256 (`seguridad.tokens_sesion`) y cada petición se valida contra esa fila: cerrar sesión, cambiar la contraseña o desactivar a alguien revoca sus sesiones al instante.
-- **Verificación en dos pasos por dispositivo.** Un navegador nuevo pide un código de 6 dígitos enviado al correo (5 minutos de vigencia, 5 intentos). Después queda como dispositivo de confianza durante 30 días.
+- **Verificación en dos pasos por dispositivo.** Un navegador nuevo pide un código de 6 dígitos enviado al correo (5 minutos de vigencia, 5 intentos). Después queda como dispositivo de confianza durante 30 días (7 para el equipo interno de Crokis, que entra a los datos de todos los talleres).
 - **Bloqueo por intentos.** Cinco contraseñas incorrectas bloquean ese correo 15 minutos; un dispositivo de confianza lleva su propio contador, así nadie deja afuera a otra persona equivocándose a propósito. El mensaje de error nunca revela si un correo existe.
 - **Sin registro abierto.** Las cuentas nacen de una invitación con enlace de un solo uso, que se anula si desactivan a la persona. A una cuenta que ya existe nunca se le cambia la contraseña desde una invitación.
 - **Permisos en el servidor.** Cada rol es un conjunto de permisos guardado en la base (`seguridad.rol_permiso`); rutas y acciones los validan siempre, además de ocultar el menú.

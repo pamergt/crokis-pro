@@ -134,7 +134,13 @@
                     <div x-show="abierto" x-cloak x-transition.opacity.duration.120ms
                          class="absolute z-40 top-full right-0 lg:mt-[10px] w-[262px] bg-white border border-borde rounded-[14px] shadow-flotante overflow-hidden">
                         <div class="flex items-center gap-[11px] px-4 py-[15px] border-b border-borde">
-                            <span class="size-[38px] flex-none rounded-[10px] bg-primario-suave flex items-center justify-center text-[13px] font-semibold text-primario">{{ $taller->iniciales() }}</span>
+                            <span class="size-[38px] flex-none rounded-[10px] bg-primario-suave flex items-center justify-center overflow-hidden text-[13px] font-semibold text-primario">
+                                @if ($taller->logo_ruta)
+                                    <img src="{{ asset('storage/'.$taller->logo_ruta) }}" alt="" class="size-full object-contain">
+                                @else
+                                    {{ $taller->iniciales() }}
+                                @endif
+                            </span>
                             <div class="flex flex-col gap-0.5 min-w-0">
                                 <span class="text-[14px] font-semibold text-tinta">{{ $taller->nombre }}</span>
                                 <span class="text-[12.5px] text-gris">{{ $usuario->nombre }}@if ($rolCorto) · {{ $rolCorto }}@endif</span>

@@ -289,7 +289,7 @@ Estas decisiones se tomaron con el dueño del producto y **prevalecen** sobre el
 - **Base de datos:** PostgreSQL (no MySQL), organizada en un esquema por dominio (`seguridad`, `plataforma`, `ventas`…). Aislamiento entre talleres por `taller_id` con scope global de Eloquent y Row-Level Security de PostgreSQL.
 - **Stack:** Laravel 13, Livewire 4, Tailwind CSS 4.
 - **Idioma del código:** dominio en español (tablas, modelos, componentes); lo propio del framework en inglés.
-- **Login tokenizado:** token de sesión hasheado en la base y revocable por dispositivo; código de 6 dígitos por correo solo cuando el dispositivo es nuevo; dispositivos de confianza por 30 días.
+- **Login tokenizado:** token de sesión hasheado en la base y revocable por dispositivo; código de 6 dígitos por correo solo cuando el dispositivo es nuevo; dispositivos de confianza por 30 días (7 para el equipo interno).
 - **Roles:** los seis del diseño (cuatro de taller, dos internos), cada uno como conjunto de permisos guardado en la base.
 - **Varios talleres por persona:** una persona puede pertenecer a varios talleres con un rol en cada uno (`seguridad.membresias`), y elige con cuál trabajar en «Elegí tu taller». Reemplaza el `taller_id` único por usuario de la sección 8.
 - **Entrega por fases:** primero base, acceso, shell, Inicio, Configuración del taller, Mi cuenta y Usuarios internos; después los módulos en el orden de la sección 11.

@@ -86,6 +86,8 @@ final class RegistradorDePedidos
             // Con el taller bloqueado, dos pedidos a la vez tampoco se pasan del cupo del mes.
             if (! $borrador) {
                 $this->limites->exigirCupoDePedido($taller);
+            } else {
+                $this->exigirCupoDeBorradores($taller);
             }
 
             $taller->newQuery()->whereKey($taller->getKey())->update(['siguiente_numero_pedido' => $numero + 1]);
@@ -131,6 +133,22 @@ final class RegistradorDePedidos
         }
 
         return $pedido;
+    }
+
+    /**
+     * Los borradores no cuentan para el plan, pero tampoco se acumulan sin fin: cada uno gasta un número de pedido.
+     *
+     * @throws ValidationException
+     */
+    private function exigirCupoDeBorradores(Taller $taller): void
+    {
+        $maximo = (int) config('crokis.topes.borradores_por_taller');
+
+        if ($maximo > 0 && Pedido::query()->where('taller_id', $taller->getKey())->where('estado', EstadoPedido::Borrador->value)->count() >= $maximo) {
+            throw ValidationException::withMessages([
+                'borradores' => "Tenés {$maximo} borradores guardados. Registrá o eliminá alguno antes de guardar otro.",
+            ]);
+        }
     }
 
     /**
