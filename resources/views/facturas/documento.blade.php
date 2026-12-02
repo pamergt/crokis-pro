@@ -1,7 +1,8 @@
 {{--
-    La factura de la suscripción del taller, para leer en pantalla, imprimir o guardar como PDF
-    desde el navegador. `$factura` sale de DocumentoDeFactura. En pantalla es una hoja sobre fondo
-    gris; al imprimir (`print:`) queda solo la hoja, sin la barra de acciones.
+    El comprobante de cobro de la suscripción del taller, para leer en pantalla, imprimir o guardar
+    como PDF desde el navegador. NO es una factura electrónica (FEL): por eso no se titula «Factura»
+    y al pie lleva la leyenda que lo aclara. `$factura` sale de DocumentoDeFactura. En pantalla es
+    una hoja sobre fondo gris; al imprimir (`print:`) queda solo la hoja, sin la barra de acciones.
 --}}
 @php
     $estados = [
@@ -12,7 +13,7 @@
     $anulada = $factura['estado'] === 'anulada';
 @endphp
 
-<x-layouts.base :titulo="'Factura '.$factura['numero']" cuerpo="bg-superficie print:bg-white">
+<x-layouts.base :titulo="'Comprobante de cobro '.$factura['numero']" cuerpo="bg-superficie print:bg-white">
     <div class="min-h-dvh px-4 py-5 lg:py-8 leading-[normal]">
         <div class="w-full max-w-[760px] mx-auto flex flex-col gap-4">
 
@@ -29,20 +30,21 @@
                 </button>
             </div>
 
-            <article aria-labelledby="factura-titulo"
+            <article aria-labelledby="comprobante-titulo"
                      class="flex flex-col gap-6 p-5 lg:p-10 bg-white border border-borde rounded-[14px] print:border-0 print:rounded-none print:p-0">
 
                 {{-- Encabezado --}}
                 <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 pb-5 border-b border-borde">
                     <img src="{{ asset('img/crokis-pro.png') }}" alt="{{ $factura['emisor']['nombre'] }}" class="h-8 w-auto block">
                     <div class="flex flex-col items-start lg:items-end gap-[6px]">
-                        <h1 id="factura-titulo" class="m-0 text-[21px] font-semibold tracking-[-.01em] leading-tight">Factura {{ $factura['numero'] }}</h1>
+                        <h1 id="comprobante-titulo" class="m-0 text-[21px] font-semibold tracking-[-.01em] leading-tight">Comprobante de cobro</h1>
+                        <p class="m-0 text-[13px] text-tinta-suave">Referencia <strong class="font-semibold text-tinta tabular-nums">{{ $factura['numero'] }}</strong></p>
                         <span class="inline-flex px-[10px] py-1 rounded-full text-[11.5px] font-semibold {{ $estados[$factura['estado']] ?? 'bg-superficie text-gris' }}">{{ $factura['etiqueta'] }}</span>
                     </div>
                 </header>
 
                 @if ($anulada)
-                    <p role="note" class="m-0 px-[14px] py-[11px] rounded-[10px] bg-coral-suave border border-coral-borde text-[13px] leading-normal text-coral-fuerte">Esta factura está anulada: no hay nada que pagar por ella.</p>
+                    <p role="note" class="m-0 px-[14px] py-[11px] rounded-[10px] bg-coral-suave border border-coral-borde text-[13px] leading-normal text-coral-fuerte">Este comprobante está anulado: no hay nada que pagar por él.</p>
                 @endif
 
                 {{-- Fechas --}}
@@ -69,13 +71,19 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <section aria-labelledby="factura-emisor" class="flex flex-col gap-1">
                         <h2 id="factura-emisor" class="m-0 text-[11.5px] font-medium text-gris">Emite</h2>
-                        <span class="text-[14px] font-semibold text-tinta">{{ $factura['emisor']['nombre'] }}</span>
+                        <span class="text-[14px] font-semibold text-tinta [overflow-wrap:anywhere]">{{ $factura['emisor']['razonSocial'] ?? $factura['emisor']['nombre'] }}</span>
+                        @if ($factura['emisor']['nit'])
+                            <span class="text-[13px] text-tinta-suave">NIT {{ $factura['emisor']['nit'] }}</span>
+                        @endif
+                        @if ($factura['emisor']['direccion'])
+                            <span class="text-[13px] text-tinta-suave [overflow-wrap:anywhere]">{{ $factura['emisor']['direccion'] }}</span>
+                        @endif
                         @foreach ($factura['emisor']['datos'] as $dato)
                             <span class="text-[13px] text-tinta-suave [overflow-wrap:anywhere]">{{ $dato }}</span>
                         @endforeach
                     </section>
                     <section aria-labelledby="factura-receptor" class="flex flex-col gap-1">
-                        <h2 id="factura-receptor" class="m-0 text-[11.5px] font-medium text-gris">Facturada a</h2>
+                        <h2 id="factura-receptor" class="m-0 text-[11.5px] font-medium text-gris">Cobrado a</h2>
                         <span class="text-[14px] font-semibold text-tinta">{{ $factura['receptor']['nombre'] }}</span>
                         @if ($factura['receptor']['nit'])
                             <span class="text-[13px] text-tinta-suave">NIT {{ $factura['receptor']['nit'] }}</span>
@@ -105,9 +113,18 @@
                     </dl>
                 </section>
 
-                <p class="m-0 pt-4 border-t border-borde-suave text-[12px] leading-normal text-gris text-pretty">
-                    Cobro de la suscripción de tu taller a {{ $factura['emisor']['nombre'] }}. Los montos están en quetzales (Q); el total incluye el IVA detallado arriba.
-                </p>
+                {{-- Cómo pagar: solo mientras el cobro está pendiente. Texto plano, escapado, con sus saltos de línea. --}}
+                @if ($factura['instrucciones'])
+                    <section aria-labelledby="comprobante-pago" class="flex flex-col gap-[6px] px-[14px] py-3 rounded-[10px] bg-superficie-clara border border-borde">
+                        <h2 id="comprobante-pago" class="m-0 text-[13px] font-semibold text-tinta">Cómo pagar</h2>
+                        <p class="m-0 text-[13px] leading-[1.55] text-tinta [overflow-wrap:anywhere] whitespace-pre-line">{{ $factura['instrucciones'] }}</p>
+                    </section>
+                @endif
+
+                <div class="flex flex-col gap-1 pt-4 border-t border-borde-suave text-[12px] leading-normal text-gris text-pretty">
+                    <p class="m-0">Cobro de la suscripción de tu taller a {{ $factura['emisor']['nombre'] }}. Los montos están en quetzales (Q); el total incluye el IVA detallado arriba.</p>
+                    <p class="m-0 font-medium text-tinta-suave">{{ $factura['leyenda'] }}</p>
+                </div>
             </article>
         </div>
     </div>

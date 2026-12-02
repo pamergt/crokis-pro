@@ -31,6 +31,20 @@ final class Ajustes
 
     public const REMITENTE_CORREO = 'remitente_correo';
 
+    public const RAZON_SOCIAL = 'razon_social';
+
+    public const NIT = 'nit';
+
+    public const DIRECCION_FISCAL = 'direccion_fiscal';
+
+    /** Cómo se le paga a Crokis (banco, cuenta, a nombre de…): texto plano con saltos de línea. */
+    public const INSTRUCCIONES_DE_PAGO = 'instrucciones_de_pago';
+
+    /** Lo que dice al pie el comprobante de cobro; sin ajuste, vale {@see self::LEYENDA_POR_DEFECTO}. */
+    public const LEYENDA_DEL_COMPROBANTE = 'leyenda_del_comprobante';
+
+    public const LEYENDA_POR_DEFECTO = 'Comprobante de cobro. No es una factura electrónica (FEL); la factura se emite por separado.';
+
     private const CLAVE_DE_CACHE = 'plataforma.ajustes';
 
     /** Segundos que dura la caché si nadie la invalida (por ejemplo, un cambio hecho desde la consola). */

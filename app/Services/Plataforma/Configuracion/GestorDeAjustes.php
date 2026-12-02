@@ -27,6 +27,32 @@ final class GestorDeAjustes
         Ajustes::LOGO_RUTA => 'logo',
         Ajustes::REMITENTE_NOMBRE => 'nombre del remitente',
         Ajustes::REMITENTE_CORREO => 'correo del remitente',
+        Ajustes::RAZON_SOCIAL => 'razón social',
+        Ajustes::NIT => 'NIT',
+        Ajustes::DIRECCION_FISCAL => 'dirección fiscal',
+        Ajustes::INSTRUCCIONES_DE_PAGO => 'instrucciones de pago',
+        Ajustes::LEYENDA_DEL_COMPROBANTE => 'leyenda del comprobante',
+    ];
+
+    /** Los ajustes del grupo «Facturación y cobros»: dejan su propio evento en la bitácora. */
+    private const FACTURACION = [
+        Ajustes::RAZON_SOCIAL,
+        Ajustes::NIT,
+        Ajustes::DIRECCION_FISCAL,
+        Ajustes::INSTRUCCIONES_DE_PAGO,
+        Ajustes::LEYENDA_DEL_COMPROBANTE,
+    ];
+
+    /** Textos largos o libres: la bitácora dice que cambiaron, pero no guarda lo que decían. */
+    private const SIN_VALOR_EN_BITACORA = [
+        Ajustes::DIRECCION_FISCAL,
+        Ajustes::INSTRUCCIONES_DE_PAGO,
+        Ajustes::LEYENDA_DEL_COMPROBANTE,
+    ];
+
+    /** Lo que vale un ajuste mientras nadie lo escribió, para no contar como cambio guardarlo igual. */
+    private const POR_DEFECTO = [
+        Ajustes::LEYENDA_DEL_COMPROBANTE => Ajustes::LEYENDA_POR_DEFECTO,
     ];
 
     public function __construct(
@@ -35,9 +61,10 @@ final class GestorDeAjustes
     ) {}
 
     /**
-     * Configuración → General: datos de Crokis y, si viene, el logo nuevo.
+     * Configuración → General: datos de Crokis, datos de facturación y cobros y, si viene, el
+     * logo nuevo. Todo se aplica junto o nada, y cada grupo deja su propia entrada en la bitácora.
      *
-     * @param  array{nombre_plataforma: string, telefono_soporte: string, correo_general: string, correo_soporte: string}  $datos
+     * @param  array<string, string>  $datos  ajuste → valor nuevo: nombre, teléfono y correos de Crokis y los cinco de facturación
      * @return list<string> lo que cambió, en palabras («correo de soporte»)
      */
     public function guardarGeneral(array $datos, ?UploadedFile $logo, Usuario $actor): array
@@ -49,13 +76,24 @@ final class GestorDeAjustes
             throw new RuntimeException('No se pudo guardar el logo de la plataforma.');
         }
 
+        $facturacion = array_intersect_key($datos, array_flip(self::FACTURACION));
+        $general = array_diff_key($datos, $facturacion);
+
         try {
-            $cambios = $this->aplicar(
-                [...$datos, ...($nuevo !== null ? [Ajustes::LOGO_RUTA => $nuevo] : [])],
-                'configuracion.general',
-                'Cambió la configuración general de la plataforma',
-                $actor,
-            );
+            $cambios = DB::transaction(fn (): array => [
+                ...$this->aplicar(
+                    [...$general, ...($nuevo !== null ? [Ajustes::LOGO_RUTA => $nuevo] : [])],
+                    'configuracion.general',
+                    'Cambió la configuración general de la plataforma',
+                    $actor,
+                ),
+                ...$this->aplicar(
+                    $facturacion,
+                    'configuracion.facturacion',
+                    'Cambió los datos de facturación y cobros de la plataforma',
+                    $actor,
+                ),
+            ]);
         } catch (Throwable $error) {
             if ($nuevo !== null) {
                 Storage::disk(self::DISCO_LOGO)->delete($nuevo);
@@ -91,7 +129,7 @@ final class GestorDeAjustes
         $actuales = $this->ajustes->todos();
         $cambios = array_filter(
             $nuevos,
-            static fn (string $valor, string $clave): bool => ($actuales[$clave] ?? null) !== $valor,
+            static fn (string $valor, string $clave): bool => (string) ($actuales[$clave] ?? self::POR_DEFECTO[$clave] ?? '') !== $valor,
             ARRAY_FILTER_USE_BOTH,
         );
 
@@ -101,7 +139,9 @@ final class GestorDeAjustes
 
         $etiquetas = array_map(static fn (string $clave): string => self::ETIQUETAS[$clave], array_keys($cambios));
 
-        DB::transaction(function () use ($cambios, $actuales, $evento, $descripcion, $etiquetas, $actor): void {
+        $conValor = array_diff_key($cambios, array_flip(self::SIN_VALOR_EN_BITACORA));
+
+        DB::transaction(function () use ($cambios, $conValor, $actuales, $evento, $descripcion, $etiquetas, $actor): void {
             $this->ajustes->escribir($cambios);
 
             $this->bitacora->registrar(
@@ -110,8 +150,9 @@ final class GestorDeAjustes
                 $descripcion,
                 'Cambió: '.implode(', ', $etiquetas).'.',
                 datos: [
-                    'antes' => array_intersect_key($actuales, $cambios),
-                    'despues' => $cambios,
+                    'campos' => array_keys($cambios),
+                    'antes' => array_intersect_key($actuales, $conValor),
+                    'despues' => $conValor,
                 ],
                 actor: $actor,
             );

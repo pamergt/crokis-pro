@@ -60,5 +60,33 @@
         @endif
     </x-admin-configuracion.tarjeta>
 
+    @if ($hayFacturacion)
+        <x-admin-configuracion.tarjeta titulo="Facturación y cobros">
+            <x-admin-configuracion.nota>El comprobante de cobro que reciben los talleres no es una factura electrónica (FEL): la factura legal se emite por separado, con un certificador autorizado por la SAT.</x-admin-configuracion.nota>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                @if ($visibles['razonSocial'])
+                    <x-admin-configuracion.campo id="cf-razon" etiqueta="Razón social" wire:model="razonSocial" placeholder="Nombre legal de quien cobra" autocomplete="off" :editable="$editando" :error="$errors->first('razonSocial')" />
+                @endif
+                @if ($visibles['nit'])
+                    <x-admin-configuracion.campo id="cf-nit" etiqueta="NIT" wire:model="nit" placeholder="2841902-6" autocomplete="off" :editable="$editando" :error="$errors->first('nit')" />
+                @endif
+                @if ($visibles['direccionFiscal'])
+                    <x-admin-configuracion.campo id="cf-direccion" etiqueta="Dirección fiscal" wire:model="direccionFiscal" placeholder="Calle, zona y ciudad" autocomplete="off" :editable="$editando" :error="$errors->first('direccionFiscal')" class="lg:col-span-2" />
+                @endif
+            </div>
+
+            @if ($visibles['instruccionesDePago'])
+                <x-admin-configuracion.area id="cf-pago" etiqueta="Instrucciones de pago" wire:model="instruccionesDePago" :maximo="$maximoDeInstrucciones" placeholder="Banco, tipo y número de cuenta, a nombre de quién y cómo mandar el comprobante del pago." :editable="$editando" :error="$errors->first('instruccionesDePago')"
+                                            ayuda="Los talleres lo ven al pedir un plan, en los avisos de pago y en el comprobante de cobro. Escribí cada dato en su línea; es texto plano. Mientras esté vacío, los talleres ven «pedí los datos desde Ayuda»." />
+            @endif
+
+            @if ($visibles['leyendaDelComprobante'])
+                <x-admin-configuracion.campo id="cf-leyenda" etiqueta="Leyenda del comprobante" wire:model="leyendaDelComprobante" autocomplete="off" :editable="$editando" :error="$errors->first('leyendaDelComprobante')"
+                                             ayuda="Sale al pie de cada comprobante de cobro. Mientras no se integre la factura electrónica (FEL), tiene que aclarar que el comprobante no lo es." />
+            @endif
+        </x-admin-configuracion.tarjeta>
+    @endif
+
     <x-admin-configuracion.pie :editando="$editando" :puede-gestionar="$puedeGestionar" :talleres="$talleres" />
 </div>
