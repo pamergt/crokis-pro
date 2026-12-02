@@ -1,6 +1,6 @@
 {{--
     Pedidos → Crear. Dos columnas en escritorio (formulario | entrega y precio).
-    Todo lo calculado (precio de catálogo, total, variación) viene del componente.
+    Todo lo calculado (precio de catálogo, subtotal, IVA, total, variación) viene del componente.
 --}}
 @use('App\Services\Pedidos\Moneda')
 
@@ -8,7 +8,10 @@
     $servicio = $this->servicio;
     $catalogo = $this->precioCatalogo;
     $variacion = $this->variacion;
+    $subtotal = $this->subtotal;
+    $desglose = $this->desglose;
     $total = $this->total;
+    $separaIva = $this->separaIva;
     $piezas = (int) $cantidad;
     $sumaDeTallas = array_sum(array_map('intval', $tallas));
     [$fondoDiferencia, $textoDiferencia, $diferencia] = match (true) {
@@ -212,10 +215,36 @@
                         @endif
                     </div>
 
-                    <div class="flex items-center justify-between gap-3 px-[14px] py-[13px] rounded-xl bg-superficie border border-borde">
-                        <span class="text-[13px] text-gris">Total estimado</span>
-                        <span class="text-[16px] font-semibold text-tinta tabular-nums">{{ $total !== null ? Moneda::formato($total) : 'Q —' }}</span>
-                    </div>
+                    @if ($separaIva || $desglose?->tieneDesglose())
+                        {{-- Con IVA por separado o con redondeo, el total se explica: subtotal, IVA, redondeo y lo que debe el cliente. --}}
+                        <div class="flex flex-col gap-[9px] px-[14px] py-[13px] rounded-xl bg-superficie border border-borde">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="text-[13px] text-gris">Subtotal</span>
+                                <span class="text-[13px] font-medium text-tinta tabular-nums">{{ $subtotal !== null ? Moneda::formato($subtotal) : 'Q —' }}</span>
+                            </div>
+                            @if ($separaIva)
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="text-[13px] text-gris">{{ $this->etiquetaDeIva }}</span>
+                                    <span class="text-[13px] font-medium text-tinta tabular-nums">{{ $desglose !== null ? Moneda::formato($desglose->ivaCentavos) : 'Q —' }}</span>
+                                </div>
+                            @endif
+                            @if ($desglose !== null && $desglose->redondeoCentavos !== 0)
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="text-[13px] text-gris">Redondeo al quetzal</span>
+                                    <span class="text-[13px] font-medium text-tinta tabular-nums">{{ ($desglose->redondeoCentavos > 0 ? '+' : '').Moneda::formato($desglose->redondeoCentavos) }}</span>
+                                </div>
+                            @endif
+                            <div class="flex items-center justify-between gap-3 pt-[10px] border-t border-borde">
+                                <span class="text-[13px] text-gris">{{ $separaIva ? 'Total con IVA' : 'Total estimado' }}</span>
+                                <span class="text-[16px] font-semibold text-tinta tabular-nums">{{ $total !== null ? Moneda::formato($total) : 'Q —' }}</span>
+                            </div>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 px-[14px] py-[13px] rounded-xl bg-superficie border border-borde">
+                            <span class="text-[13px] text-gris">Total estimado</span>
+                            <span class="text-[16px] font-semibold text-tinta tabular-nums">{{ $total !== null ? Moneda::formato($total) : 'Q —' }}</span>
+                        </div>
+                    @endif
                 </section>
 
                 <div class="flex flex-col gap-[10px]">

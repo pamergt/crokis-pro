@@ -33,7 +33,11 @@ use Livewire\Component;
  * vigente no cambia y no se puede pedir otra. «Cancelar suscripción» (o elegir
  * Gratis) baja al plan Gratis al instante, si lo que el taller usa cabe en él.
  * Las reglas viven en `SolicitudesDePlan` y `BajaAPlanGratis`; las tarjetas
- * siguen deshabilitadas.
+ * siguen deshabilitadas. Cada factura se abre en una página lista para imprimir
+ * o guardar como PDF (`FacturaController`).
+ *
+ * Con el pago vencido pasada la gracia el taller queda en solo lectura, pero esta
+ * pantalla sigue funcionando: `facturacion.*` es lo que queda libre para regularizar.
  */
 class Plan extends Component
 {
@@ -479,7 +483,7 @@ class Plan extends Component
     /**
      * Las últimas facturas de la suscripción, ya con el texto que se muestra.
      *
-     * @return list<array{fecha: string, concepto: string, total: string, estado: string, etiqueta: string}>
+     * @return list<array{uuid: string, numero: string, fecha: string, concepto: string, total: string, estado: string, etiqueta: string}>
      */
     private function facturas(Taller $taller): array
     {
@@ -489,6 +493,8 @@ class Plan extends Component
             ->limit(self::FACTURAS_VISIBLES)
             ->get()
             ->map(static fn (Factura $factura): array => [
+                'uuid' => $factura->uuid,
+                'numero' => $factura->numeroImpreso(),
                 'fecha' => str_replace('.', '', $factura->fecha->isoFormat('D MMM YYYY')),
                 'concepto' => $factura->concepto,
                 'total' => self::quetzales($factura->total_centavos),

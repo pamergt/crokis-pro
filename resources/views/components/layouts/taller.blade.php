@@ -35,6 +35,29 @@
         </div>
     @endif
 
+    {{-- Pago vencido: quien ve la facturación sabe cuál y hasta cuándo; el resto solo, si ya es solo lectura --}}
+    @if ($cobroVencido || $soloLectura)
+        <div role="status" class="flex-none flex flex-wrap items-center gap-x-[14px] gap-y-1 px-[18px] py-2 lg:px-7 bg-ambar-suave border-b border-ambar-borde text-ambar-fuerte">
+            <x-icono nombre="reloj" tamano="16" trazo="2" />
+            <p class="m-0 flex-1 min-w-[220px] text-[13px] leading-[1.4]">
+                @if ($cobroVencido)
+                    Tu pago de {{ $cobroVencido->plan }} venció el {{ $cobroVencido->vencioEl->isoFormat('D [de] MMMM [de] YYYY') }}.
+                    @if ($cobroVencido->soloLectura)
+                        Tu taller está en solo lectura: regularizalo para volver a editar.
+                    @else
+                        Regularizalo para no perder la edición de tu taller.
+                    @endif
+                @else
+                    <strong class="font-semibold">Solo lectura.</strong>
+                    Tu taller está en solo lectura mientras se regulariza un pago de la suscripción. Podés consultar todo; avisale a quien administra la cuenta.
+                @endif
+            </p>
+            @if ($cobroVencido)
+                <a href="{{ route('taller.configuracion', 'plan') }}" class="flex items-center min-h-11 lg:min-h-0 px-[14px] py-[6px] rounded-[8px] border border-ambar-fuerte bg-transparent text-[13px] font-semibold text-ambar-fuerte hover:text-ambar-fuerte hover:bg-white no-underline">Ver mi plan</a>
+            @endif
+        </div>
+    @endif
+
     <div class="flex-1 min-h-0 flex">
 
         {{-- Sidebar (escritorio) --}}

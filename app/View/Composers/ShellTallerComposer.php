@@ -3,6 +3,7 @@
 namespace App\View\Composers;
 
 use App\Services\Acceso\GestorSesiones;
+use App\Services\Plataforma\Planes\MoraDelTaller;
 use App\Support\Navegacion\Menu;
 use App\Support\Tenencia\ContextoTaller;
 use Illuminate\Http\Request;
@@ -11,8 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Datos del shell del workspace: quién es, en qué taller está, qué menú ve
- * y los contadores del menú.
+ * Datos del shell del workspace: quién es, en qué taller está, qué menú ve,
+ * los contadores del menú y el aviso de pago vencido (solo para quien puede
+ * ver la facturación; el resto solo se entera de que el taller quedó en solo lectura).
  */
 final class ShellTallerComposer
 {
@@ -22,6 +24,7 @@ final class ShellTallerComposer
         private readonly ContextoTaller $contexto,
         private readonly GestorSesiones $sesiones,
         private readonly Request $request,
+        private readonly MoraDelTaller $moras,
     ) {}
 
     public function compose(View $view): void
@@ -30,14 +33,18 @@ final class ShellTallerComposer
         $rol = $this->contexto->membresia()?->rol;
         $token = $this->sesiones->tokenDe($this->request);
         $impersonando = $token?->esImpersonacion() === true;
+        $taller = $this->contexto->taller();
+        $mora = $taller === null ? null : $this->moras->de($taller);
 
         $view->with([
             'usuario' => $usuario,
-            'taller' => $this->contexto->taller(),
+            'taller' => $taller,
             'rolCorto' => $rol?->nombreCorto(),
             'menu' => Menu::para('taller', $usuario),
             'insignias' => ['pedidos' => $this->pedidosActivos()],
             'tieneVariosTalleres' => ! $impersonando && $usuario->membresiasVigentes()->count() > 1,
+            'cobroVencido' => $mora !== null && $usuario->can('facturacion.ver') ? $mora : null,
+            'soloLectura' => $mora?->soloLectura === true,
             'impersonador' => $impersonando ? $token->impersonador : null,
             'impersonacionTermina' => $impersonando ? $token->expira_at : null,
         ]);

@@ -10,6 +10,8 @@ use App\Services\Clientes\OpcionesDePedido;
 use App\Services\Clientes\PedidoDesdeCliente;
 use App\Services\Clientes\PreciosDeCliente;
 use App\Services\Clientes\VisibilidadDeMontos;
+use App\Services\Pedidos\DesgloseDeTotal;
+use App\Services\Pedidos\ImpuestoDelPedido;
 use App\Support\Tenencia\ContextoTaller;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -23,8 +25,9 @@ use Livewire\Component;
 /**
  * Panel «Nuevo pedido» de un cliente: categoría → servicio (solo los activos)
  * → cantidad → fecha → características de la categoría → tallas → nota.
- * Cotiza con el precio de catálogo o con el especial del cliente y, al
- * confirmar, registra el pedido (`RegistradorDePedidos`).
+ * Cotiza con el precio de catálogo o con el especial del cliente (y le suma
+ * el IVA y el redondeo que pide el taller, con `ImpuestoDelPedido`, el mismo
+ * cálculo del registro) y, al confirmar, registra el pedido (`RegistradorDePedidos`).
  *
  * Registrar pide `pedidos.gestionar`; ver precios, `pedidos.ver_precios`;
  * fijar o quitar el precio especial del cliente, `clientes.gestionar`.
@@ -196,7 +199,7 @@ class NuevoPedido extends Component
         return CarbonImmutable::now(app(ContextoTaller::class)->taller()?->zona_horaria ?? config('app.timezone'))->startOfDay();
     }
 
-    public function render(PrecioDeServicio $precios, PreciosDeCliente $guardados, VisibilidadDeMontos $visibilidad): View
+    public function render(PrecioDeServicio $precios, PreciosDeCliente $guardados, VisibilidadDeMontos $visibilidad, ImpuestoDelPedido $impuesto): View
     {
         $usuario = Auth::user();
         $cliente = $this->cliente();
@@ -211,7 +214,7 @@ class NuevoPedido extends Component
             'servicios' => $categoria?->servicios->pluck('nombre', 'uuid')->all() ?? [],
             'conPrecios' => $visibilidad->montos($usuario),
             'puedeAjustar' => $usuario->can('clientes.gestionar'),
-            'cotizacion' => $servicio === null ? null : $this->cotizar($servicio, $cliente, $precios, $guardados),
+            'cotizacion' => $servicio === null ? null : $this->cotizar($servicio, $cliente, $precios, $guardados, $impuesto),
         ]);
     }
 
@@ -246,9 +249,12 @@ class NuevoPedido extends Component
      * `chip` es el texto que dice cuánto se aparta el precio especial del de catálogo y su tono
      * (neutro, descuento o aumento).
      *
-     * @return array{catalogo: int|null, aplicado: int|null, especial: bool, chip: array{texto: string, tono: string}, total: int|null, cantidad: int}
+     * `subtotal` es cantidad × precio aplicado; `total` es lo que debe el cliente (con el IVA y el redondeo
+     * del taller) y `desglose` explica la diferencia.
+     *
+     * @return array{catalogo: int|null, aplicado: int|null, especial: bool, chip: array{texto: string, tono: string}, subtotal: int|null, desglose: DesgloseDeTotal|null, total: int|null, cantidad: int, separaIva: bool, etiquetaDeIva: string}
      */
-    private function cotizar(Servicio $servicio, Cliente $cliente, PrecioDeServicio $precios, PreciosDeCliente $guardados): array
+    private function cotizar(Servicio $servicio, Cliente $cliente, PrecioDeServicio $precios, PreciosDeCliente $guardados, ImpuestoDelPedido $impuesto): array
     {
         $cantidad = $this->cantidadElegida();
         // Sin cantidad todavía, el catálogo se enseña con la primera escala.
@@ -261,14 +267,21 @@ class NuevoPedido extends Component
 
         $conEspecial = $ajuste && $especial > 0;
         $aplicado = $conEspecial ? $especial : $catalogo;
+        $subtotal = $cantidad > 0 && $aplicado !== null ? $precios->total($cantidad, $aplicado) : null;
+        $taller = app(ContextoTaller::class)->taller();
+        $desglose = $subtotal === null || $taller === null ? null : $impuesto->paraTaller($taller, $subtotal);
 
         return [
             'catalogo' => $catalogo,
             'aplicado' => $aplicado,
             'especial' => $conEspecial,
             'chip' => self::chipDeVariacion($conEspecial, $catalogo === null ? null : $precios->variacionContraCatalogo($catalogo, $especial)),
-            'total' => $cantidad > 0 && $aplicado !== null ? $precios->total($cantidad, $aplicado) : null,
+            'subtotal' => $subtotal,
+            'desglose' => $desglose,
+            'total' => $desglose?->totalCentavos,
             'cantidad' => $cantidad,
+            'separaIva' => $taller !== null && $impuesto->separaIva($taller),
+            'etiquetaDeIva' => ImpuestoDelPedido::etiquetaDeIva((string) ($taller?->iva_porcentaje ?? ImpuestoDelPedido::PORCENTAJE_POR_OMISION)),
         ];
     }
 

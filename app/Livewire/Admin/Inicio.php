@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Inicio del panel de Crokis: cómo va la plataforma (talleres, invitaciones,
- * tickets y altas) para quien entró.
+ * tickets, suscripciones y altas) para quien entró.
  *
  * Carga diferida: la página responde de una vez con el skeleton y los números
  * llegan en una segunda petición. Ver exige `admin.inicio.ver`, que tiene todo
@@ -105,6 +105,7 @@ class Inicio extends Component
             'resumen' => $resumen,
             'indicadores' => $presentador->indicadores($resumen, $enlaces),
             'grafica' => $presentador->grafica($resumen->altas, $ahora),
+            'suscripcionesPorPlan' => $presentador->suscripcionesPorPlan($resumen->suscripciones),
             'filtros' => $resumen->actividad->filtros(),
             'tarjetasDeSoporte' => $presentador->tarjetasDeSoporte($resumen->soporte),
             'notaDeSoporte' => $presentador->notaDeSoporte($resumen->soporte),

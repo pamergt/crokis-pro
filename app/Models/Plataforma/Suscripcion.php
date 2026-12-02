@@ -7,6 +7,7 @@ use App\Enums\EstadoSuscripcion;
 use App\Models\Concerns\PerteneceATaller;
 use App\Models\Concerns\TieneUuid;
 use App\Models\Seguridad\Usuario;
+use App\Services\Plataforma\Planes\MoraDelTaller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,6 +55,13 @@ class Suscripcion extends Model
         'taller_id', 'plan_id', 'cupon_id', 'ciclo', 'estado', 'monto_centavos',
         'inicia_el', 'proximo_cobro_el', 'prueba_termina_el', 'vigente',
     ];
+
+    protected static function booted(): void
+    {
+        // Lo que se calculó de la mora en esta petición ya no vale si la suscripción cambia.
+        static::saved(static fn () => app(MoraDelTaller::class)->olvidar());
+        static::deleted(static fn () => app(MoraDelTaller::class)->olvidar());
+    }
 
     /**
      * @return array<string, string>

@@ -1,7 +1,9 @@
 {{--
     Estados que frenan la entrada al workspace con la sesión iniciada:
     `suspendida` (taller pausado; lo muestra el middleware taller.actual, y
-    desde acá se puede cerrar sesión) y `pago` (pago pendiente).
+    desde acá se puede cerrar sesión) y `pago` (pago pendiente). Con `$posponer` (la
+    dirección de «Seguir consultando») la variante `pago` deja seguir esa sesión: así la
+    muestra el Inicio del Dueño con el taller en solo lectura (MostrarPagoVencido).
 --}}
 @inject('contexto', 'App\Support\Tenencia\ContextoTaller')
 
@@ -17,6 +19,12 @@
         <x-slot:acciones>
             <x-errores.accion :href="route('taller.configuracion', 'plan')">Ver mi plan</x-errores.accion>
             <x-errores.accion variante="secundario" :href="$soporte.rawurlencode('Pago pendiente de '.$taller)">Contactar soporte</x-errores.accion>
+            @isset($posponer)
+                <form method="POST" action="{{ $posponer }}" class="contents">
+                    @csrf
+                    <x-errores.accion variante="secundario" type="submit">Seguir consultando</x-errores.accion>
+                </form>
+            @endisset
         </x-slot:acciones>
 
         <x-slot:ayuda>

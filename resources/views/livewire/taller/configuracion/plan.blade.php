@@ -1,12 +1,11 @@
 {{--
     Configuración → Plan y facturación. Todo lo que se ve sale de la base. Cambiar
     de plan es una solicitud (el equipo de Crokis confirma el pago a mano) y
-    «Cancelar suscripción» baja al plan Gratis; las tarjetas y las descargas de
-    facturas siguen deshabilitadas.
+    «Cancelar suscripción» baja al plan Gratis; las tarjetas siguen deshabilitadas.
+    «Descargar» abre la factura en una página para imprimir o guardar como PDF.
 --}}
 @php
     $ayudaDelPago = 'El pago se confirma con el equipo de Crokis después de tu solicitud';
-    $facturasSinDescarga = 'Todavía no se pueden descargar las facturas. Pedila desde Ayuda.';
 
     // Colores del diseño por tono: [texto, barra].
     $tonos = [
@@ -201,7 +200,7 @@
                         <span class="flex-1 min-w-[130px] text-[13px] text-tinta-suave">{{ $factura['concepto'] }}</span>
                         <span class="flex-none text-[13.5px] font-semibold text-tinta tabular-nums">{{ $factura['total'] }}</span>
                         <span class="flex-none inline-flex px-[10px] py-1 rounded-full text-[11.5px] font-semibold {{ $estadosDeFactura[$factura['estado']] ?? 'bg-superficie text-gris' }}">{{ $factura['etiqueta'] }}</span>
-                        <button type="button" disabled title="{{ $facturasSinDescarga }}" class="flex-none p-0 text-[12.5px] font-medium text-primario">Descargar</button>
+                        <a href="{{ route('taller.facturas.mostrar', $factura['uuid']) }}" target="_blank" rel="noopener" aria-label="Descargar la factura {{ $factura['numero'] }}" class="flex-none py-1 text-[12.5px] font-medium text-primario hover:text-primario-fuerte no-underline hover:underline">Descargar</a>
                     </div>
                 @endforeach
             </div>

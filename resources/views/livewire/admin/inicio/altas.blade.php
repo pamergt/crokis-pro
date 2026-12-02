@@ -1,4 +1,7 @@
-{{-- Gráfica «Talleres nuevos por mes». `$grafica` sale de PresentadorDeInicio::grafica(). --}}
+{{--
+    Gráfica «Talleres nuevos por mes». `$grafica` sale de PresentadorDeInicio::grafica(); bajo sus
+    cifras van las suscripciones por plan (`$suscripcionesPorPlan`), para no sumar una tarjeta nueva.
+--}}
 <section aria-labelledby="titulo-altas" class="min-w-0 flex flex-col gap-[14px] p-4 border border-borde rounded-[14px] bg-white">
     <div class="flex flex-wrap items-start justify-between gap-[10px]">
         <div class="flex flex-col gap-0.5">
@@ -30,4 +33,18 @@
             </div>
         @endforeach
     </dl>
+
+    @if ($suscripcionesPorPlan !== [])
+        <div class="flex flex-col gap-[6px] pt-3 border-t border-borde-suave">
+            <h4 class="m-0 text-[11px] font-semibold text-gris">Suscripciones por plan</h4>
+            <dl class="m-0 flex flex-wrap gap-x-4 gap-y-[6px]">
+                @foreach ($suscripcionesPorPlan as $suscripcion)
+                    <div class="flex flex-col gap-px">
+                        <dt class="text-[11px] text-gris">{{ $suscripcion['plan'] }}</dt>
+                        <dd class="m-0 text-[13.5px] font-semibold tabular-nums text-tinta">{{ $suscripcion['cantidad'] }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+        </div>
+    @endif
 </section>

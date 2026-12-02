@@ -27,7 +27,10 @@ use Illuminate\Support\Carbon;
  * @property string $forma_entrega
  * @property Carbon $fecha_entrega
  * @property string|null $hora_entrega
- * @property int $total_centavos
+ * @property int $total_centavos lo que debe el cliente: subtotal + IVA + redondeo
+ * @property int $iva_centavos el IVA sumado al subtotal al registrarlo (0 si los precios ya lo traen)
+ * @property string $iva_porcentaje el porcentaje con que se calculó, congelado («12.00»; 0 sin IVA)
+ * @property int $redondeo_centavos lo que se sumó o restó para dejar el total en un quetzal exacto
  * @property int|null $creado_por_id
  * @property string|null $forma_pago
  * @property string|null $anticipo_acordado
@@ -45,6 +48,7 @@ class Pedido extends Model
 
     /**
      * El estado y la entrega no se asignan en masa: los mueve el flujo del pedido.
+     * Tampoco el IVA ni el redondeo: los calcula `ImpuestoDelPedido` al registrar.
      *
      * @var list<string>
      */

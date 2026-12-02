@@ -4,6 +4,7 @@ namespace App\Services\Plataforma\Planes;
 
 use App\Enums\CicloDeSuscripcion;
 use App\Enums\EstadoSuscripcion;
+use App\Enums\TonoNotificacion;
 use App\Models\Plataforma\Factura;
 use App\Models\Plataforma\Suscripcion;
 use App\Models\Seguridad\Usuario;
@@ -20,7 +21,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class GestorDeSuscripciones
 {
-    public function __construct(private readonly Bitacora $bitacora) {}
+    public function __construct(
+        private readonly Bitacora $bitacora,
+        private readonly AvisosDePlan $avisos,
+    ) {}
 
     /**
      * @throws ValidationException si ya está cancelada o ya no es la vigente
@@ -53,13 +57,14 @@ final class GestorDeSuscripciones
 
     /**
      * El taller pagó: la suscripción vuelve a estar al día, el próximo cobro
-     * pasa al ciclo siguiente y se saldan sus facturas pendientes.
+     * pasa al ciclo siguiente, se saldan sus facturas pendientes y se le avisa
+     * al Dueño. Con eso se levanta la mora y el taller vuelve a poder editar.
      *
      * @throws ValidationException si el pago no estaba pendiente
      */
     public function marcarPagada(Suscripcion $suscripcion, Usuario $actor): void
     {
-        DB::transaction(function () use ($suscripcion, $actor): void {
+        $pagada = DB::transaction(function () use ($suscripcion, $actor): Suscripcion {
             $suscripcion = $this->vigente($suscripcion);
 
             if ($suscripcion->estado !== EstadoSuscripcion::Pendiente) {
@@ -84,7 +89,18 @@ final class GestorDeSuscripciones
                 actor: $actor,
                 tallerId: $suscripcion->taller_id,
             );
+
+            return $suscripcion->load('plan');
         });
+
+        $this->avisos->alTaller(
+            $pagada->taller,
+            'plan.pago_confirmado',
+            "Crokis confirmó tu pago de {$pagada->plan->nombre}. Tu suscripción está al día y tu próximo cobro es el ".$pagada->proximo_cobro_el?->isoFormat('D [de] MMMM [de] YYYY').'.',
+            TonoNotificacion::Exito,
+            ['suscripcion' => $pagada->uuid],
+            porCorreo: true,
+        );
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Services\Plataforma\Dashboard;
 
 use App\Enums\TonoDelPanel;
+use App\Services\Plataforma\Planes\Quetzales;
 use Carbon\CarbonImmutable;
 
 /**
@@ -19,7 +20,9 @@ final class PresentadorDeInicio
     private const ALTURA_MINIMA = 6;
 
     /**
-     * Lo que dice bajo «Panel interno de Crokis»: «12 talleres · 31 usuarios · 7 tickets abiertos».
+     * Lo que dice bajo «Panel interno de Crokis»: «12 talleres · 31 usuarios · 7 tickets abiertos ·
+     * Q 4,361 de ingresos recurrentes al mes». Los ingresos recurrentes van acá, y no en una tarjeta
+     * nueva, para no tocar la cuadrícula del diseño.
      */
     public function contexto(ResumenDeInicio $resumen): string
     {
@@ -31,6 +34,7 @@ final class PresentadorDeInicio
             FormatoDelPanel::cantidad($resumen->talleres->totales, 'taller', 'talleres'),
             FormatoDelPanel::cantidad($resumen->talleres->usuarios, 'usuario', 'usuarios'),
             FormatoDelPanel::cantidad($resumen->soporte->abiertos, 'ticket abierto', 'tickets abiertos'),
+            Quetzales::formato($resumen->suscripciones->ingresoRecurrenteCentavos).' de ingresos recurrentes al mes',
         ]);
     }
 
@@ -150,6 +154,19 @@ final class PresentadorDeInicio
                 'tono' => TonoDelPanel::Neutro,
             ],
         ];
+    }
+
+    /**
+     * Las suscripciones por plan que van bajo la gráfica de altas: «Gratis · 8 talleres».
+     *
+     * @return list<array{plan: string, cantidad: string}>
+     */
+    public function suscripcionesPorPlan(IndicadoresDeSuscripciones $suscripciones): array
+    {
+        return array_map(
+            static fn (SuscripcionesDelPlan $plan): array => ['plan' => $plan->plan, 'cantidad' => FormatoDelPanel::cantidad($plan->cantidad, 'taller', 'talleres')],
+            $suscripciones->porPlan,
+        );
     }
 
     /**

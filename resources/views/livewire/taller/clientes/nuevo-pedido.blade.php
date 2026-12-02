@@ -72,16 +72,49 @@
                 @endif
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-[10px] mt-3 px-[15px] py-[14px] rounded-xl bg-primario-suave border border-primario-linea">
-                <span class="text-[13px] text-primario-fuerte">
-                    @if ($cotizacion['cantidad'] > 0 && $cotizacion['aplicado'] !== null)
-                        {{ $cotizacion['cantidad'] === 1 ? '1 pieza' : number_format($cotizacion['cantidad']).' piezas' }} × {{ FormatoDeDinero::exacto($cotizacion['aplicado']) }} ({{ $cotizacion['especial'] ? 'precio especial' : 'catálogo' }})
-                    @else
-                        Poné la cantidad para ver el total
+            @php($desglose = $cotizacion['desglose'])
+            @if ($cotizacion['separaIva'] || $desglose?->tieneDesglose())
+                {{-- Con IVA por separado o con redondeo, el total se explica: subtotal, IVA, redondeo y lo que debe el cliente. --}}
+                <div class="flex flex-col gap-[9px] mt-3 px-[15px] py-[14px] rounded-xl bg-primario-suave border border-primario-linea">
+                    <div class="flex flex-wrap items-center justify-between gap-[10px] text-[13px] text-primario-fuerte">
+                        <span>
+                            @if ($cotizacion['cantidad'] > 0 && $cotizacion['aplicado'] !== null)
+                                {{ $cotizacion['cantidad'] === 1 ? '1 pieza' : number_format($cotizacion['cantidad']).' piezas' }} × {{ FormatoDeDinero::exacto($cotizacion['aplicado']) }} ({{ $cotizacion['especial'] ? 'precio especial' : 'catálogo' }})
+                            @else
+                                Poné la cantidad para ver el total
+                            @endif
+                        </span>
+                        <span class="font-medium tabular-nums">{{ $cotizacion['subtotal'] === null ? 'Q —' : FormatoDeDinero::exacto($cotizacion['subtotal']) }}</span>
+                    </div>
+                    @if ($cotizacion['separaIva'])
+                        <div class="flex items-center justify-between gap-[10px] text-[13px] text-primario-fuerte">
+                            <span>{{ $cotizacion['etiquetaDeIva'] }}</span>
+                            <span class="font-medium tabular-nums">{{ $desglose === null ? 'Q —' : FormatoDeDinero::exacto($desglose->ivaCentavos) }}</span>
+                        </div>
                     @endif
-                </span>
-                <span class="text-[18px] font-bold text-primario tabular-nums">{{ $cotizacion['total'] === null ? 'Q —' : FormatoDeDinero::exacto($cotizacion['total']) }}</span>
-            </div>
+                    @if ($desglose !== null && $desglose->redondeoCentavos !== 0)
+                        <div class="flex items-center justify-between gap-[10px] text-[13px] text-primario-fuerte">
+                            <span>Redondeo al quetzal</span>
+                            <span class="font-medium tabular-nums">{{ ($desglose->redondeoCentavos > 0 ? '+' : '−').FormatoDeDinero::exacto(abs($desglose->redondeoCentavos)) }}</span>
+                        </div>
+                    @endif
+                    <div class="flex items-center justify-between gap-[10px] pt-[10px] border-t border-primario-linea">
+                        <span class="text-[13px] font-medium text-primario-fuerte">{{ $cotizacion['separaIva'] ? 'Total con IVA' : 'Total' }}</span>
+                        <span class="text-[18px] font-bold text-primario tabular-nums">{{ $cotizacion['total'] === null ? 'Q —' : FormatoDeDinero::exacto($cotizacion['total']) }}</span>
+                    </div>
+                </div>
+            @else
+                <div class="flex flex-wrap items-center justify-between gap-[10px] mt-3 px-[15px] py-[14px] rounded-xl bg-primario-suave border border-primario-linea">
+                    <span class="text-[13px] text-primario-fuerte">
+                        @if ($cotizacion['cantidad'] > 0 && $cotizacion['aplicado'] !== null)
+                            {{ $cotizacion['cantidad'] === 1 ? '1 pieza' : number_format($cotizacion['cantidad']).' piezas' }} × {{ FormatoDeDinero::exacto($cotizacion['aplicado']) }} ({{ $cotizacion['especial'] ? 'precio especial' : 'catálogo' }})
+                        @else
+                            Poné la cantidad para ver el total
+                        @endif
+                    </span>
+                    <span class="text-[18px] font-bold text-primario tabular-nums">{{ $cotizacion['total'] === null ? 'Q —' : FormatoDeDinero::exacto($cotizacion['total']) }}</span>
+                </div>
+            @endif
         @endif
     @endif
 

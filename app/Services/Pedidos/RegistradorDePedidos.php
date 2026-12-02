@@ -21,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  * Registra un pedido nuevo. Es el único camino por el que nace un pedido,
  * lo use la pantalla Crear pedido o el cajón «Nuevo pedido» de un cliente:
  * numeración correlativa por taller, precios congelados al momento de
- * cotizar, total y primera línea del historial.
+ * cotizar, total (con el IVA y el redondeo que pide el taller, también
+ * congelados: ver `ImpuestoDelPedido`) y primera línea del historial.
  *
  * Cada renglón es un arreglo con:
  *   servicio: Servicio           (activo y del taller actual)
@@ -44,6 +45,7 @@ final class RegistradorDePedidos
         private readonly AvisosDePedidos $avisos,
         private readonly LimitesDelPlan $limites,
         private readonly Bitacora $bitacora,
+        private readonly ImpuestoDelPedido $impuesto,
     ) {}
 
     /**
@@ -75,7 +77,11 @@ final class RegistradorDePedidos
 
         $pedido = DB::transaction(function () use ($actor, $cliente, $cotizados, $fechaEntrega, $formaEntrega, $notas, $borrador, $anticipo, $taller): Pedido {
             // El correlativo se reserva con el taller bloqueado: dos pedidos a la vez no repiten número.
-            $numero = Taller::query()->whereKey($taller->getKey())->lockForUpdate()->value('siguiente_numero_pedido');
+            // Con las mismas filas se leen las preferencias de IVA y redondeo: son las vigentes al registrar.
+            $vigente = Taller::query()->whereKey($taller->getKey())
+                ->lockForUpdate()->firstOrFail(['siguiente_numero_pedido', 'iva_modo', 'iva_porcentaje', 'redondear_totales']);
+            $numero = $vigente->siguiente_numero_pedido;
+            $desglose = $this->impuesto->paraTaller($vigente, array_sum(array_column($cotizados, 'total')));
 
             // Con el taller bloqueado, dos pedidos a la vez tampoco se pasan del cupo del mes.
             if (! $borrador) {
@@ -91,11 +97,16 @@ final class RegistradorDePedidos
                 'fecha_entrega' => $fechaEntrega->toDateString(),
                 'forma_pago' => $cliente->forma_pago,
                 'anticipo_acordado' => filled($anticipo) ? trim($anticipo) : null,
-                'total_centavos' => array_sum(array_column($cotizados, 'total')),
+                'total_centavos' => $desglose->totalCentavos,
                 'notas' => $notas,
                 'creado_por_id' => $actor->getKey(),
             ]);
-            $pedido->forceFill(['estado' => $borrador ? EstadoPedido::Borrador : EstadoPedido::Recibido])->save();
+            $pedido->forceFill([
+                'estado' => $borrador ? EstadoPedido::Borrador : EstadoPedido::Recibido,
+                'iva_centavos' => $desglose->ivaCentavos,
+                'iva_porcentaje' => $desglose->ivaPorcentaje(),
+                'redondeo_centavos' => $desglose->redondeoCentavos,
+            ])->save();
 
             foreach ($cotizados as $renglon) {
                 $pedido->items()->create($renglon['item']);
@@ -124,7 +135,10 @@ final class RegistradorDePedidos
 
     /**
      * Un borrador pasa a ser un pedido registrado: queda «Recibido» con su
-     * número de siempre y se avisa al equipo.
+     * número de siempre y se avisa al equipo. Conserva el total, el IVA y el
+     * redondeo con que se guardó: sus precios se congelaron al cotizarlo, y lo
+     * que se le dijo al cliente no cambia porque el taller haya tocado sus
+     * preferencias entre el borrador y la confirmación.
      *
      * @throws ValidationException
      */

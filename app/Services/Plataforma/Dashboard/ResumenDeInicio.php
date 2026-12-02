@@ -11,6 +11,7 @@ final readonly class ResumenDeInicio
         public IndicadoresDeTalleres $talleres,
         public ResumenDePendientes $pendientes,
         public IndicadoresDeSoporte $soporte,
+        public IndicadoresDeSuscripciones $suscripciones,
         public SerieDeAltas $altas,
         public ActividadDelPanel $actividad,
     ) {}

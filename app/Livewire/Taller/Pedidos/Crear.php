@@ -16,6 +16,8 @@ use App\Services\Catalogo\GestorDeServicios;
 use App\Services\Catalogo\PrecioDeServicio;
 use App\Services\Clientes\RegistroDeClientes;
 use App\Services\Pedidos\ArteDelPedido;
+use App\Services\Pedidos\DesgloseDeTotal;
+use App\Services\Pedidos\ImpuestoDelPedido;
 use App\Services\Pedidos\RegistradorDePedidos;
 use App\Services\Produccion\FechaSugeridaDeEntrega;
 use App\Support\Tenencia\ContextoTaller;
@@ -41,8 +43,10 @@ use Throwable;
  * `RegistradorDePedidos`, que es quien congela el precio y numera.
  *
  * El precio de catálogo sale de `PrecioDeServicio` (escala según la
- * cantidad); el total estimado es cantidad × lo que se aplica. Lo que se
- * muestra es una estimación: lo que vale es lo que calcula el servidor al registrar.
+ * cantidad); el subtotal es cantidad × lo que se aplica y el total le suma el
+ * IVA y el redondeo que pide el taller (`ImpuestoDelPedido`, el mismo cálculo
+ * que usa el registro). Lo que se muestra es una estimación: lo que vale es lo
+ * que calcula el servidor al registrar.
  */
 #[Layout('components.layouts.taller', ['seccion' => 'pedidos', 'titulo' => 'Nuevo pedido', 'subtitulo' => 'Registrá un pedido nuevo'])]
 class Crear extends Component
@@ -217,12 +221,55 @@ class Crear extends Component
         return $this->ajustarPrecio && $this->precioEspecialCentavos > 0 ? $this->precioEspecialCentavos : $this->precioCatalogo;
     }
 
+    /**
+     * Cantidad × precio aplicado, sin IVA ni redondeo (nulo mientras falte uno de los dos).
+     */
     #[Computed]
-    public function total(): ?int
+    public function subtotal(): ?int
     {
         $cantidad = (int) $this->cantidad;
 
         return $cantidad > 0 && $this->precioAplicado !== null ? app(PrecioDeServicio::class)->total($cantidad, $this->precioAplicado) : null;
+    }
+
+    /**
+     * El subtotal con el IVA y el redondeo de las preferencias del taller.
+     */
+    #[Computed]
+    public function desglose(): ?DesgloseDeTotal
+    {
+        $taller = $this->tallerActual();
+
+        return $this->subtotal === null || $taller === null ? null : app(ImpuestoDelPedido::class)->paraTaller($taller, $this->subtotal);
+    }
+
+    /**
+     * Lo que debe el cliente: el que se registra al crear el pedido.
+     */
+    #[Computed]
+    public function total(): ?int
+    {
+        return $this->desglose?->totalCentavos;
+    }
+
+    /**
+     * El taller cobra el IVA aparte: el total lo muestra desglosado aunque todavía no haya cantidad.
+     */
+    #[Computed]
+    public function separaIva(): bool
+    {
+        $taller = $this->tallerActual();
+
+        return $taller !== null && app(ImpuestoDelPedido::class)->separaIva($taller);
+    }
+
+    /**
+     * «IVA (12 %)», con el porcentaje del taller.
+     */
+    #[Computed]
+    public function etiquetaDeIva(): string
+    {
+        return ImpuestoDelPedido::etiquetaDeIva((string) ($this->tallerActual()?->iva_porcentaje ?? ImpuestoDelPedido::PORCENTAJE_POR_OMISION));
     }
 
     /**
@@ -566,7 +613,7 @@ class Crear extends Component
      */
     private function reiniciarServicio(): void
     {
-        unset($this->servicio, $this->tallasDisponibles, $this->maquinas, $this->precioCatalogo, $this->precioAplicado, $this->total, $this->variacion);
+        unset($this->servicio, $this->tallasDisponibles, $this->maquinas, $this->precioCatalogo, $this->precioAplicado, $this->subtotal, $this->desglose, $this->total, $this->variacion);
 
         // Parte de lo que el catálogo definió para el servicio (puede ir vacío).
         $this->caracteristicas = $this->servicio === null ? [] : array_map('strval', $this->servicio->valores_caracteristicas);
@@ -629,6 +676,11 @@ class Crear extends Component
     public function updatedFechaEntrega(): void
     {
         $this->fechaElegida = true;
+    }
+
+    private function tallerActual(): ?Taller
+    {
+        return app(ContextoTaller::class)->taller();
     }
 
     private function hoy(): CarbonImmutable

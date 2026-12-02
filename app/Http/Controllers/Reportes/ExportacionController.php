@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * «Exportar» de Reportes: baja como CSV los pedidos completados del rango
  * que se está mirando (UTF-8 con BOM, separador coma). El monto sale solo
- * para quien ve precios.
+ * para quien ve precios, y con él el IVA si algún pedido del periodo lo trae.
  */
 final class ExportacionController extends Controller
 {
@@ -41,6 +41,7 @@ final class ExportacionController extends Controller
         $rango = RangoDeReporte::desde($request->query('rango'));
         $periodo = $rango->periodo($reportes->hoy($taller));
         $conMontos = Gate::allows('pedidos.ver_precios');
+        $conIva = $conMontos && $exportacion->conIva($taller, $periodo);
         $archivo = $exportacion->nombreDeArchivo($rango->value, $periodo);
 
         $bitacora->registrar(
@@ -51,14 +52,14 @@ final class ExportacionController extends Controller
             datos: ['rango' => $rango->value, 'archivo' => $archivo],
         );
 
-        return response()->streamDownload(function () use ($taller, $periodo, $conMontos, $exportacion): void {
+        return response()->streamDownload(function () use ($taller, $periodo, $conMontos, $conIva, $exportacion): void {
             $salida = fopen('php://output', 'w');
 
             // BOM: Excel abre el archivo como UTF-8 y respeta tildes y eñes.
             fwrite($salida, "\xEF\xBB\xBF");
-            fputcsv($salida, $exportacion->cabecera($conMontos), ',', '"', '', "\r\n");
+            fputcsv($salida, $exportacion->cabecera($conMontos, $conIva), ',', '"', '', "\r\n");
 
-            foreach ($exportacion->filas($taller, $periodo, $conMontos) as $fila) {
+            foreach ($exportacion->filas($taller, $periodo, $conMontos, $conIva) as $fila) {
                 fputcsv($salida, $fila, ',', '"', '', "\r\n");
             }
 

@@ -214,6 +214,10 @@ final class DetalleDelPedido
     }
 
     /**
+     * Costos y margen. Si el pedido se registró con IVA por separado, el precio se
+     * parte en lo que es del taller (sin IVA) y el IVA, y el margen se mide sobre
+     * lo primero: el IVA no es ganancia, se le entrega al fisco.
+     *
      * @return list<array{etiqueta: string, valor: string, total: bool}>
      */
     private function costos(Pedido $pedido): array
@@ -221,17 +225,31 @@ final class DetalleDelPedido
         $materiales = $pedido->costo_materiales_centavos;
         $manoDeObra = $pedido->costo_mano_obra_centavos;
         $conocidos = $materiales !== null && $manoDeObra !== null;
-        $margen = $pedido->total_centavos - ($materiales ?? 0) - ($manoDeObra ?? 0);
+        $precio = $pedido->total_centavos - $pedido->iva_centavos;
+        $margen = $precio - ($materiales ?? 0) - ($manoDeObra ?? 0);
 
-        return [
+        $filas = [
             ['etiqueta' => 'Materiales', 'valor' => $materiales !== null ? Moneda::formato($materiales) : '—', 'total' => false],
             ['etiqueta' => 'Mano de obra', 'valor' => $manoDeObra !== null ? Moneda::formato($manoDeObra) : '—', 'total' => false],
-            ['etiqueta' => 'Precio al cliente', 'valor' => Moneda::formato($pedido->total_centavos), 'total' => false],
-            [
-                'etiqueta' => 'Margen',
-                'valor' => $conocidos ? Moneda::formato($margen).($pedido->total_centavos > 0 ? ' · '.round($margen / $pedido->total_centavos * 100).'%' : '') : '—',
-                'total' => true,
-            ],
         ];
+
+        if ($pedido->iva_centavos > 0) {
+            array_push(
+                $filas,
+                ['etiqueta' => 'Precio sin IVA', 'valor' => Moneda::formato($precio), 'total' => false],
+                ['etiqueta' => ImpuestoDelPedido::etiquetaDeIva($pedido->iva_porcentaje), 'valor' => Moneda::formato($pedido->iva_centavos), 'total' => false],
+                ['etiqueta' => 'Total con IVA', 'valor' => Moneda::formato($pedido->total_centavos), 'total' => false],
+            );
+        } else {
+            $filas[] = ['etiqueta' => 'Precio al cliente', 'valor' => Moneda::formato($pedido->total_centavos), 'total' => false];
+        }
+
+        $filas[] = [
+            'etiqueta' => 'Margen',
+            'valor' => $conocidos ? Moneda::formato($margen).($precio > 0 ? ' · '.round($margen / $precio * 100).'%' : '') : '—',
+            'total' => true,
+        ];
+
+        return $filas;
     }
 }
