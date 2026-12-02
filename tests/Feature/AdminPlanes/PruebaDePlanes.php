@@ -13,6 +13,8 @@ use App\Models\Seguridad\Permiso;
 use App\Models\Seguridad\Rol;
 use App\Models\Seguridad\Usuario;
 use App\Services\Plataforma\Planes\OfertaDePlanes;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -68,6 +70,78 @@ abstract class PruebaDePlanes extends TestCase
         $this->suscribir($taller, $plan ?? $this->gratis(), $estado, $suscripcion);
 
         return $taller;
+    }
+
+    /**
+     * Un taller con su dueño principal y su suscripción en curso, leído de la base como llega en una petición real.
+     * Un plan de pago arranca al día en el ciclo mensual (o el que se pida).
+     */
+    protected function tallerConDueno(string $nombre, ?Plan $plan = null, ?string $ciclo = null): Taller
+    {
+        $plan ??= $this->gratis();
+        $taller = $this->crearTaller(['nombre' => $nombre], $plan);
+
+        if (! $plan->esGratis()) {
+            $ciclo ??= CicloDeSuscripcion::Mensual->value;
+
+            $taller->suscripcionVigente()->update([
+                'ciclo' => $ciclo,
+                'monto_centavos' => $ciclo === 'anual' ? $plan->precio_anual_centavos : $plan->precio_mensual_centavos,
+                'proximo_cobro_el' => today()->addMonth(),
+            ]);
+        }
+
+        return $taller->refresh();
+    }
+
+    /**
+     * El mensaje que una regla le puso a un campo, o falla la prueba si no hubo error.
+     */
+    protected function mensajeDe(callable $accion, string $campo): string
+    {
+        try {
+            $accion();
+        } catch (ValidationException $excepcion) {
+            return $excepcion->errors()[$campo][0] ?? $this->fail("No hubo error en «{$campo}»: ".json_encode($excepcion->errors(), JSON_UNESCAPED_UNICODE));
+        }
+
+        $this->fail('Se esperaba una ValidationException.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $atributos
+     */
+    protected function crearMaquinas(Taller $taller, int $cantidad, array $atributos = []): void
+    {
+        DB::table('catalogo.tecnicas')->insertOrIgnore(['clave' => 'serigrafia', 'nombre' => 'Serigrafía']);
+
+        DB::table('produccion.maquinas')->insert([
+            'taller_id' => $taller->id,
+            'tecnica_id' => DB::table('catalogo.tecnicas')->where('clave', 'serigrafia')->value('id'),
+            'nombre' => 'Pulpo de serigrafía',
+            'tipo' => 'Pulpo manual',
+            'cantidad' => $cantidad,
+            ...$atributos,
+        ]);
+    }
+
+    /**
+     * Pedidos registrados este mes (no borradores) del taller.
+     */
+    protected function crearPedidosDelMes(Taller $taller, int $cantidad): void
+    {
+        $clienteId = DB::table('ventas.clientes')->insertGetId(['taller_id' => $taller->id, 'nombre' => 'Cliente de prueba', 'telefono' => '2222 2222']);
+
+        for ($i = 0; $i < $cantidad; $i++) {
+            DB::table('ventas.pedidos')->insert([
+                'taller_id' => $taller->id,
+                'cliente_id' => $clienteId,
+                'numero' => 1001 + DB::table('ventas.pedidos')->where('taller_id', $taller->id)->count(),
+                'fecha_entrega' => today()->addDays(10),
+                'estado' => 'recibido',
+                'created_at' => now(),
+            ]);
+        }
     }
 
     /**

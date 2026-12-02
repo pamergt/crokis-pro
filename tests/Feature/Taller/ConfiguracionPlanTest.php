@@ -20,7 +20,9 @@ use Tests\TestCase;
  */
 class ConfiguracionPlanTest extends TestCase
 {
-    private const SIN_PASARELA = 'title="Disponible cuando se conecte la pasarela de pagos"';
+    private const AYUDA_DEL_PAGO = 'title="El pago se confirma con el equipo de Crokis después de tu solicitud"';
+
+    private const SIN_DESCARGA = 'title="Todavía no se pueden descargar las facturas. Pedila desde Ayuda."';
 
     protected function setUp(): void
     {
@@ -98,7 +100,7 @@ class ConfiguracionPlanTest extends TestCase
             ->assertSee('Sin facturas todavía');
     }
 
-    public function test_las_acciones_de_la_pasarela_estan_dibujadas_pero_deshabilitadas(): void
+    public function test_cambiar_de_plan_y_cancelar_estan_activos_y_las_tarjetas_y_descargas_siguen_deshabilitadas(): void
     {
         $taller = $this->crearTaller(plan: $this->planPro());
         $this->suscribirAlPlanPro($taller);
@@ -107,11 +109,22 @@ class ConfiguracionPlanTest extends TestCase
 
         $html = Livewire::test(SeccionPlan::class)->html();
 
-        // Cambiar de plan, cancelar, agregar tarjeta y descargar cada factura: ninguna hace nada todavía.
-        $this->assertSame(5, substr_count($html, self::SIN_PASARELA));
-        $this->assertStringNotContainsString('wire:click', $html);
-        $this->assertStringNotContainsString('href=', $html);
-        $this->assertSame(substr_count($html, '<button'), substr_count($html, ' disabled'));
+        // «Cambiar de plan» y «Cancelar suscripción» abren la ventana; no tienen nada deshabilitado.
+        $this->assertSame(1, substr_count($html, 'wire:click="abrirCambio"'));
+        $this->assertSame(1, substr_count($html, 'wire:click="abrirCambio(true)"'));
+
+        // «Agregar tarjeta» explica el flujo real; cada «Descargar» dice por qué no se puede todavía.
+        $this->assertSame(1, substr_count($html, self::AYUDA_DEL_PAGO));
+        $this->assertSame(2, substr_count($html, self::SIN_DESCARGA));
+        $this->assertStringNotContainsString('pasarela', $html);
+
+        // Todo botón sin acción de Livewire (tarjetas y descargas) está deshabilitado.
+        preg_match_all('/<button\b[^>]*>/', $html, $botones);
+        $sinAccion = array_filter($botones[0], static fn (string $boton): bool => ! str_contains($boton, 'wire:click'));
+        $this->assertNotEmpty($sinAccion);
+        foreach ($sinAccion as $boton) {
+            $this->assertMatchesRegularExpression('/\sdisabled(?=[\s>=])/', $boton, $boton);
+        }
     }
 
     // --- Ayudas -------------------------------------------------------------

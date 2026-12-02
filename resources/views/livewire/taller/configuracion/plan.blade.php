@@ -268,7 +268,12 @@
                         <div class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                             @foreach ($cambio['ciclos'] as $ciclo)
                                 <x-configuracion.opcion nombre="plan-cambio-ciclo" modelo="cicloElegido" :valor="$ciclo['valor']" :seleccionada="$ciclo['valor'] === $cicloElegido" :bloqueada="$ciclo['actual']">
-                                    <span class="text-[13.5px] font-semibold text-tinta">{{ $ciclo['etiqueta'] }}{{ $ciclo['actual'] ? ' · tu ciclo actual' : '' }}</span>
+                                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                        <span class="text-[13.5px] font-semibold text-tinta">{{ $ciclo['etiqueta'] }}</span>
+                                        @if ($ciclo['actual'])
+                                            <span class="px-[9px] py-[2px] rounded-full bg-primario-suave text-[11px] font-semibold text-primario-fuerte">Ciclo actual</span>
+                                        @endif
+                                    </span>
                                     <span class="text-[12.5px] font-semibold text-primario tabular-nums">{{ $ciclo['precio'] }}</span>
                                     @if ($ciclo['nota'])
                                         <span class="text-[12px] leading-[1.45] text-gris">{{ $ciclo['nota'] }}</span>

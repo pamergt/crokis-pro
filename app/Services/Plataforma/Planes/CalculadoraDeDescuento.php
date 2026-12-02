@@ -12,8 +12,9 @@ use Illuminate\Support\Carbon;
 
 /**
  * Cuánto se le cobra a un taller con un cupón puesto. Es el motor de los
- * descuentos: todavía no está conectado a un cobro real (no hay pasarela), así
- * que nada lo llama salvo la vista previa del cupón y las pruebas.
+ * descuentos: no hay pasarela que cobre, así que lo usan la vista previa del
+ * cupón y las solicitudes de cambio de plan (`SolicitudesDePlan`), que con él
+ * arman el primer cobro de la factura.
  *
  * Un cupón descuenta en cada cobro mientras esté vigente:
  *

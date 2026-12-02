@@ -17,7 +17,7 @@
             </div>
         @endforeach
         <div class="flex items-baseline justify-between gap-3 px-[14px] py-[10px] border-b border-borde-suave">
-            <dt class="text-[12.5px] text-tinta-suave">Primer cobro</dt>
+            <dt class="text-[12.5px] text-tinta-suave">Primer cobro, sin IVA</dt>
             <dd class="m-0 text-[13px] font-semibold text-tinta tabular-nums">{{ $v['subtotal'] }}</dd>
         </div>
         <div class="flex items-baseline justify-between gap-3 px-[14px] py-[10px] border-b border-borde-suave">

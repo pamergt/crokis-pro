@@ -30,6 +30,11 @@ use Illuminate\Validation\ValidationException;
  *  - prueba: en prueba 30 días, con el precio mensual a cobrar al terminar;
  *  - sin cobro en un plan de pago: una cortesía, monto 0.
  *
+ * Los pasos que comparten `ConfirmacionDeSolicitudes` (cuando el equipo confirma
+ * el pago de una solicitud del taller) son públicos: `bloquearTaller`,
+ * `cerrarVigente`, `proximoCobro`, `montoDelCiclo`, `anotarCambio` y
+ * `exigirCombinacion`.
+ *
  * Un plan oculto se puede asignar (es para eso); uno eliminado no. Con la
  * oferta «Solo Gratis» no se asignan planes de pago. No se revisa si el taller
  * cabe en los límites del plan nuevo, ni se aplica un cupón: no hay cobro real.

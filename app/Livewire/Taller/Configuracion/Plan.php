@@ -157,7 +157,7 @@ class Plan extends Component
 
             $this->cuponAplicado = $cupon->codigo;
             $this->cupon = $cupon->codigo;
-        });
+        }, ['cupon' => 'cupon']);
     }
 
     public function quitarCupon(): void
