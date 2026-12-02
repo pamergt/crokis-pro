@@ -6,6 +6,7 @@ use App\Enums\EstadoDeProgramacion;
 use App\Enums\EstadoPedido;
 use App\Livewire\Taller\Produccion;
 use App\Models\Auditoria\RegistroAuditoria;
+use App\Models\Catalogo\Servicio;
 use App\Models\Produccion\Programacion;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -280,7 +281,7 @@ class ProduccionMoverTest extends TestCase
         $this->assertStringContainsString('Asignó PD-', $registros->first()->descripcion);
     }
 
-    public function test_programar_no_cambia_el_estado_del_pedido(): void
+    public function test_programar_un_pedido_aprobado_lo_manda_a_produccion(): void
     {
         $pedido = $this->pedido(EstadoPedido::Aprobado);
         $maquina = $this->maquina('serigrafia', 'Pulpo 8');
@@ -288,7 +289,20 @@ class ProduccionMoverTest extends TestCase
 
         $this->pagina()->call('mover', $trabajo->uuid, 'maquina|'.$maquina->uuid)->assertHasNoErrors();
 
+        $this->assertSame(EstadoPedido::EnProduccion, $pedido->refresh()->estado);
+    }
+
+    public function test_un_pedido_aprobado_que_necesita_mockup_no_se_programa_hasta_tenerlo(): void
+    {
+        $pedido = $this->pedido(EstadoPedido::Aprobado);
+        Servicio::query()->whereKey($pedido->items()->firstOrFail()->servicio_id)->update(['requiere_mockup' => true]);
+        $maquina = $this->maquina('serigrafia', 'Pulpo 8');
+        $trabajo = $this->trabajo($pedido);
+
+        $this->pagina()->call('mover', $trabajo->uuid, 'maquina|'.$maquina->uuid)->assertHasErrors(['movimiento']);
+
         $this->assertSame(EstadoPedido::Aprobado, $pedido->refresh()->estado);
+        $this->assertNull($trabajo->refresh()->maquina_id, 'el trabajo no quedó agendado');
     }
 
     public function test_un_trabajo_de_un_pedido_eliminado_ya_no_se_agenda(): void

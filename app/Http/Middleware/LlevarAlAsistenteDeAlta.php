@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
+use App\Services\Plataforma\Configuracion\FeatureFlags;
 use App\Services\Taller\Onboarding\AsistenteDeAlta;
 use App\Support\Tenencia\ContextoTaller;
 use Closure;
@@ -17,7 +19,13 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class LlevarAlAsistenteDeAlta
 {
-    public function __construct(private readonly ContextoTaller $contexto) {}
+    /** La función con la que el equipo de Crokis enciende o apaga el asistente guiado. */
+    public const FUNCION = 'onboarding.guiado';
+
+    public function __construct(
+        private readonly ContextoTaller $contexto,
+        private readonly FeatureFlags $funciones,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -28,6 +36,7 @@ final class LlevarAlAsistenteDeAlta
         if ($usuario !== null
             && $taller !== null
             && AsistenteDeAlta::pendiente($taller)
+            && $this->laGuiaEstaActiva($taller)
             && ! AsistenteDeAlta::estaPospuesto($taller)
             && $usuario->can('usuarios.gestionar')
             && $usuario->can('taller.editar')) {
@@ -35,5 +44,14 @@ final class LlevarAlAsistenteDeAlta
         }
 
         return $next($request);
+    }
+
+    /**
+     * El asistente guiado va activo salvo que el equipo lo apague (o lo limite a otros talleres) desde
+     * Configuración → Funciones: sin esa función registrada, se comporta como activo.
+     */
+    private function laGuiaEstaActiva(Taller $taller): bool
+    {
+        return ! $this->funciones->existe(self::FUNCION) || $this->funciones->activa(self::FUNCION, $taller);
     }
 }

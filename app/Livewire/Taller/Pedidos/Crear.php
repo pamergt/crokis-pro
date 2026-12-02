@@ -17,6 +17,7 @@ use App\Services\Catalogo\PrecioDeServicio;
 use App\Services\Clientes\RegistroDeClientes;
 use App\Services\Pedidos\ArteDelPedido;
 use App\Services\Pedidos\RegistradorDePedidos;
+use App\Services\Produccion\FechaSugeridaDeEntrega;
 use App\Support\Tenencia\ContextoTaller;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -31,6 +32,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Throwable;
 
 /**
  * Pedidos → Crear: cliente (existente o nuevo), producto del catálogo con
@@ -449,7 +451,7 @@ class Crear extends Component
         if ($this->arte !== []) {
             try {
                 app(ArteDelPedido::class)->guardar($pedido, $pedido->items()->firstOrFail(), $this->arte, Auth::user(), dejarRegistro: false);
-            } catch (\Throwable $error) {
+            } catch (Throwable $error) {
                 // El pedido ya existe: no se pierde por un archivo. Se avisa y se sube desde el detalle.
                 report($error);
                 $aviso .= ' No pudimos guardar el arte: subilo de nuevo desde el detalle.';
@@ -573,10 +575,35 @@ class Crear extends Component
         $this->precioEspecialCentavos = 0;
         $this->tomarPrecioDelCliente();
 
-        if (! $this->fechaElegida) {
-            $dias = max(1, (int) $this->servicio?->dias_produccion);
-            $this->fechaEntrega = $this->hoy()->addWeekdays($dias)->toDateString();
+        $this->sugerirFecha();
+    }
+
+    /**
+     * Mientras nadie elija la fecha, se sugiere la que permite la carga real del taller (sus máquinas,
+     * su horario y lo ya programado); sin datos para estimarla, los días de producción del servicio.
+     */
+    private function sugerirFecha(): void
+    {
+        if ($this->fechaElegida || $this->servicio === null) {
+            return;
         }
+
+        try {
+            $fecha = app(FechaSugeridaDeEntrega::class)->para($this->servicio, max(1, (int) $this->cantidad));
+        } catch (Throwable $error) {
+            report($error);
+            $fecha = $this->hoy()->addWeekdays(max(1, (int) $this->servicio->dias_produccion));
+        }
+
+        $this->fechaEntrega = $fecha->toDateString();
+    }
+
+    /**
+     * La cantidad cambia las horas de producción y con ellas la fecha sugerida.
+     */
+    public function updatedCantidad(): void
+    {
+        $this->sugerirFecha();
     }
 
     /**

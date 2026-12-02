@@ -131,7 +131,7 @@ trait PruebaDeProduccion
 
         return Servicio::query()->firstOrCreate(
             ['taller_id' => $taller->getKey(), 'nombre' => 'Servicio '.$tecnica],
-            ['categoria_id' => $categoria->getKey(), 'tipo_producto' => 'playera', 'dias_produccion' => $dias],
+            ['categoria_id' => $categoria->getKey(), 'tipo_producto' => 'playera', 'dias_produccion' => $dias, 'requiere_mockup' => false],
         )->refresh();
     }
 

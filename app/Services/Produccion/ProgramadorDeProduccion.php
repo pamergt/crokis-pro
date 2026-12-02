@@ -142,9 +142,17 @@ final class ProgramadorDeProduccion
 
             $acomodados = 0;
             $sinLugar = 0;
+            $sinMockup = 0;
             $dias = [];
 
             foreach ($trabajos as $trabajo) {
+                // Un pedido aprobado que todavía no puede entrar a producción (le falta el mockup) espera.
+                if ($this->flujo->motivoParaEntrarAProduccion($trabajo->pedido) !== null) {
+                    $sinMockup++;
+
+                    continue;
+                }
+
                 $maquina = $this->sugerencia->maquina($carga, self::tecnicaDe($trabajo->pedido));
                 $fecha = $this->sugerencia->dia($carga, $trabajo->horas, $hoy);
 
@@ -168,6 +176,10 @@ final class ProgramadorDeProduccion
 
             if ($sinLugar > 0) {
                 $avisos[] = ($sinLugar === 1 ? 'Un trabajo no se pudo acomodar' : "{$sinLugar} trabajos no se pudieron acomodar").': no hay máquinas disponibles ni un día abierto con lugar en esta semana.';
+            }
+
+            if ($sinMockup > 0) {
+                $avisos[] = ($sinMockup === 1 ? 'Un pedido espera' : "{$sinMockup} pedidos esperan").' el mockup aprobado del cliente para poder entrar a producción.';
             }
 
             foreach ($dias as $dia) {
@@ -341,6 +353,11 @@ final class ProgramadorDeProduccion
         };
 
         $this->registrar($trabajo, $evento, $descripcion, ['de' => $antes, 'a' => $despues], $actor);
+
+        // Programar un pedido aprobado es mandarlo a producción (flujo B del contexto).
+        if ($maquina !== null) {
+            $this->flujo->entrarAProduccionAlProgramar($trabajo->pedido, $actor);
+        }
     }
 
     /**

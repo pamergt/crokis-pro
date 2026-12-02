@@ -13,6 +13,7 @@ use App\Models\Ventas\ArchivoArte;
 use App\Models\Ventas\Cliente;
 use App\Models\Ventas\Pedido;
 use App\Models\Ventas\PrecioCliente;
+use App\Services\Produccion\FechaSugeridaDeEntrega;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -50,6 +51,43 @@ class PedidoCrearTest extends TestCase
 
         $this->como($this->operario);
         Livewire::test(Crear::class)->assertForbidden();
+    }
+
+    public function test_la_fecha_sugerida_sigue_la_carga_del_taller_hasta_que_se_elige_una(): void
+    {
+        // La estimación real vive en FechaSugeridaDeEntrega (con sus propias pruebas): acá se comprueba cómo la usa la pantalla.
+        $this->app->bind(FechaSugeridaDeEntrega::class, fn () => new class
+        {
+            public function para(Servicio $servicio, int $cantidad): CarbonImmutable
+            {
+                return CarbonImmutable::parse('2027-03-01')->addDays($cantidad);
+            }
+        });
+
+        $this->como($this->ventas);
+
+        Livewire::test(Crear::class)
+            ->set('cantidad', '10')->assertSet('fechaEntrega', '2027-03-11')
+            ->set('cantidad', '20')->assertSet('fechaEntrega', '2027-03-21')
+            // Una fecha elegida a mano ya no se mueve.
+            ->set('fechaEntrega', '2027-04-15')
+            ->set('cantidad', '30')->assertSet('fechaEntrega', '2027-04-15');
+    }
+
+    public function test_si_la_estimacion_falla_la_fecha_cae_a_los_dias_de_produccion_del_servicio(): void
+    {
+        $this->app->bind(FechaSugeridaDeEntrega::class, fn () => new class
+        {
+            public function para(): never
+            {
+                throw new \RuntimeException('sin datos');
+            }
+        });
+
+        $this->como($this->ventas);
+        $esperada = CarbonImmutable::now($this->taller->zona_horaria ?? config('app.timezone'))->startOfDay()->addWeekdays(5)->toDateString();
+
+        Livewire::test(Crear::class)->set('cantidad', '10')->assertSet('fechaEntrega', $esperada);
     }
 
     public function test_parte_de_la_primera_categoria_y_servicio_y_sugiere_la_fecha_con_los_dias_de_produccion(): void

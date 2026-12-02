@@ -60,7 +60,7 @@ trait PruebaDePedidos
     {
         $cliente = Cliente::query()->create(['taller_id' => $taller->getKey(), 'nombre' => $nombreDelCliente, 'telefono' => '5548 2210', 'contacto' => 'Ana Gómez', 'forma_pago' => 'anticipo_50'])->refresh();
         $categoria = Categoria::query()->create(['taller_id' => $taller->getKey(), 'nombre' => 'Serigrafía']);
-        $servicio = Servicio::query()->create(['taller_id' => $taller->getKey(), 'categoria_id' => $categoria->getKey(), 'nombre' => 'Playera 1 color', 'tipo_producto' => 'playera', 'dias_produccion' => 5])->refresh();
+        $servicio = Servicio::query()->create(['taller_id' => $taller->getKey(), 'categoria_id' => $categoria->getKey(), 'nombre' => 'Playera 1 color', 'tipo_producto' => 'playera', 'dias_produccion' => 5, 'requiere_mockup' => false])->refresh();
 
         foreach ([[1, 99, 3800], [100, null, 3200]] as $orden => [$desde, $hasta, $precio]) {
             EscalaPrecio::query()->create(['taller_id' => $taller->getKey(), 'servicio_id' => $servicio->getKey(), 'desde' => $desde, 'hasta' => $hasta, 'precio_centavos' => $precio, 'orden' => $orden]);

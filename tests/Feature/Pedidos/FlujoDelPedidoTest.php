@@ -8,11 +8,13 @@ use App\Enums\EstadoPedido;
 use App\Enums\FaseDeEnvio;
 use App\Enums\ModoDeEnvio;
 use App\Models\Auditoria\RegistroAuditoria;
+use App\Models\Catalogo\Servicio;
 use App\Models\Logistica\Envio;
 use App\Models\Plataforma\Transportista;
 use App\Models\Produccion\Programacion;
 use App\Models\Seguridad\Usuario;
 use App\Models\Ventas\Pedido;
+use App\Models\Ventas\PedidoHistorial;
 use App\Services\Pedidos\FlujoDelPedido;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -180,12 +182,44 @@ class FlujoDelPedidoTest extends TestCase
         $this->como($this->dueno);
         $esperando = $this->pedido(['estado' => EstadoPedido::Aprobado, 'mockup' => EstadoMockup::EsperandoAprobacion]);
         $aprobado = $this->pedido(['estado' => EstadoPedido::Aprobado, 'mockup' => EstadoMockup::Aprobado]);
-        $sinMockup = $this->pedido(['estado' => EstadoPedido::Aprobado]);
 
         $this->assertNoSePuede($esperando, EstadoPedido::EnProduccion, 'no aprobó el mockup');
-
         $this->assertSame(EstadoPedido::EnProduccion, $this->flujo->mover($aprobado, EstadoPedido::EnProduccion, $this->dueno)->fresh()->estado);
-        $this->assertSame(EstadoPedido::EnProduccion, $this->flujo->mover($sinMockup, EstadoPedido::EnProduccion, $this->dueno)->fresh()->estado);
+    }
+
+    public function test_un_servicio_que_requiere_mockup_no_entra_a_produccion_sin_uno_aprobado(): void
+    {
+        $this->como($this->dueno);
+        $pedido = $this->pedido(['estado' => EstadoPedido::Aprobado]);
+
+        // Sin mockup y con el servicio exigiéndolo: no entra, y el motivo dice cómo resolverlo.
+        Servicio::query()->whereKey($pedido->items()->firstOrFail()->servicio_id)->update(['requiere_mockup' => true]);
+        $this->assertNoSePuede($pedido, EstadoPedido::EnProduccion, 'necesita un mockup aprobado');
+        $this->assertStringContainsString('necesita un mockup aprobado', (string) $this->flujo->motivoParaEntrarAProduccion($pedido));
+
+        // Si el servicio no lo pide, entra sin mockup.
+        Servicio::query()->whereKey($pedido->items()->firstOrFail()->servicio_id)->update(['requiere_mockup' => false]);
+        $this->assertNull($this->flujo->motivoParaEntrarAProduccion($pedido->refresh()));
+        $this->assertSame(EstadoPedido::EnProduccion, $this->flujo->mover($pedido, EstadoPedido::EnProduccion, $this->dueno)->fresh()->estado);
+    }
+
+    public function test_programar_un_pedido_aprobado_lo_manda_a_produccion_una_sola_vez(): void
+    {
+        $this->como($this->dueno);
+        $pedido = $this->pedido(['estado' => EstadoPedido::Aprobado]);
+
+        $this->flujo->entrarAProduccionAlProgramar($pedido, $this->dueno);
+
+        $this->assertSame(EstadoPedido::EnProduccion, $pedido->fresh()->estado);
+        $this->assertSame(EstadoPedido::EnProduccion, $pedido->estado, 'el modelo que se pasó queda al día');
+
+        $this->flujo->entrarAProduccionAlProgramar($pedido->refresh(), $this->dueno);
+        $this->assertSame(1, PedidoHistorial::query()->where('pedido_id', $pedido->getKey())->where('evento', 'pedido.en_produccion')->count());
+
+        // Lo que no está aprobado no cambia.
+        $recibido = $this->pedido();
+        $this->flujo->entrarAProduccionAlProgramar($recibido, $this->dueno);
+        $this->assertSame(EstadoPedido::Recibido, $recibido->fresh()->estado);
     }
 
     public function test_los_destinos_ofrecidos_dependen_del_estado_y_del_permiso(): void

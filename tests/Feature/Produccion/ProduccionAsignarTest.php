@@ -131,7 +131,7 @@ class ProduccionAsignarTest extends TestCase
         $this->assertSame($maquina->getKey(), $trabajo->maquina_id);
         $this->assertNotNull($trabajo->fecha);
         $this->assertSame(EstadoDeProgramacion::Pendiente, $trabajo->estado);
-        $this->assertSame(EstadoPedido::Aprobado, $pedido->refresh()->estado);
+        $this->assertSame(EstadoPedido::EnProduccion, $pedido->refresh()->estado, 'programar un pedido aprobado lo manda a producción');
         $this->assertSame(['produccion.programada', 'produccion.asignada'], RegistroAuditoria::query()->where('evento', 'like', 'produccion.%')->orderBy('id')->pluck('evento')->all());
     }
 

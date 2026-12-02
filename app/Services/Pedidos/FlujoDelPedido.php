@@ -265,9 +265,75 @@ final class FlujoDelPedido
 
         $mockup = Mockup::query()->where('pedido_id', $pedido->getKey())->orderByDesc('version')->first();
 
-        return $mockup !== null && $mockup->estado !== EstadoMockup::Aprobado
+        if ($mockup === null) {
+            // Un servicio que pide mockup no entra a producción sin uno aprobado; los demás sí.
+            return $this->requiereMockup($pedido)
+                ? 'Este pedido necesita un mockup aprobado por el cliente antes de entrar a producción. Subí el arte y registrá su aprobación (o quitá «Requiere mockup» del servicio en el catálogo).'
+                : null;
+        }
+
+        return $mockup->estado !== EstadoMockup::Aprobado
             ? 'El cliente todavía no aprobó el mockup. Registrá su aprobación antes de mandar el pedido a producción.'
             : null;
+    }
+
+    private function requiereMockup(Pedido $pedido): bool
+    {
+        return DB::table('ventas.pedido_items as i')
+            ->join('catalogo.servicios as s', 's.id', '=', 'i.servicio_id')
+            ->where('i.pedido_id', $pedido->getKey())
+            ->where('s.requiere_mockup', true)
+            ->exists();
+    }
+
+    /**
+     * Lo que impide que un pedido aprobado entre a producción, o nulo si puede entrar.
+     * Lo usa Producción para no programar lo que no puede empezar.
+     */
+    public function motivoParaEntrarAProduccion(Pedido $pedido): ?string
+    {
+        return $pedido->estado === EstadoPedido::Aprobado
+            ? $this->motivoDeNegocio($pedido, EstadoPedido::EnProduccion)
+            : null;
+    }
+
+    /**
+     * Programar un pedido aprobado en el calendario lo manda a producción: el calendario ya
+     * comprobó el permiso de quien programa, por eso acá no se pide `pedidos.cambiar_estado`.
+     * Respeta la regla del mockup y es idempotente (un pedido que ya está en producción no cambia).
+     *
+     * @throws ValidationException
+     */
+    public function entrarAProduccionAlProgramar(Pedido $pedido, Usuario $actor): void
+    {
+        DB::transaction(function () use ($pedido, $actor): void {
+            $actual = Pedido::query()->whereKey($pedido->getKey())->lockForUpdate()->first()
+                ?? throw ValidationException::withMessages(['estado' => 'Ese pedido ya no existe.']);
+
+            if ($actual->estado !== EstadoPedido::Aprobado) {
+                return;
+            }
+
+            $motivo = $this->motivoDeNegocio($actual, EstadoPedido::EnProduccion);
+
+            if ($motivo !== null) {
+                throw ValidationException::withMessages(['estado' => "{$actual->etiquetaNumero()}: {$motivo}"]);
+            }
+
+            $actual->forceFill(['estado' => EstadoPedido::EnProduccion])->save();
+            $pedido->setRawAttributes($actual->getAttributes(), true);
+
+            PedidoHistorial::query()->create([
+                'pedido_id' => $actual->getKey(),
+                'evento' => 'pedido.en_produccion',
+                'etiqueta' => 'Pasó a producción',
+                'detalle' => 'Se programó en el calendario de producción',
+                'estado_anterior' => EstadoPedido::Aprobado->value,
+                'estado_nuevo' => EstadoPedido::EnProduccion->value,
+                'usuario_id' => $actor->getKey(),
+                'ocurrido_at' => now(),
+            ]);
+        });
     }
 
     private function dejarRegistro(Pedido $pedido, EstadoPedido $origen, EstadoPedido $destino, Usuario $actor): void

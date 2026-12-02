@@ -36,6 +36,15 @@ final class FeatureFlags
         Cache::forget(self::CLAVE_DE_CACHE);
     }
 
+    /**
+     * Si la función está registrada (encendida o no). Sirve para lo que es «activo salvo que
+     * el equipo lo apague»: una función que no existe todavía no apaga nada.
+     */
+    public function existe(string $clave): bool
+    {
+        return array_key_exists($clave, $this->todas());
+    }
+
     public function activa(string $clave, ?Taller $taller = null): bool
     {
         $flag = $this->todas()[$clave] ?? null;
