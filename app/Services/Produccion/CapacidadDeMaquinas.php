@@ -47,7 +47,8 @@ final class CapacidadDeMaquinas
     }
 
     /**
-     * Cifras de cabecera: máquinas, unidades, activas y técnicas con una máquina disponible.
+     * Cifras de cabecera: máquinas, unidades, activas y técnicas con una máquina
+     * disponible, de las técnicas de la línea del taller (textil, gráfica o ambas).
      */
     public function resumen(Taller $taller): ResumenDeMaquinas
     {
@@ -59,7 +60,8 @@ final class CapacidadDeMaquinas
             ->selectRaw(
                 'count(*) as maquinas, coalesce(sum(produccion.maquinas.cantidad), 0) as unidades, '
                 .'count(*) filter (where produccion.maquinas.activa) as activas, '
-                .'count(distinct produccion.maquinas.tecnica_id) filter (where produccion.maquinas.activa) as tecnicas'
+                .'count(distinct produccion.maquinas.tecnica_id) filter (where produccion.maquinas.activa) as tecnicas, '
+                ."coalesce(string_agg(distinct catalogo.tecnicas.clave, ','), '') as claves"
             )
             ->first();
 
@@ -68,7 +70,7 @@ final class CapacidadDeMaquinas
             unidades: (int) $cifras->unidades,
             activas: (int) $cifras->activas,
             tecnicasActivas: (int) $cifras->tecnicas,
-            tecnicasTotales: count(TiposDeMaquina::tecnicas()),
+            tecnicasTotales: TiposDeMaquina::totalDeLaLinea($cifras->claves === '' ? [] : explode(',', $cifras->claves)),
         );
     }
 
@@ -155,7 +157,7 @@ final class CapacidadDeMaquinas
     public function queHabilita(string $tecnica, int $cantidad, array $especificaciones, int $capacidad): array
     {
         $colores = self::especificacion($especificaciones, '/color|hilo|tono/u');
-        $area = self::especificacion($especificaciones, '/área|area|ancho/u');
+        $area = self::especificacion($especificaciones, '/área|area|ancho|formato/u');
         $puestos = self::especificacion($especificaciones, '/estacion|cabezal/u');
         $tecnica = mb_strtolower($tecnica);
 

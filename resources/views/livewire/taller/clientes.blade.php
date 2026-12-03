@@ -21,7 +21,7 @@
             <div class="relative size-28 flex items-center justify-center">
                 <div class="absolute inset-0 rounded-full bg-superficie"></div>
                 <div class="absolute inset-2 rounded-full border-[1.5px] border-dashed border-primario-borde"></div>
-                <svg class="relative" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#0E7480" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path><path d="M10 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M17 20v-2a4 4 0 0 0-2-3.4"></path></svg>
+                <svg class="relative" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--color-primario)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path><path d="M10 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M17 20v-2a4 4 0 0 0-2-3.4"></path></svg>
             </div>
             <div class="flex flex-col gap-2 max-w-[450px]">
                 <h2 class="m-0 text-[23px] font-semibold tracking-[-.01em]">Todavía no tenés clientes guardados</h2>

@@ -61,6 +61,7 @@ final class ConfiguracionDelTaller
         'whatsapp' => 'WhatsApp',
         'correo' => 'correo',
         'logo_ruta' => 'logo',
+        'color_marca' => 'color de la marca',
         'iva_modo' => 'impuestos',
         'redondear_totales' => 'redondeo de totales',
         'formato_fecha' => 'formato de fecha',
@@ -151,9 +152,11 @@ final class ConfiguracionDelTaller
     // --- Escritura ----------------------------------------------------------
 
     /**
-     * Guarda identidad, ubicación, contacto, horarios y, si viene, el logo nuevo.
+     * Guarda identidad, color de la marca, ubicación, contacto, horarios y, si viene, el logo nuevo.
      *
-     * @param  array{nombre: string, descripcion: ?string, direccion: ?string, radio_entrega: ?string, zonas_entrega: list<string>, telefono: ?string, whatsapp: ?string, correo: ?string}  $datos
+     * `color_marca` llega ya validado como `#RRGGBB` (o nulo = el color de Crokis) y se guarda en mayúsculas.
+     *
+     * @param  array{nombre: string, descripcion: ?string, color_marca: ?string, direccion: ?string, radio_entrega: ?string, zonas_entrega: list<string>, telefono: ?string, whatsapp: ?string, correo: ?string}  $datos
      * @param  array<int, array{abierto: bool, desde: ?string, hasta: ?string}>  $horarios  día de la semana (1 = lunes) → horario
      * @return bool si cambió algo
      */
@@ -173,6 +176,7 @@ final class ConfiguracionDelTaller
                     'telefono' => self::telefono($datos['telefono']),
                     'whatsapp' => self::telefono($datos['whatsapp']),
                     'correo' => filled($datos['correo']) ? mb_strtolower(trim($datos['correo'])) : null,
+                    'color_marca' => filled($datos['color_marca']) ? strtoupper($datos['color_marca']) : null,
                     'logo_ruta' => $logoNuevo ?? $taller->logo_ruta,
                 ]);
 

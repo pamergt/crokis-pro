@@ -35,7 +35,7 @@
                 <div class="flex flex-col gap-3 p-[18px] rounded-[14px] bg-superficie border border-borde">
                     @foreach ([
                         ['Los datos de tu taller', 'Nombre, ubicación, teléfono y cobertura de entrega.'],
-                        ['Lo que producís', 'Serigrafía, bordado, impresión en transfer, vinil textil… lo que ofrezcás.'],
+                        ['Lo que producís', 'Serigrafía, bordado, litografía offset, impresión digital… lo que ofrezcás.'],
                         ['Tu capacidad', 'Cuánto podés sacar por semana, aunque sea aproximado.'],
                     ] as [$titulo, $descripcion])
                         <div class="flex gap-3 items-start">

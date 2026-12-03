@@ -33,13 +33,16 @@ enum FaseDeEnvio: string
     /**
      * Fondo, texto y punto de la fase, con los colores del diseño.
      *
+     * Los tonos de acento van como variables CSS (`var(--color-primario…)`), no como hexadecimal, para que
+     * sigan el color de marca del taller; los semánticos (ámbar, verde, coral) quedan fijos.
+     *
      * @return array{bg: string, fg: string, punto: string}
      */
     public function colores(): array
     {
         return match ($this) {
             self::PorEmpacar => ['bg' => '#EEF3F3', 'fg' => '#3F5B60', 'punto' => '#8FA3A6'],
-            self::Empacado, self::GuiaGenerada => ['bg' => '#E4F1F2', 'fg' => '#0B5F68', 'punto' => '#0E7480'],
+            self::Empacado, self::GuiaGenerada => ['bg' => 'var(--color-primario-suave)', 'fg' => 'var(--color-primario-fuerte)', 'punto' => 'var(--color-primario)'],
             self::Recolectado, self::EnTransito => ['bg' => '#FEF7EA', 'fg' => '#A5690A', 'punto' => '#F3A712'],
             self::Entregado => ['bg' => '#EEF9F3', 'fg' => '#1F7A50', 'punto' => '#2E9E6B'],
             self::Devuelto => ['bg' => '#FFF0EC', 'fg' => '#C4462A', 'punto' => '#FF5A3C'],

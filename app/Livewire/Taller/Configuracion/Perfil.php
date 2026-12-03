@@ -5,6 +5,7 @@ namespace App\Livewire\Taller\Configuracion;
 use App\Models\Plataforma\Taller;
 use App\Models\Plataforma\TallerHorario;
 use App\Services\Taller\ConfiguracionDelTaller;
+use App\Support\Marca\PaletaDeMarca;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -14,8 +15,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
- * Configuración → Perfil del taller: identidad y logo, ubicación y
- * cobertura, contacto y horarios de atención.
+ * Configuración → Perfil del taller: identidad, logo y color de la marca,
+ * ubicación y cobertura, contacto y horarios de atención.
  */
 class Perfil extends Component
 {
@@ -23,6 +24,9 @@ class Perfil extends Component
 
     /** Ocho dígitos, con espacios o guiones y, si acaso, el prefijo de Guatemala. */
     private const TELEFONO = '/^\s*(?:\+?502[\s-]?)?(?:\d[\s-]?){8}\s*$/';
+
+    /** `#RRGGBB`, con el numeral y seis dígitos hexadecimales: nada de nombres de color ni abreviaturas. */
+    private const COLOR_DE_MARCA = '/^#[0-9A-Fa-f]{6}$/D';
 
     private const REGLAS_LOGO = ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'];
 
@@ -40,6 +44,7 @@ class Perfil extends Component
         'horarios.*.desde.date_format' => 'Esa hora no se ve bien. Revisala.',
         'horarios.*.hasta.date_format' => 'Esa hora no se ve bien. Revisala.',
         'horarios.*.hasta.after' => 'La hora de cierre tiene que ser después de la de apertura.',
+        'colorMarca.regex' => 'Poné el color como #RRGGBB, por ejemplo #E3007E.',
         'logo.image' => 'El logo tiene que ser una imagen PNG, JPG o WebP.',
         'logo.mimes' => 'El logo tiene que ser una imagen PNG, JPG o WebP.',
         'logo.max' => 'El logo no puede pesar más de 5 MB.',
@@ -48,6 +53,9 @@ class Perfil extends Component
     public string $nombre = '';
 
     public string $descripcion = '';
+
+    /** `#RRGGBB`; vacío = el color de Crokis. */
+    public string $colorMarca = '';
 
     public string $direccion = '';
 
@@ -98,17 +106,19 @@ class Perfil extends Component
         }
 
         // Un espacio de más al pegar un correo o un teléfono no es un error de la persona.
-        foreach (['nombre', 'direccion', 'telefono', 'whatsapp', 'correo'] as $campo) {
+        foreach (['nombre', 'colorMarca', 'direccion', 'telefono', 'whatsapp', 'correo'] as $campo) {
             $this->{$campo} = trim($this->{$campo});
         }
 
         $taller = $this->taller();
         $datos = $this->validarParaGuardar($this->reglas($configuracion), self::MENSAJES);
         $nombreAnterior = $taller->nombre;
+        $colorAnterior = $taller->color_marca;
 
         $configuracion->guardarPerfil($taller, [
             'nombre' => $datos['nombre'],
             'descripcion' => self::textoONulo($datos['descripcion']),
+            'color_marca' => self::textoONulo($datos['colorMarca']),
             'direccion' => self::textoONulo($datos['direccion']),
             'radio_entrega' => $datos['radioEntrega'],
             'zonas_entrega' => array_values($datos['zonas']),
@@ -119,14 +129,30 @@ class Perfil extends Component
 
         $this->descartarLogo();
 
-        // El nombre también está en la barra superior, que queda fuera de este componente.
-        if ($taller->nombre !== $nombreAnterior) {
+        // El nombre también está en la barra superior y el color de marca pinta todo el workspace:
+        // los dos viven fuera de este componente, así que se recarga la página para verlos.
+        if ($taller->nombre !== $nombreAnterior || $taller->color_marca !== $colorAnterior) {
             $this->redirectRoute('taller.configuracion');
 
             return;
         }
 
         $this->cerrarEdicion();
+    }
+
+    /**
+     * Vuelve al color de Crokis: queda vacío y se aplica al guardar, como el resto de los campos.
+     */
+    public function usarColorDeCrokis(): void
+    {
+        $this->authorize('taller.editar');
+
+        if (! $this->editando) {
+            return;
+        }
+
+        $this->colorMarca = '';
+        $this->resetValidation('colorMarca');
     }
 
     public function cancelar(): void
@@ -142,6 +168,8 @@ class Perfil extends Component
         return view('livewire.taller.configuracion.perfil', [
             'iniciales' => $taller->iniciales(),
             'logoUrl' => $this->logoUrl($taller),
+            'colorDeCrokis' => PaletaDeMarca::COLOR_DE_CROKIS,
+            'colorGuardado' => $taller->color_marca,
             'coordenadas' => $taller->latitud !== null && $taller->longitud !== null
                 ? number_format((float) $taller->latitud, 4).', '.number_format((float) $taller->longitud, 4)
                 : null,
@@ -158,6 +186,7 @@ class Perfil extends Component
 
         $this->nombre = $taller->nombre;
         $this->descripcion = (string) $taller->descripcion;
+        $this->colorMarca = (string) $taller->color_marca;
         $this->direccion = (string) $taller->direccion;
         $this->radioEntrega = $taller->radio_entrega;
         $this->zonas = $taller->zonas_entrega;
@@ -175,6 +204,7 @@ class Perfil extends Component
         return [
             'nombre' => ['required', 'string', 'max:120'],
             'descripcion' => ['nullable', 'string', 'max:180'],
+            'colorMarca' => ['nullable', 'string', 'regex:'.self::COLOR_DE_MARCA],
             'direccion' => ['nullable', 'string', 'max:255'],
             'radioEntrega' => ['nullable', 'string', Rule::in(array_keys(Taller::RADIOS_ENTREGA))],
             'zonas' => ['array', 'max:40'],

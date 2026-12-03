@@ -8,10 +8,11 @@ use App\Models\Produccion\CapacidadTecnica;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Las técnicas que ofrece el asistente de alta, tal como las dibuja el
- * diseño (nombre, descripción, ícono y los límites que se piden de cada una),
- * y la elección que hace el taller entre el paso «Técnicas» y el paso
- * «Capacidad», que es cuando se crean sus filas en `capacidades_tecnica`.
+ * Las técnicas que ofrece el asistente de alta, textiles y de impresión, tal
+ * como las dibuja el diseño (nombre, descripción, ícono y los límites que se
+ * piden de cada una), y la elección que hace el taller entre el paso
+ * «Técnicas» y el paso «Capacidad», que es cuando se crean sus filas en
+ * `capacidades_tecnica`.
  *
  * @phpstan-type Limite array{etiqueta: string, unidad: string, ejemplo: string, guardada: string}
  * @phpstan-type Definicion array{etiqueta: string, descripcion: string, icono: array{0: string, 1: string}, limites: list<Limite>}
@@ -67,6 +68,29 @@ final class TecnicasDelAsistente
             'etiqueta' => 'Costura y confección', 'descripcion' => 'Hacés la prenda completa o le hacés arreglos',
             'icono' => ['M6 4l12 12', 'M18 4L6 16M7 19a2 2 0 1 0 .01 0M17 19a2 2 0 1 0 .01 0'],
             'limites' => [['etiqueta' => 'Tallas que manejás', 'unidad' => '', 'ejemplo' => 'De la más chica a la más grande', 'guardada' => 'Tallas']],
+        ],
+        'offset' => [
+            'etiqueta' => 'Litografía offset', 'descripcion' => 'Planchas y prensa para tirajes grandes a todo color',
+            'icono' => ['M5 5h14v5H5z', 'M8 10v9h8v-9M10 14h4'],
+            'limites' => [
+                ['etiqueta' => 'Formato máximo de pliego', 'unidad' => 'cm', 'ejemplo' => '70 x 100', 'guardada' => 'Formato máx.'],
+                ['etiqueta' => 'Máximo de colores', 'unidad' => 'colores', 'ejemplo' => '4', 'guardada' => 'Máx. colores'],
+            ],
+        ],
+        'digital' => [
+            'etiqueta' => 'Impresión digital', 'descripcion' => 'Tirajes cortos y a pedido, sin planchas',
+            'icono' => ['M6 3h9l3 3v15H6z', 'M9 11h6M9 15h6'],
+            'limites' => [['etiqueta' => 'Formato máximo', 'unidad' => 'cm', 'ejemplo' => '32 x 45', 'guardada' => 'Formato máx.']],
+        ],
+        'gran_formato' => [
+            'etiqueta' => 'Gran formato', 'descripcion' => 'Lonas, afiches, rótulos y planos en rollo',
+            'icono' => ['M3 5h18v10H3z', 'M8 15v5M16 15v5'],
+            'limites' => [['etiqueta' => 'Ancho máximo de impresión', 'unidad' => 'cm', 'ejemplo' => '160', 'guardada' => 'Ancho máx.']],
+        ],
+        'acabados' => [
+            'etiqueta' => 'Corte, laminado y acabados', 'descripcion' => 'Guillotina, laminado, troquel, foil, plegado y encuadernado',
+            'icono' => ['M5 14h14v5H5z', 'M12 3v8M9 8l3 3 3-3'],
+            'limites' => [['etiqueta' => 'Formato máximo de trabajo', 'unidad' => 'cm', 'ejemplo' => '66 x 100', 'guardada' => 'Formato máx.']],
         ],
         'otra' => [
             'etiqueta' => 'Otra técnica', 'descripcion' => 'Contanos qué más hacés en tu taller',

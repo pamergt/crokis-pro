@@ -38,7 +38,7 @@ enum CategoriaDeGasto: string
     public function ejemplos(): string
     {
         return match ($this) {
-            self::Insumos => 'Tintas, hilos, prendas en blanco y demás materiales.',
+            self::Insumos => 'Tintas, hilos, prendas en blanco, papel y demás materiales.',
             self::Mantenimiento => 'Repuestos y arreglos de máquinas y del local.',
             self::Servicios => 'Luz, agua, internet y teléfono.',
             self::Renta => 'Alquiler del local o de la bodega.',
@@ -51,17 +51,20 @@ enum CategoriaDeGasto: string
     /**
      * Colores de la píldora y del punto del filtro: fondo, texto y punto.
      *
+     * Los tonos de acento van como variables CSS (`var(--color-primario…)`), no como hexadecimal, para que
+     * sigan el color de marca del taller; los semánticos (ámbar, verde, coral) quedan fijos.
+     *
      * @return array{bg: string, fg: string, punto: string}
      */
     public function colores(): array
     {
         [$bg, $fg, $punto] = match ($this) {
-            self::Insumos => ['#E4F1F2', '#0E7480', '#0E7480'],
+            self::Insumos => ['var(--color-primario-suave)', 'var(--color-primario)', 'var(--color-primario)'],
             self::Mantenimiento => ['#FEF7EA', '#A5690A', '#F3A712'],
             self::Servicios => ['#EEF9F3', '#1F7A50', '#2E9E6B'],
             self::Renta => ['#FFF0EC', '#C4462A', '#FF5A3C'],
             self::Nomina => ['#EEF4F5', '#12333A', '#3F5B60'],
-            self::Transporte => ['#E4F1F2', '#0B5F68', '#7FB5BB'],
+            self::Transporte => ['var(--color-primario-suave)', 'var(--color-primario-fuerte)', 'var(--color-primario-apagado)'],
             self::Otros => ['#F4F8F8', '#667A7E', '#8FA3A6'],
         };
 

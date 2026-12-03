@@ -66,6 +66,11 @@ class CatalogosSeeder extends Seeder
             'laser' => 'Grabado láser',
             'dtg' => 'Impresión directa a la prenda',
             'confeccion' => 'Costura y confección',
+            'offset' => 'Litografía offset',
+            'digital' => 'Impresión digital',
+            'gran_formato' => 'Gran formato',
+            'acabados' => 'Corte, laminado y acabados',
+            // «Otra técnica» va siempre al final: el orden de cada fila es su posición en esta lista.
             'otra' => 'Otra técnica',
         ];
 
@@ -94,6 +99,9 @@ class CatalogosSeeder extends Seeder
             'material' => 'Material',
             'profundidad' => 'Profundidad del grabado',
             'acabado' => 'Acabado',
+            // Las de impresión van al final: el orden de cada fila es su posición en esta lista.
+            'papel' => 'Papel y gramaje',
+            'caras' => 'Impresión a una o dos caras',
         ];
 
         $this->sembrar('catalogo.caracteristicas', 'clave', array_map(

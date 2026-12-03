@@ -7,9 +7,9 @@
 
 @php
     // Colores de las barras: por posición en «Pedidos por técnica» y por nivel de uso de cada máquina.
-    $coloresDeTecnica = ['bg-primario', 'bg-[#3B94A0]', 'bg-[#66B2BC]', 'bg-ambar', 'bg-coral'];
-    $coloresDeNivel = ['alto' => 'bg-coral', 'medio' => 'bg-primario', 'bajo' => 'bg-[#66B2BC]'];
-    $textosDeNivel = ['alto' => 'text-coral', 'medio' => 'text-primario', 'bajo' => 'text-[#66B2BC]'];
+    $coloresDeTecnica = ['bg-primario', 'bg-primario-medio', 'bg-primario-claro', 'bg-ambar', 'bg-coral'];
+    $coloresDeNivel = ['alto' => 'bg-coral', 'medio' => 'bg-primario', 'bajo' => 'bg-primario-claro'];
+    $textosDeNivel = ['alto' => 'text-coral', 'medio' => 'text-primario', 'bajo' => 'text-primario-claro'];
 @endphp
 
 <div class="flex flex-col gap-[18px]">

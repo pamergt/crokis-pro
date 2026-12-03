@@ -8,7 +8,7 @@
     <div class="relative size-28 flex items-center justify-center">
         <div class="absolute inset-0 rounded-full bg-superficie"></div>
         <div class="absolute inset-2 rounded-full border-[1.5px] border-dashed border-primario-borde"></div>
-        <svg class="relative" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#0E7480" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+        <svg class="relative" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--color-primario)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
     </div>
     <div class="flex flex-col gap-2 max-w-[440px]">
         <h2 class="m-0 text-[23px] font-semibold tracking-[-.01em]">Nada programado esta semana</h2>

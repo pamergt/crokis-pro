@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Técnica de personalización (serigrafía, bordado…). Lista global, igual
+ * Técnica de producción: de personalización textil (serigrafía, bordado…) o
+ * de impresión (litografía offset, impresión digital…). Lista global, igual
  * para todos los talleres: la administra el equipo de Crokis.
  *
  * @property int $id

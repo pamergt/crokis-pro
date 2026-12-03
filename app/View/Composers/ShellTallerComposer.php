@@ -15,8 +15,8 @@ use Illuminate\View\View;
 /**
  * Datos del shell del workspace: quién es, en qué taller está, qué menú ve,
  * los contadores del menú y el aviso de pago vencido (solo para quien puede
- * ver la facturación; el resto solo se entera de que el taller quedó en solo lectura)
- * y si hay que ofrecer «Todas las sucursales».
+ * ver la facturación; el resto solo se entera de que el taller quedó en solo lectura),
+ * si hay que ofrecer «Todas las sucursales» y la paleta del color de marca del taller.
  */
 final class ShellTallerComposer
 {
@@ -43,6 +43,8 @@ final class ShellTallerComposer
         $view->with([
             'usuario' => $usuario,
             'taller' => $taller,
+            // Sin color de marca no se emite nada: el workspace queda con el acento de Crokis.
+            'estiloDeMarca' => $taller?->paletaDeMarca()?->css(),
             'rolCorto' => $rol?->nombreCorto(),
             'menu' => Menu::para('taller', $usuario),
             'insignias' => ['pedidos' => $this->pedidosActivos()],

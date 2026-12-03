@@ -20,7 +20,7 @@
             </div>
             <div class="flex flex-col gap-2 max-w-[450px]">
                 <h2 class="m-0 text-[23px] font-semibold tracking-[-.01em]">Todavía no llevás inventario</h2>
-                <p class="m-0 text-[15px] leading-[1.6] text-gris text-pretty">Registrá lo que usás seguido —prendas, tintas, hilos, film— con su punto de reorden. Crokis te avisa antes de que te quedés a medio pedido.</p>
+                <p class="m-0 text-[15px] leading-[1.6] text-gris text-pretty">Registrá lo que usás seguido —papel, tintas, prendas, hilos, film— con su punto de reorden. Crokis te avisa antes de que te quedés a medio pedido.</p>
             </div>
             @if ($puedeGestionar)
                 <a href="{{ route('taller.inventario.nuevo') }}"

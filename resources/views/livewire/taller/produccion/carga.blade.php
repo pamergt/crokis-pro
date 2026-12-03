@@ -10,7 +10,7 @@
             <span class="text-[12.5px] text-tinta-suave">Horas programadas</span>
         </span>
         <span class="flex items-center gap-2">
-            <span class="size-[14px] rounded-[3px] border border-[#DCE7E7] bg-[repeating-linear-gradient(45deg,#CFE1E3_0_4px,#E7EFEF_4px_8px)]"></span>
+            <span class="size-[14px] rounded-[3px] border border-[#DCE7E7] bg-[repeating-linear-gradient(45deg,var(--color-primario-borde)_0_4px,#E7EFEF_4px_8px)]"></span>
             <span class="text-[12.5px] text-tinta-suave">Pendiente de asignar</span>
         </span>
         <span class="ml-auto text-[12.5px] text-gris tabular-nums">{{ $datos->carga->horasProgramadas() }} de {{ $datos->carga->capacidadSemanal() }} h ocupadas en el taller</span>
@@ -36,7 +36,7 @@
                 </div>
                 <div class="flex h-[14px] rounded-full bg-[#E7EFEF] overflow-hidden">
                     <div class="bg-primario" style="width:{{ $tecnica->anchoProgramado() }}%"></div>
-                    <div class="bg-[repeating-linear-gradient(45deg,#CFE1E3_0_5px,#E7EFEF_5px_10px)]" style="width:{{ $tecnica->anchoPendiente() }}%"></div>
+                    <div class="bg-[repeating-linear-gradient(45deg,var(--color-primario-borde)_0_5px,#E7EFEF_5px_10px)]" style="width:{{ $tecnica->anchoPendiente() }}%"></div>
                 </div>
                 <div class="flex flex-wrap gap-[14px]">
                     @foreach ([['Programado', $tecnica->programado, 'text-primario'], ['Por asignar', $tecnica->porAsignar, 'text-tinta-suave'], ['Disponible', $tecnica->disponible(), 'text-tinta']] as [$etiqueta, $horas, $color])

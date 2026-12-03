@@ -10,10 +10,13 @@ use App\Models\Plataforma\Taller;
 use App\Models\Plataforma\TallerHorario;
 use App\Models\Seguridad\Rol;
 use App\Services\Auditoria\Bitacora;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -265,6 +268,201 @@ class ConfiguracionPerfilTest extends TestCase
         $this->assertSame('09:00:00', TallerHorario::query()->where('taller_id', $ajeno->id)->sole()->desde);
         $this->assertSame(0, RegistroAuditoria::query()->where('taller_id', $ajeno->id)->count());
         $this->assertSame('07:00:00', TallerHorario::query()->where('taller_id', $propio->id)->where('dia_semana', 1)->sole()->desde);
+    }
+
+    // --- Color de la marca --------------------------------------------------
+
+    public function test_muestra_el_color_de_la_marca_guardado_y_sin_color_el_de_crokis(): void
+    {
+        $conColor = $this->crearTaller(['color_marca' => '#E3007E']);
+        $sinColor = $this->crearTaller();
+
+        $this->trabajarEn($conColor, $this->duenoDe($conColor));
+        Livewire::test(Perfil::class)
+            ->assertSet('colorMarca', '#E3007E')
+            ->assertSee('Color de la marca')
+            ->assertSee('Es el color con que se pinta tu workspace.');
+
+        $this->trabajarEn($sinColor, $this->duenoDe($sinColor));
+        Livewire::test(Perfil::class)
+            ->assertSet('colorMarca', '')
+            ->assertSee('Tu workspace usa el color de Crokis.');
+    }
+
+    public function test_guardar_el_color_lo_normaliza_a_mayusculas_deja_bitacora_y_recarga_la_pagina(): void
+    {
+        $taller = $this->crearTaller();
+        $gerente = $this->crearMiembro($taller, ClaveRol::Gerente);
+
+        $this->trabajarEn($taller, $gerente);
+
+        $this->perfilEnEdicion()
+            ->set('colorMarca', '  #e3007e ')
+            ->call('guardar')
+            ->assertHasNoErrors()
+            // El color pinta todo el workspace: hay que recargar para verlo.
+            ->assertRedirect(route('taller.configuracion'));
+
+        $this->assertSame('#E3007E', $taller->refresh()->color_marca);
+
+        $registro = RegistroAuditoria::query()->where('evento', 'taller.perfil_actualizado')->sole();
+
+        $this->assertSame($gerente->id, $registro->usuario_id);
+        $this->assertSame(['antes' => null, 'despues' => '#E3007E'], $registro->datos['color_marca']);
+        $this->assertStringContainsString('color de la marca', $registro->detalle);
+    }
+
+    public function test_cambiar_otro_campo_sin_tocar_el_color_no_recarga_ni_lo_registra(): void
+    {
+        $taller = $this->crearTaller(['color_marca' => '#E3007E', 'telefono' => '2245 8890']);
+
+        $this->trabajarEn($taller, $this->duenoDe($taller));
+
+        $this->perfilEnEdicion()
+            ->set('telefono', '5555 5555')
+            ->call('guardar')
+            ->assertHasNoErrors()
+            ->assertNoRedirect()
+            ->assertSet('editando', false)
+            ->assertSet('colorMarca', '#E3007E');
+
+        $this->assertSame('#E3007E', $taller->refresh()->color_marca);
+        $this->assertArrayNotHasKey('color_marca', RegistroAuditoria::query()->where('evento', 'taller.perfil_actualizado')->sole()->datos);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function coloresInvalidos(): array
+    {
+        return [
+            'un nombre de color' => ['rojo'],
+            'sin numeral' => ['E3007E'],
+            'abreviado' => ['#E07'],
+            'cinco dígitos' => ['#E3007'],
+            'siete dígitos' => ['#E3007E0'],
+            'no hexadecimal' => ['#GGGGGG'],
+            'rgb()' => ['rgb(227, 0, 126)'],
+            'con CSS pegado' => ['#E3007E;}body{display:none'],
+        ];
+    }
+
+    #[DataProvider('coloresInvalidos')]
+    public function test_un_color_que_no_es_rrggbb_se_rechaza_y_no_se_guarda(string $color): void
+    {
+        $taller = $this->crearTaller(['color_marca' => '#0E7480']);
+
+        $this->trabajarEn($taller, $this->duenoDe($taller));
+
+        $this->perfilEnEdicion()
+            ->set('colorMarca', $color)
+            ->call('guardar')
+            ->assertHasErrors(['colorMarca'])
+            ->assertSet('editando', true)
+            ->assertSee('Poné el color como #RRGGBB, por ejemplo #E3007E.');
+
+        $this->assertSame('#0E7480', $taller->refresh()->color_marca);
+        $this->assertSame(0, RegistroAuditoria::query()->where('categoria', Bitacora::CATEGORIA_TALLER)->count());
+    }
+
+    public function test_usar_el_color_de_crokis_vacia_el_campo_y_al_guardar_quita_el_color_de_marca(): void
+    {
+        $taller = $this->crearTaller(['color_marca' => '#E3007E']);
+
+        $this->trabajarEn($taller, $this->duenoDe($taller));
+
+        $this->perfilEnEdicion()
+            ->set('colorMarca', 'rojo')
+            ->call('guardar')
+            ->assertHasErrors('colorMarca')
+            ->call('usarColorDeCrokis')
+            ->assertSet('colorMarca', '')
+            ->assertHasNoErrors()
+            // Todavía no se aplicó: es un cambio más del formulario.
+            ->tap(fn () => $this->assertSame('#E3007E', $taller->refresh()->color_marca))
+            ->call('guardar')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('taller.configuracion'));
+
+        $this->assertNull($taller->refresh()->color_marca);
+
+        $registro = RegistroAuditoria::query()->where('evento', 'taller.perfil_actualizado')->sole();
+
+        $this->assertSame(['antes' => '#E3007E', 'despues' => null], $registro->datos['color_marca']);
+    }
+
+    public function test_cancelar_descarta_el_color_a_medio_editar(): void
+    {
+        $taller = $this->crearTaller(['color_marca' => '#E3007E']);
+
+        $this->trabajarEn($taller, $this->duenoDe($taller));
+
+        $this->perfilEnEdicion()
+            ->set('colorMarca', '#00AA00')
+            ->call('cancelar')
+            ->assertSet('editando', false)
+            ->assertSet('colorMarca', '#E3007E');
+
+        $this->assertSame('#E3007E', $taller->refresh()->color_marca);
+    }
+
+    public function test_sin_permiso_de_editar_no_se_cambia_ni_se_quita_el_color(): void
+    {
+        $taller = $this->crearTaller(['color_marca' => '#E3007E']);
+        $this->quitarPermiso(ClaveRol::Gerente, 'taller.editar');
+
+        $this->trabajarEn($taller, $this->crearMiembro($taller, ClaveRol::Gerente));
+
+        Livewire::test(Perfil::class)->set('colorMarca', '#00AA00')->call('guardar')->assertForbidden();
+        Livewire::test(Perfil::class)->call('usarColorDeCrokis')->assertForbidden();
+        Livewire::test(Perfil::class)->assertDontSeeHtml('wire:click="usarColorDeCrokis"');
+
+        $this->assertSame('#E3007E', $taller->refresh()->color_marca);
+    }
+
+    public function test_usar_el_color_de_crokis_fuera_del_modo_edicion_no_hace_nada(): void
+    {
+        $taller = $this->crearTaller(['color_marca' => '#E3007E']);
+
+        $this->trabajarEn($taller, $this->duenoDe($taller));
+
+        Livewire::test(Perfil::class)
+            ->call('usarColorDeCrokis')
+            ->assertSet('colorMarca', '#E3007E');
+    }
+
+    public function test_guardar_el_color_no_toca_el_de_otro_taller(): void
+    {
+        $propio = $this->crearTaller(['color_marca' => '#0E7480']);
+        $ajeno = $this->crearTaller(['color_marca' => '#00AA00']);
+
+        $this->trabajarEn($propio, $this->duenoDe($propio));
+
+        $this->perfilEnEdicion()->set('colorMarca', '#E3007E')->call('guardar')->assertHasNoErrors();
+
+        $this->contexto()->usarPlataforma();
+
+        $this->assertSame('#E3007E', $propio->refresh()->color_marca);
+        $this->assertSame('#00AA00', $ajeno->refresh()->color_marca);
+        $this->assertSame(0, RegistroAuditoria::query()->where('taller_id', $ajeno->id)->count());
+    }
+
+    public function test_la_base_de_datos_solo_admite_un_color_rrggbb(): void
+    {
+        $taller = $this->crearTaller();
+
+        foreach (['#12345', 'rojo', '#GGGGGG', "#E3007E\n", '#E3007E0'] as $invalido) {
+            try {
+                // En una transacción propia (punto de guardado): el error no aborta la de la prueba.
+                DB::transaction(fn () => $taller->forceFill(['color_marca' => $invalido])->save());
+                $this->fail("La base aceptó «{$invalido}» como color de marca.");
+            } catch (QueryException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        $taller->forceFill(['color_marca' => '#e3007e'])->save();
+        $this->assertSame('#e3007e', $taller->refresh()->color_marca);
     }
 
     // --- Ayudas -------------------------------------------------------------

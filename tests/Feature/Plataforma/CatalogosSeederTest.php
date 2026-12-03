@@ -54,4 +54,67 @@ class CatalogosSeederTest extends TestCase
         $this->assertSame(3, Plan::query()->count());
         $this->assertSame(6, DB::table('plataforma.transportistas')->count());
     }
+
+    // --- Técnicas y características de impresión ----------------------------------
+
+    private const TECNICAS_TEXTILES = ['serigrafia', 'bordado', 'dtf', 'sublimacion', 'vinil', 'laser', 'dtg', 'confeccion'];
+
+    private const TECNICAS_DE_IMPRESION = ['offset' => 'Litografía offset', 'digital' => 'Impresión digital', 'gran_formato' => 'Gran formato', 'acabados' => 'Corte, laminado y acabados'];
+
+    public function test_siembra_las_tecnicas_de_impresion_activas_antes_de_otra(): void
+    {
+        $this->seed(CatalogosSeeder::class);
+
+        $claves = DB::table('catalogo.tecnicas')->orderBy('orden')->pluck('clave')->all();
+
+        $this->assertSame([...self::TECNICAS_TEXTILES, ...array_keys(self::TECNICAS_DE_IMPRESION), 'otra'], $claves);
+
+        foreach (self::TECNICAS_DE_IMPRESION as $clave => $nombre) {
+            $tecnica = DB::table('catalogo.tecnicas')->where('clave', $clave)->first();
+
+            $this->assertSame($nombre, $tecnica->nombre);
+            $this->assertTrue((bool) $tecnica->activa, "«{$clave}» tiene que sembrarse activa");
+        }
+    }
+
+    public function test_volver_a_sembrar_las_tecnicas_no_duplica_ni_mueve_a_otra_del_final(): void
+    {
+        $this->seed(CatalogosSeeder::class);
+        $antes = DB::table('catalogo.tecnicas')->orderBy('orden')->pluck('id', 'clave')->all();
+
+        $this->seed(CatalogosSeeder::class);
+        $this->seed(CatalogosSeeder::class);
+
+        $this->assertSame(13, DB::table('catalogo.tecnicas')->count());
+        $this->assertSame($antes, DB::table('catalogo.tecnicas')->orderBy('orden')->pluck('id', 'clave')->all(), 'las mismas filas, en el mismo orden');
+        $this->assertSame('otra', DB::table('catalogo.tecnicas')->orderByDesc('orden')->value('clave'));
+        $this->assertSame(13, DB::table('catalogo.tecnicas')->distinct()->count('orden'), 'cada técnica tiene su propio lugar');
+    }
+
+    public function test_sembrar_sobre_una_base_con_las_tecnicas_de_antes_agrega_las_nuevas_y_manda_a_otra_al_final(): void
+    {
+        // Así estaba el catálogo antes de las técnicas de impresión: «otra» ocupaba la posición 8.
+        $this->seed(CatalogosSeeder::class);
+        DB::table('catalogo.tecnicas')->whereIn('clave', array_keys(self::TECNICAS_DE_IMPRESION))->delete();
+        DB::table('catalogo.tecnicas')->where('clave', 'otra')->update(['orden' => 8]);
+        $serigrafia = DB::table('catalogo.tecnicas')->where('clave', 'serigrafia')->value('id');
+
+        $this->seed(CatalogosSeeder::class);
+
+        $this->assertSame(13, DB::table('catalogo.tecnicas')->count());
+        $this->assertSame($serigrafia, DB::table('catalogo.tecnicas')->where('clave', 'serigrafia')->value('id'), 'las que ya estaban se actualizan, no se vuelven a crear');
+        $this->assertSame([...self::TECNICAS_TEXTILES, ...array_keys(self::TECNICAS_DE_IMPRESION), 'otra'], DB::table('catalogo.tecnicas')->orderBy('orden')->pluck('clave')->all());
+        $this->assertSame(12, (int) DB::table('catalogo.tecnicas')->where('clave', 'otra')->value('orden'));
+    }
+
+    public function test_siembra_las_caracteristicas_de_impresion_y_no_las_duplica(): void
+    {
+        $this->seed(CatalogosSeeder::class);
+        $this->seed(CatalogosSeeder::class);
+
+        $this->assertSame(17, DB::table('catalogo.caracteristicas')->count());
+        $this->assertSame('Papel y gramaje', DB::table('catalogo.caracteristicas')->where('clave', 'papel')->value('etiqueta'));
+        $this->assertSame('Impresión a una o dos caras', DB::table('catalogo.caracteristicas')->where('clave', 'caras')->value('etiqueta'));
+        $this->assertSame(1, DB::table('catalogo.caracteristicas')->where('clave', 'medida')->count());
+    }
 }

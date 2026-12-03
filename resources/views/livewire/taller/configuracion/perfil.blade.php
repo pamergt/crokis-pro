@@ -47,6 +47,33 @@
             <span class="text-[12px] text-gris tabular-nums" x-text="$wire.descripcion.length + ' de 180 caracteres'">{{ mb_strlen($descripcion) }} de 180 caracteres</span>
             <x-configuracion.error-campo :mensaje="$errors->first('descripcion')" />
         </div>
+
+        {{-- El color es de datos: la muestra va en `style` porque su valor sale de lo que la persona elige. --}}
+        <div class="min-w-0 flex flex-col gap-[7px]" x-data="colorDeMarca($wire.$entangle('colorMarca'), @js($colorDeCrokis))">
+            <label for="cf-color" class="text-[13px] font-medium text-tinta">Color de la marca</label>
+            <div class="flex flex-wrap items-center gap-[10px]">
+                <label class="relative size-[46px] flex-none box-border overflow-hidden rounded-[10px] border-[1.5px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primario {{ $editando ? 'cursor-pointer border-borde hover:border-primario' : 'border-borde-suave' }}">
+                    <span class="absolute inset-0" x-bind:style="{ background: muestra }" style="background:{{ $colorGuardado ?? $colorDeCrokis }}"></span>
+                    <input type="color" value="{{ strtolower($colorGuardado ?? $colorDeCrokis) }}" x-bind:value="vigente.toLowerCase()" x-on:input="elegir($event.target.value)" @disabled(! $editando)
+                           aria-label="Elegir el color de la marca con el selector" class="absolute inset-0 size-full opacity-0 cursor-pointer disabled:cursor-default">
+                </label>
+                <input id="cf-color" type="text" x-model="color" @readonly(! $editando) maxlength="7" autocomplete="off" spellcheck="false" placeholder="Color de Crokis"
+                       aria-invalid="{{ $errors->has('colorMarca') ? 'true' : 'false' }}" aria-describedby="cf-color-ayuda{{ $errors->has('colorMarca') ? ' cf-color-error' : '' }}"
+                       class="w-[150px] h-[46px] box-border px-[13px] text-[15px] tabular-nums uppercase border-[1.5px] rounded-[10px] outline-none placeholder:normal-case placeholder:text-[#757575] focus:border-primario focus:shadow-foco {{ $control }} {{ $errors->has('colorMarca') ? 'border-error' : 'border-borde' }}">
+                @if ($editando)
+                    <button type="button" wire:click="usarColorDeCrokis" x-show="color !== ''" x-cloak
+                            class="min-h-11 lg:min-h-[38px] text-primario hover:border-primario {{ $accion }}">Usar el color de Crokis</button>
+                @endif
+            </div>
+            <span id="cf-color-ayuda" class="text-[12px] leading-[1.45] text-gris text-pretty">
+                @if ($editando)
+                    Pinta los botones, enlaces y pestañas activas de tu workspace. Elegilo con el selector o escribilo como #RRGGBB; sin color, se usa el de Crokis.
+                @else
+                    {{ $colorGuardado !== null ? 'Es el color con que se pinta tu workspace.' : 'Tu workspace usa el color de Crokis.' }}
+                @endif
+            </span>
+            <x-configuracion.error-campo id="cf-color-error" :mensaje="$errors->first('colorMarca')" />
+        </div>
     </x-configuracion.tarjeta>
 
     <x-configuracion.tarjeta titulo="Ubicación y cobertura">
@@ -63,10 +90,10 @@
                 <rect x="188" y="70" width="46" height="24" fill="#E2EBE9"></rect>
                 <rect x="110" y="108" width="48" height="24" fill="#E2EBE9"></rect>
                 <rect x="264" y="108" width="52" height="24" fill="#E2EBE9"></rect>
-                <circle cx="172" cy="100" r="52" fill="rgba(14,116,128,.10)" stroke="#0E7480" stroke-width="1.5" stroke-dasharray="6 5"></circle>
+                <circle cx="172" cy="100" r="52" fill="var(--color-primario)" fill-opacity=".1" stroke="var(--color-primario)" stroke-width="1.5" stroke-dasharray="6 5"></circle>
             </svg>
             <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full flex flex-col items-center">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="#0E7480" stroke="#FFFFFF" stroke-width="1.6" class="drop-shadow-[0_3px_6px_rgba(18,51,58,.32)]" aria-hidden="true"><path d="M12 22s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12"></path><circle cx="12" cy="10" r="2.6" fill="#FFFFFF" stroke="none"></circle></svg>
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="var(--color-primario)" stroke="#FFFFFF" stroke-width="1.6" class="drop-shadow-[0_3px_6px_rgba(18,51,58,.32)]" aria-hidden="true"><path d="M12 22s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12"></path><circle cx="12" cy="10" r="2.6" fill="#FFFFFF" stroke="none"></circle></svg>
             </span>
             <span class="absolute left-3 bottom-3 px-[11px] py-[6px] rounded-full bg-white border border-borde text-[11.5px] font-medium text-tinta-suave tabular-nums">{{ $coordenadas ?? 'Ubicación sin fijar' }}</span>
             <button type="button" disabled title="Disponible cuando se conecte el mapa"

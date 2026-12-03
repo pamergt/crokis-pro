@@ -16,7 +16,7 @@
     <div class="relative size-28 flex items-center justify-center">
         <div class="absolute inset-0 rounded-full bg-superficie"></div>
         <div class="absolute inset-2 rounded-full border-[1.5px] border-dashed border-primario-borde"></div>
-        <svg class="relative" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#0E7480" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="relative" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--color-primario)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             @foreach ($trazos as $d)
                 <path d="{{ $d }}"></path>
             @endforeach

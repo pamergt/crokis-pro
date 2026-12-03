@@ -41,12 +41,15 @@ enum ModoDeEnvio: string
     /**
      * Fondo, texto y punto del modo, con los colores del diseño.
      *
+     * El tono de acento va como variable CSS (`var(--color-primario…)`), no como hexadecimal, para que
+     * siga el color de marca del taller; el semántico (coral) queda fijo.
+     *
      * @return array{bg: string, fg: string, punto: string}
      */
     public function colores(): array
     {
         return match ($this) {
-            self::Mensajero => ['bg' => '#E4F1F2', 'fg' => '#0B5F68', 'punto' => '#0E7480'],
+            self::Mensajero => ['bg' => 'var(--color-primario-suave)', 'fg' => 'var(--color-primario-fuerte)', 'punto' => 'var(--color-primario)'],
             self::Nacional => ['bg' => '#FFF0EC', 'fg' => '#C4462A', 'punto' => '#FF5A3C'],
         };
     }

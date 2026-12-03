@@ -27,7 +27,7 @@
             @foreach ($columna['tarjetas'] as $tarjeta)
                 @php($fila = $tarjeta['fila'])
                 <div wire:key="tarjeta-{{ $fila->uuid }}" data-tarjeta="{{ $fila->uuid }}"
-                     class="bg-white border border-borde rounded-xl cursor-grab shadow-[0_1px_3px_rgba(18,51,58,.06)] hover:border-primario hover:shadow-[0_4px_14px_rgba(14,116,128,.12)]">
+                     class="bg-white border border-borde rounded-xl cursor-grab shadow-[0_1px_3px_rgba(18,51,58,.06)] hover:border-primario hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--color-primario)_12%,transparent)]">
                     <a href="{{ route('taller.pedidos.detalle', $fila->uuid) }}" draggable="false"
                        class="flex flex-col gap-[9px] p-[13px] no-underline text-tinta hover:text-tinta">
                         <span class="text-[11.5px] font-semibold text-primario tabular-nums">{{ $fila->numero }}</span>

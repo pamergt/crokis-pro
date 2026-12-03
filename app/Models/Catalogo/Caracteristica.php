@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Característica que una categoría pide definir en cada trabajo (tintas,
- * ubicación del arte, hilos…). Lista global, igual para todos los talleres.
+ * ubicación del arte, hilos, papel…). Lista global, igual para todos los talleres.
  *
  * @property int $id
  * @property string $clave
@@ -39,6 +39,8 @@ class Caracteristica extends Model
         'material' => 'Acrílico 3 mm',
         'profundidad' => '0.5 mm',
         'acabado' => 'Mate',
+        'papel' => 'Couché 150 g',
+        'caras' => 'Tiro y retiro',
     ];
 
     /** @var list<string> */

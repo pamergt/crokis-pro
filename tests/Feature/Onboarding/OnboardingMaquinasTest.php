@@ -69,10 +69,11 @@ class OnboardingMaquinasTest extends TestCase
             ->assertDontSee('Nueva máquina');
     }
 
-    public function test_el_catalogo_tiene_siete_grupos_y_cuarenta_y_un_tipos(): void
+    public function test_el_catalogo_tiene_once_grupos_y_cincuenta_y_seis_tipos(): void
     {
-        $this->assertCount(7, MaquinasDelAsistente::grupos());
-        $this->assertCount(41, MaquinasDelAsistente::tipos());
+        // Los siete de siempre (textiles y de apoyo) y uno por cada técnica de impresión.
+        $this->assertCount(11, MaquinasDelAsistente::grupos());
+        $this->assertCount(56, MaquinasDelAsistente::tipos());
 
         $this->paso()->call('abrir')
             ->assertSee('Nueva máquina')

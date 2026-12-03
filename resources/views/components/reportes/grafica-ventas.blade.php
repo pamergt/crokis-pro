@@ -33,11 +33,11 @@
             @foreach ($trazado->rejilla as $y)
                 <line x1="0" y1="{{ $y }}" x2="{{ $trazado::ANCHO }}" y2="{{ $y }}" stroke="#EFF4F4" stroke-width="1"></line>
             @endforeach
-            <polyline points="{{ $trazado->anterior }}" fill="none" stroke="#CFE1E3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"></polyline>
-            <polygon points="{{ $trazado->area }}" fill="rgba(14,116,128,.10)"></polygon>
-            <polyline points="{{ $trazado->linea }}" fill="none" stroke="#0E7480" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <polyline points="{{ $trazado->anterior }}" fill="none" stroke="var(--color-primario-borde)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"></polyline>
+            <polygon points="{{ $trazado->area }}" fill="var(--color-primario)" fill-opacity=".1"></polygon>
+            <polyline points="{{ $trazado->linea }}" fill="none" stroke="var(--color-primario)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
             @foreach ($trazado->puntos as $punto)
-                <circle cx="{{ $punto['x'] }}" cy="{{ $punto['y'] }}" r="4.5" fill="#FFFFFF" stroke="#0E7480" stroke-width="2.5"></circle>
+                <circle cx="{{ $punto['x'] }}" cy="{{ $punto['y'] }}" r="4.5" fill="#FFFFFF" stroke="var(--color-primario)" stroke-width="2.5"></circle>
             @endforeach
         </svg>
         <div class="flex justify-between gap-[6px]" aria-hidden="true">

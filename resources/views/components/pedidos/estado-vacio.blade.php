@@ -6,7 +6,7 @@
         <div class="absolute inset-0 rounded-full bg-superficie"></div>
         <div class="absolute inset-2 rounded-full border-[1.5px] border-dashed border-primario-borde"></div>
         <div class="absolute top-[14px] right-[18px] size-[11px] rounded-full bg-coral"></div>
-        <svg class="relative" width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#0E7480" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14v13H5z"></path><path d="M9 7V4h6v3M9 12h6M9 16h4"></path></svg>
+        <svg class="relative" width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="var(--color-primario)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14v13H5z"></path><path d="M9 7V4h6v3M9 12h6M9 16h4"></path></svg>
     </div>
     <div class="flex flex-col gap-2 max-w-[440px]">
         <h2 class="m-0 text-[23px] font-semibold tracking-[-.01em]">Todavía no hay pedidos</h2>

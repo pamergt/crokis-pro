@@ -41,7 +41,7 @@
             <span class="text-[11px] font-semibold tracking-[.06em] uppercase text-gris">Por técnica</span>
             @foreach ($tarjeta->tecnicas as $tecnica)
                 <span class="flex items-center gap-[10px]">
-                    <span class="flex-none w-[78px] lg:w-24 text-[12px] text-tinta overflow-hidden text-ellipsis whitespace-nowrap">{{ $tecnica->nombre }}</span>
+                    <span class="flex-none w-[78px] lg:w-24 text-[12px] text-tinta overflow-hidden text-ellipsis whitespace-nowrap" title="{{ $tecnica->nombre }}">{{ $tecnica->nombre }}</span>
                     <span class="flex-1 min-w-0 block h-[7px] rounded-full bg-borde-tenue overflow-hidden" aria-hidden="true">
                         <span class="block h-full rounded-full {{ $tecnica->barra() }}" style="width:{{ min(100, $tecnica->porcentaje()) }}%"></span>
                     </span>

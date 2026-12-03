@@ -33,7 +33,7 @@
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <h3 class="m-0 text-[15px] font-semibold text-tinta">{{ $fila->nombre }}</h3>
                     @if ($fila->actual)
-                        <x-pildora bg="#E4F1F2" fg="#0E7480" punto="#0E7480" tamano="chico">Estás aquí</x-pildora>
+                        <x-pildora bg="var(--color-primario-suave)" fg="var(--color-primario)" punto="var(--color-primario)" tamano="chico">Estás aquí</x-pildora>
                     @endif
                 </div>
                 <span class="text-[13px] text-gris">{{ $fila->zona ? $fila->zona.' · ' : '' }}Tu rol: {{ $fila->rol }}</span>

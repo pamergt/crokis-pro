@@ -15,7 +15,7 @@
      style="--modo: {{ $modo['punto'] }}"
      {{ $attributes->class([
          'flex flex-col bg-white border border-l-[3px] border-l-[color:var(--modo)] rounded-[11px] shadow-[0_1px_3px_rgba(18,51,58,.06)]',
-         'hover:border-primario hover:shadow-[0_4px_14px_rgba(14,116,128,.12)]',
+         'hover:border-primario hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--color-primario)_12%,transparent)]',
          $tarjeta->atrasada ? 'border-error-borde' : 'border-borde',
          $arrastrable ? 'cursor-grab' : '',
      ]) }}>

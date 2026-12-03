@@ -77,6 +77,9 @@ enum EstadoPedido: string
     /**
      * Colores de la píldora del diseño: fondo, texto y punto.
      *
+     * Los tonos de acento van como variables CSS (`var(--color-primario…)`), no como hexadecimal, para que
+     * sigan el color de marca del taller; los semánticos (ámbar, verde, coral, rojo) quedan fijos.
+     *
      * @return array{bg: string, fg: string, punto: string}
      */
     public function colores(): array
@@ -85,9 +88,9 @@ enum EstadoPedido: string
             self::Borrador => ['#F4F8F8', '#667A7E', '#CFE1E3'],
             self::Recibido => ['#F4F8F8', '#667A7E', '#8FA3A6'],
             self::Aprobado => ['#FEF7EA', '#A5690A', '#F3A712'],
-            self::EnProduccion => ['#E4F1F2', '#0E7480', '#0E7480'],
+            self::EnProduccion => ['var(--color-primario-suave)', 'var(--color-primario)', 'var(--color-primario)'],
             self::Listo => ['#EEF9F3', '#2E9E6B', '#2E9E6B'],
-            self::ListoParaEntregar => ['#E4F1F2', '#0B5F68', '#0E7480'],
+            self::ListoParaEntregar => ['var(--color-primario-suave)', 'var(--color-primario-fuerte)', 'var(--color-primario)'],
             self::EntregadoEnTaller => ['#EEF9F3', '#1F7A50', '#2E9E6B'],
             self::Rechazado => ['#FDF0F0', '#E5484D', '#E5484D'],
         };

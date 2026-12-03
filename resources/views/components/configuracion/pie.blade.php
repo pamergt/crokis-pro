@@ -29,7 +29,7 @@
         <button type="button" wire:click="cancelar"
                 class="flex-none min-h-[46px] px-4 bg-white text-gris border-[1.5px] border-borde rounded-[10px] text-[14px] font-medium hover:border-primario">Cancelar</button>
         <button type="button" wire:click="guardar" wire:loading.attr="disabled" wire:target="guardar"
-                class="flex-none flex items-center justify-center gap-[9px] min-h-[46px] px-5 bg-primario text-white rounded-[10px] text-[14.5px] font-semibold shadow-boton hover:brightness-[1.08] disabled:bg-[#66B2BC] disabled:cursor-progress disabled:hover:brightness-100">
+                class="flex-none flex items-center justify-center gap-[9px] min-h-[46px] px-5 bg-primario text-white rounded-[10px] text-[14.5px] font-semibold shadow-boton hover:brightness-[1.08] disabled:bg-primario-claro disabled:cursor-progress disabled:hover:brightness-100">
             <span wire:loading wire:target="guardar" class="box-content size-4 flex-none rounded-full border-[2.5px] border-white/45 border-t-white animate-girar [animation-duration:.8s]"></span>
             <span wire:loading.remove wire:target="guardar">{{ $guardar }}</span>
             <span wire:loading wire:target="guardar">Guardando…</span>

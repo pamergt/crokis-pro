@@ -10,8 +10,11 @@ use Illuminate\Support\Collection;
  * cerradas que terminan en «Otra», que pide un nombre libre) y las
  * especificaciones que se anotan de cada una.
  *
- * Las técnicas que no están acá (confección, impresión directa…) no tienen
- * máquinas en Crokis Pro todavía.
+ * Hay dos líneas de técnicas: las textiles (serigrafía, bordado, transfer,
+ * sublimación, vinil y láser) y las gráficas (litografía offset, impresión
+ * digital, gran formato y acabados). Las técnicas que no están acá
+ * (confección, impresión directa a la prenda…) no tienen máquinas en Crokis
+ * Pro todavía.
  */
 final class TiposDeMaquina
 {
@@ -30,7 +33,19 @@ final class TiposDeMaquina
         'sublimacion' => ['Impresora de sublimación', 'Prensa de tazas', 'Horno de sublimación'],
         'vinil' => ['Plotter de corte', 'Prensa de calor plana'],
         'laser' => ['Láser CO2', 'Láser de fibra'],
+        'offset' => ['Prensa offset de 4 colores', 'Prensa offset de 2 colores', 'Procesadora de planchas (CTP)'],
+        'digital' => ['Impresora digital de producción', 'Impresora láser a color', 'Fotocopiadora de producción'],
+        'gran_formato' => ['Plotter de impresión', 'Impresora UV de cama plana', 'Plotter de corte'],
+        'acabados' => ['Guillotina', 'Laminadora', 'Troqueladora', 'Máquina de foil', 'Plegadora', 'Encuadernadora'],
     ];
+
+    /**
+     * Las técnicas gráficas: el resto de las de arriba son textiles. Sirve para
+     * que «N de M técnicas activas» cuente las de la línea del taller y no todas.
+     *
+     * @var list<string>
+     */
+    private const GRAFICAS = ['offset', 'digital', 'gran_formato', 'acabados'];
 
     /**
      * Etiquetas de las cuatro especificaciones de cada técnica.
@@ -44,6 +59,10 @@ final class TiposDeMaquina
         'sublimacion' => ['Ancho de impresión', 'Colores', 'Tintas', 'Sustratos'],
         'vinil' => ['Ancho de corte', 'Fuerza de corte', 'Colores por diseño', 'Sensor de registro'],
         'laser' => ['Área de trabajo', 'Potencia', 'Materiales', 'Extractor'],
+        'offset' => ['Formato máximo', 'Colores por pasada', 'Velocidad', 'Gramaje máximo'],
+        'digital' => ['Formato máximo', 'Resolución', 'Velocidad (pág/min)', 'Gramaje máximo'],
+        'gran_formato' => ['Ancho de impresión', 'Colores', 'Resolución', 'Materiales'],
+        'acabados' => ['Ancho o formato de trabajo', 'Capacidad', 'Velocidad', 'Operarios'],
     ];
 
     private const ESPECIFICACIONES_DE_PRENSA = ['Área de prensa', 'Temperatura máx.', 'Presión', 'Tiempo de ciclo'];
@@ -58,6 +77,28 @@ final class TiposDeMaquina
     public static function tecnicas(): array
     {
         return array_keys(self::POR_TECNICA);
+    }
+
+    /**
+     * Cuántas técnicas con máquinas tiene la línea de un taller: las textiles,
+     * las gráficas o ambas, según en cuáles tiene máquinas. Es el «M» de «N de
+     * M técnicas activas»; un taller textil sigue contando sus seis de siempre.
+     *
+     * @param  list<string>  $conMaquinas  Claves de las técnicas en las que el taller tiene máquinas.
+     */
+    public static function totalDeLaLinea(array $conMaquinas): int
+    {
+        $total = count(self::POR_TECNICA);
+        $graficas = count(self::GRAFICAS);
+
+        $conGraficas = array_intersect($conMaquinas, self::GRAFICAS) !== [];
+        $conTextiles = array_diff($conMaquinas, self::GRAFICAS) !== [];
+
+        return match (true) {
+            $conGraficas && ! $conTextiles => $graficas,
+            $conTextiles && ! $conGraficas => $total - $graficas,
+            default => $total,
+        };
     }
 
     /**

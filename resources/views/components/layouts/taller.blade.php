@@ -4,7 +4,8 @@
 
     Props: `seccion` (id del menú activo), `titulo` y `subtitulo` de la topbar
     (por defecto, los del ítem del menú). Los datos del shell los entrega
-    App\View\Composers\ShellTallerComposer.
+    App\View\Composers\ShellTallerComposer, también el color de marca del
+    taller (`estiloDeMarca`), que repinta el acento de todo el workspace.
 --}}
 @props(['seccion' => 'inicio', 'titulo' => null, 'subtitulo' => null])
 
@@ -17,7 +18,7 @@
     $masActivo = ! in_array($seccion, array_column($menu['movil'], 'id'), true);
 @endphp
 
-<x-layouts.base :titulo="$titulo">
+<x-layouts.base :titulo="$titulo" :estilo-de-marca="$estiloDeMarca">
     <div class="w-full h-dvh overflow-hidden bg-white flex flex-col">
 
     {{-- Modo soporte: alguien del equipo de Crokis está dentro de este taller --}}
@@ -83,7 +84,7 @@
                 @foreach ($menu['principal'] as $item)
                     @php($activo = $item['id'] === $seccion)
                     <a href="{{ $item['url'] }}" @if ($activo) aria-current="page" @endif
-                       class="flex items-center gap-[11px] px-3 py-[6px] rounded-[9px] no-underline hover:bg-white {{ $activo ? 'bg-white shadow-[inset_2px_0_0_#0E7480] text-primario hover:text-primario font-semibold' : 'text-gris hover:text-gris font-normal' }}">
+                       class="flex items-center gap-[11px] px-3 py-[6px] rounded-[9px] no-underline hover:bg-white {{ $activo ? 'bg-white shadow-[inset_2px_0_0_var(--color-primario)] text-primario hover:text-primario font-semibold' : 'text-gris hover:text-gris font-normal' }}">
                         <x-icono :nombre="$item['icono']" />
                         <span class="text-[14px]">{{ $item['etiqueta'] }}</span>
                         @if (($insignias[$item['id']] ?? 0) > 0)

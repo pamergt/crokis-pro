@@ -18,7 +18,7 @@
 @endphp
 
 <div wire:key="trabajo-{{ $trabajo->uuid }}" @if ($arrastrable) data-tarjeta="{{ $trabajo->uuid }}" @endif
-     class="flex flex-col bg-white border border-l-[3px] shadow-[0_1px_3px_rgba(18,51,58,.06)] hover:border-primario hover:shadow-[0_4px_14px_rgba(14,116,128,.12)] {{ $arrastrable ? 'cursor-grab' : '' }} {{ $compacta ? 'gap-[7px] p-[11px] rounded-[11px]' : 'gap-2 p-3 rounded-xl' }} {{ $trabajo->atrasado ? 'border-error-borde border-l-error' : 'border-borde border-l-primario' }}">
+     class="flex flex-col bg-white border border-l-[3px] shadow-[0_1px_3px_rgba(18,51,58,.06)] hover:border-primario hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--color-primario)_12%,transparent)] {{ $arrastrable ? 'cursor-grab' : '' }} {{ $compacta ? 'gap-[7px] p-[11px] rounded-[11px]' : 'gap-2 p-3 rounded-xl' }} {{ $trabajo->atrasado ? 'border-error-borde border-l-error' : 'border-borde border-l-primario' }}">
     <div class="flex items-center justify-between gap-[6px]">
         <a href="{{ route('taller.pedidos.detalle', $trabajo->pedido) }}" draggable="false"
            class="{{ $compacta ? 'text-[11px]' : 'text-[11.5px]' }} font-semibold text-primario tabular-nums no-underline">{{ $trabajo->numero }}</a>

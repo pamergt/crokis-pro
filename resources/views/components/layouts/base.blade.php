@@ -1,5 +1,11 @@
-{{-- Esqueleto HTML común a toda la aplicación. --}}
-@props(['titulo' => null, 'cuerpo' => 'bg-white'])
+{{--
+    Esqueleto HTML común a toda la aplicación.
+
+    `estiloDeMarca`: el bloque `:root{--color-primario…}` del color de marca del taller (lo calcula
+    App\Support\Marca\PaletaDeMarca y solo lo entrega el layout del workspace). Sin él, no se emite
+    nada y el acento es el de siempre.
+--}}
+@props(['titulo' => null, 'cuerpo' => 'bg-white', 'estiloDeMarca' => null])
 
 <!DOCTYPE html>
 <html lang="es-GT">
@@ -11,6 +17,10 @@
     <title>{{ filled($titulo) ? $titulo.' · ' : '' }}{{ config('app.name') }}</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if (filled($estiloDeMarca))
+        {{-- Solo variables con valores #rrggbb calculados, nunca texto de la persona: va sin escapar a propósito. --}}
+        <style>{!! $estiloDeMarca !!}</style>
+    @endif
     @livewireStyles
 </head>
 <body class="m-0 font-sans text-tinta {{ $cuerpo }}">

@@ -10,8 +10,9 @@ use App\Services\Produccion\TiposDeMaquina;
 use Illuminate\Validation\ValidationException;
 
 /**
- * El paso «Máquinas»: el catálogo de equipos del asistente (siete grupos y
- * «Otra») traducido a lo que entiende el módulo Máquinas y capacidad.
+ * El paso «Máquinas»: el catálogo de equipos del asistente (los grupos de
+ * equipos textiles y de impresión, y «Otra») traducido a lo que entiende el
+ * módulo Máquinas y capacidad.
  *
  * Cada tipo del asistente se guarda con la técnica y el tipo de
  * `TiposDeMaquina` que le corresponden; si el módulo no tiene ese tipo, la
@@ -95,6 +96,29 @@ final class MaquinasDelAsistente
             'Botonera' => [null, null],
             'Cortadora de moldes' => [null, null],
         ],
+        'Litografía offset' => [
+            'Prensa offset de 4 colores' => ['offset', 'Prensa offset de 4 colores'],
+            'Prensa offset de 2 colores' => ['offset', 'Prensa offset de 2 colores'],
+            'Procesadora de planchas (CTP)' => ['offset', 'Procesadora de planchas (CTP)'],
+        ],
+        'Impresión digital' => [
+            'Impresora digital de producción' => ['digital', 'Impresora digital de producción'],
+            'Impresora láser a color' => ['digital', 'Impresora láser a color'],
+            'Fotocopiadora de producción' => ['digital', 'Fotocopiadora de producción'],
+        ],
+        'Gran formato' => [
+            'Plotter de impresión' => ['gran_formato', 'Plotter de impresión'],
+            'Impresora UV de cama plana' => ['gran_formato', 'Impresora UV de cama plana'],
+            'Plotter de corte' => ['gran_formato', 'Plotter de corte'],
+        ],
+        'Corte, laminado y acabados' => [
+            'Guillotina' => ['acabados', 'Guillotina'],
+            'Laminadora' => ['acabados', 'Laminadora'],
+            'Troqueladora' => ['acabados', 'Troqueladora'],
+            'Máquina de foil' => ['acabados', 'Máquina de foil'],
+            'Plegadora' => ['acabados', 'Plegadora'],
+            'Encuadernadora' => ['acabados', 'Encuadernadora'],
+        ],
         'Acabado y taller' => [
             'Mesa de acabado' => [null, null],
             'Etiquetadora' => [null, null],
@@ -118,6 +142,10 @@ final class MaquinasDelAsistente
         'sublimacion' => [40, 40],
         'vinil' => [30, 40],
         'laser' => [20, 40],
+        'offset' => [1500, 40],
+        'digital' => [600, 40],
+        'gran_formato' => [20, 40],
+        'acabados' => [500, 40],
     ];
 
     /** @var array<string, string> */
@@ -131,6 +159,10 @@ final class MaquinasDelAsistente
         'Plotter de corte de vinil' => 'Por ejemplo: ancho de corte 60 cm',
         'Grabadora láser de CO2' => 'Por ejemplo: 80 W, área 90 x 60 cm',
         'Plancha plana de calor' => 'Por ejemplo: 40 x 50 cm',
+        'Prensa offset de 4 colores' => 'Por ejemplo: pliego 70 x 100 cm, 4 colores',
+        'Impresora digital de producción' => 'Por ejemplo: formato 32 x 45 cm, 60 páginas por minuto',
+        'Plotter de impresión' => 'Por ejemplo: ancho de impresión 160 cm',
+        'Guillotina' => 'Por ejemplo: corte de 90 cm',
     ];
 
     public function __construct(

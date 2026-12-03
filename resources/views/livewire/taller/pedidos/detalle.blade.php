@@ -72,7 +72,7 @@
                     @foreach ($datos['arte'] as $archivo)
                         <div wire:key="arte-{{ $archivo['uuid'] }}" class="flex items-center gap-3 px-[14px] py-[13px] rounded-xl bg-superficie border border-borde">
                             <span class="size-9 flex-none rounded-[9px] bg-white border border-borde flex items-center justify-center">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E7480" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"></path><path d="M14 3v5h5"></path></svg>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-primario)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"></path><path d="M14 3v5h5"></path></svg>
                             </span>
                             <div class="flex-1 min-w-0 flex flex-col gap-0.5">
                                 <span class="text-[13.5px] font-medium text-tinta [overflow-wrap:anywhere]">{{ $archivo['nombre'] }}</span>
@@ -112,7 +112,7 @@
                             @if ($mockup['tieneImagen'])
                                 <img src="{{ route('taller.pedidos.mockup', [$pedido->uuid, $mockup['version']]) }}" alt="Mockup, versión {{ $mockup['version'] }}" class="absolute inset-0 size-full object-contain bg-white">
                             @else
-                                <div class="absolute inset-0 bg-[repeating-linear-gradient(45deg,rgba(14,116,128,.06)_0_8px,transparent_8px_16px)]"></div>
+                                <div class="absolute inset-0 bg-[repeating-linear-gradient(45deg,color-mix(in_srgb,var(--color-primario)_6%,transparent)_0_8px,transparent_8px_16px)]"></div>
                                 <div class="relative flex flex-col items-center gap-2">
                                     <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8FA3A6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m5 17 5-5 4 4 2-2 3 3"></path></svg>
                                     <span class="text-[12px] text-gris">Vista del mockup</span>

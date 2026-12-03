@@ -26,7 +26,7 @@
             <div class="flex flex-col gap-[11px] p-[18px] border border-primario-linea rounded-2xl bg-superficie-clara">
                 <div class="flex items-center gap-[11px]">
                     <span class="size-[34px] flex-none rounded-[10px] bg-primario-suave flex items-center justify-center">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0E7480" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-primario)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
                     </span>
                     <span class="text-[15px] font-semibold">Tu cartera es privada</span>
                 </div>

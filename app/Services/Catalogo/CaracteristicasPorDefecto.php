@@ -16,6 +16,10 @@ final class CaracteristicasPorDefecto
         'sublimacion' => ['area', 'color_base'],
         'vinil' => ['vinil', 'nombres'],
         'laser' => ['material', 'profundidad'],
+        'offset' => ['medida', 'papel', 'tintas', 'acabado'],
+        'digital' => ['medida', 'papel', 'caras', 'acabado'],
+        'gran_formato' => ['medida', 'material', 'acabado'],
+        'acabados' => ['medida', 'acabado'],
     ];
 
     /** Para una categoría sin técnica propia. */

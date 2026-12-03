@@ -8,6 +8,7 @@ use App\Models\Comunicacion\PlantillaMensaje;
 use App\Models\Concerns\TieneUuid;
 use App\Models\Seguridad\Membresia;
 use App\Models\Seguridad\Usuario;
+use App\Support\Marca\PaletaDeMarca;
 use Database\Factories\Plataforma\TallerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $whatsapp
  * @property string|null $correo
  * @property string|null $logo_ruta
+ * @property string|null $color_marca `#RRGGBB` con que se pinta el workspace; nulo = el color de Crokis
  * @property EstadoTaller $estado
  * @property EstadoTaller|null $estado_previo
  * @property Carbon|null $suspendido_at
@@ -78,7 +80,7 @@ class Taller extends Model
     protected $fillable = [
         'nombre', 'descripcion', 'nit', 'departamento', 'municipio_zona', 'direccion',
         'latitud', 'longitud', 'radio_entrega', 'zonas_entrega', 'telefono', 'whatsapp',
-        'correo', 'logo_ruta', 'iva_modo', 'redondear_totales', 'formato_fecha',
+        'correo', 'logo_ruta', 'color_marca', 'iva_modo', 'redondear_totales', 'formato_fecha',
         'formato_numero', 'zona_horaria',
     ];
 
@@ -177,6 +179,15 @@ class Taller extends Model
     public function limiteDeUsuarios(): ?int
     {
         return $this->suscripcionVigente()->with('plan')->first()?->plan?->limite_usuarios;
+    }
+
+    /**
+     * La paleta con que se pinta el workspace de este taller; nula si no eligió color de marca
+     * (o el guardado no es un `#RRGGBB`), y entonces queda el aspecto de Crokis.
+     */
+    public function paletaDeMarca(): ?PaletaDeMarca
+    {
+        return PaletaDeMarca::intentar($this->color_marca);
     }
 
     public function estaSuspendido(): bool

@@ -146,7 +146,7 @@
                     <h2 class="m-0 text-[15px] font-semibold">Arte del cliente</h2>
                     <label class="flex flex-col items-center gap-2 px-5 py-7 bg-white border-[1.5px] border-dashed border-primario-borde rounded-xl cursor-pointer hover:border-primario hover:bg-superficie-clara has-[:focus-visible]:border-primario">
                         <span class="size-[42px] rounded-full bg-superficie flex items-center justify-center">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7480" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 20h16"></path></svg>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primario)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 20h16"></path></svg>
                         </span>
                         <span class="text-[14px] font-semibold text-primario">
                             <span wire:loading.remove wire:target="arte">{{ match (count($arte)) { 0 => 'Subí el arte del pedido', 1 => $arte[0]->getClientOriginalName().' · listo', default => count($arte).' archivos · listos' } }}</span>
