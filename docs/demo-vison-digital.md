@@ -17,6 +17,7 @@ npm run build && php artisan serve
 - **Corrélo el día anterior (o la mañana de la presentación) con `--fresh`.** Las fechas son relativas al día en que se siembra: así «hoy», «esta semana» y «los últimos 30 días» de los reportes cuadran con lo que se ve.
 - Es determinista: con la misma versión del código siempre salen los mismos datos y la misma historia.
 - No toca a Mono Branding ni a los demás talleres de `DemoSeeder`; son demos distintas. Para una base solo de Visón, usá una base aparte.
+- **Fecha de la presentación.** «Ingresos del mes» de Inicio cuenta los cobros del mes calendario: en los primeros días del mes sale casi en cero (y «−100 % contra el mes anterior»). Presentá entre el 8 y el 28 del mes, o evitá esa tarjeta.
 - **Dispositivo de confianza.** Un navegador nuevo pide un código de 6 dígitos por correo. Con `MAIL_MAILER=log` el código sale en `storage/logs/laravel.log` (busca el número entre `**`). Entrá una vez con cada cuenta que vayas a usar antes de la reunión: el equipo de los talleres queda de confianza 30 días, el interno 7.
 - Para presentar fuera de tu computadora hace falta publicarla (`docs/despliegue.md`) o abrir un túnel hacia `php artisan serve`.
 
@@ -56,7 +57,7 @@ En conjunto el grupo vende ≈ +13 % frente a los 30 días anteriores. La idea: 
 2. **Entrar como `direccion@` (1 min).** Pantalla «Elegí tu taller» con las cuatro sucursales. Mostrá que es una sola cuenta con cuatro espacios aislados. Entrá a **Zona 10**.
 3. **Todas las sucursales (3 min).** Menú de la cuenta (arriba a la derecha) → **Todas las sucursales**. Totales del grupo arriba; debajo, sucursal por sucursal, de la que más vendió a la que menos. Señalá a Mixco creciendo, a Villa Nueva en rojo (atrasados + capacidad) y a Quetzaltenango con stock bajo. **«Entrar»** salta directo a la sucursal elegida.
 4. **Una sucursal por dentro: Villa Nueva (4 min).**
-   - *Inicio*: lo urgente del día.
+   - *Inicio*: lo urgente del día: pedidos atrasados, materiales bajos y la **carga de la semana**. Villa Nueva tiene programadas ≈ 760 piezas de serigrafía contra ≈ 260 que declaró por semana (casi 3 veces), y ≈ 300 de DTF contra 50. Es el argumento: *«o amplían la capacidad o dejan de aceptar trabajo»*; el sistema se lo dice antes de que se atrasen los pedidos.
    - *Pedidos* (tablero): pedidos por etapa; abrí uno atrasado y mostrá su línea de tiempo, el mockup, el pago y el envío.
    - *Producción*: la agenda por máquina; se ve la sobrecarga.
    - *Reportes*: ventas, técnicas y puntualidad. Contá la causa: capacidad, no demanda.
