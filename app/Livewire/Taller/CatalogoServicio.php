@@ -169,6 +169,12 @@ class CatalogoServicio extends Component
 
         if (! in_array($valor, array_column($catalogo->opcionesDeCategoria(), 'valor'), true)) {
             $this->categoria = $this->categoriaAnterior;
+
+            return;
+        }
+
+        if ($this->servicioUuid === null) {
+            $this->sugerirTipo($catalogo);
         }
     }
 
@@ -374,10 +380,28 @@ class CatalogoServicio extends Component
     private function nuevo(CatalogoDelTaller $catalogo): void
     {
         $this->categoria = $catalogo->opcionesDeCategoria()[0]['valor'] ?? '';
+        $this->sugerirTipo($catalogo);
         $this->escalas = [
             ['desde' => '1', 'hasta' => '49', 'precio' => 0],
             ['desde' => '50', 'hasta' => '', 'precio' => 0],
         ];
+    }
+
+    /**
+     * Un servicio nuevo de una técnica de imprenta arranca como material impreso (sin tallas) y no como
+     * playera; al pasar a una categoría que no es de imprenta vuelve al tipo de siempre.
+     */
+    private function sugerirTipo(CatalogoDelTaller $catalogo): void
+    {
+        $sugerido = TipoProducto::sugeridoPara($catalogo->tecnicaDe($this->categoria));
+
+        if ($sugerido !== null) {
+            $this->tipo = $sugerido->value;
+        } elseif ($this->tipo === TipoProducto::Impreso->value) {
+            $this->tipo = TipoProducto::Playera->value;
+        }
+
+        $this->tallas = array_values(array_intersect($this->tallas, (TipoProducto::tryFrom($this->tipo) ?? TipoProducto::Otro)->tallas()));
     }
 
     private function cargar(Servicio $servicio): void

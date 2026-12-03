@@ -14,6 +14,7 @@ enum CategoriaDeInsumo: string
     case FilmsTransfers = 'films_transfers';
     case Vinil = 'vinil';
     case Consumibles = 'consumibles';
+    case Papel = 'papel';
 
     /** Lo que se asume al agregar un insumo. */
     public const PREDETERMINADA = self::Prendas;
@@ -27,6 +28,7 @@ enum CategoriaDeInsumo: string
             self::FilmsTransfers => 'Films y transfers',
             self::Vinil => 'Vinil',
             self::Consumibles => 'Consumibles',
+            self::Papel => 'Papel y cartulina',
         };
     }
 

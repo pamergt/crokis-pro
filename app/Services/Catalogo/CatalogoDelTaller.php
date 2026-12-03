@@ -156,6 +156,18 @@ final class CatalogoDelTaller
     /**
      * La categoría de una selección «c:{uuid}», o nulo si no es del taller.
      */
+    /**
+     * La clave de la técnica de una selección del editor («c:{uuid}» o «t:{clave}»), o nulo si no tiene.
+     */
+    public function tecnicaDe(string $seleccion): ?string
+    {
+        if (str_starts_with($seleccion, GestorDeCategorias::TECNICA)) {
+            return substr($seleccion, strlen(GestorDeCategorias::TECNICA));
+        }
+
+        return $this->categoriaDe($seleccion)?->tecnica?->clave;
+    }
+
     public function categoriaDe(string $seleccion): ?Categoria
     {
         $uuid = str_starts_with($seleccion, GestorDeCategorias::CATEGORIA) ? substr($seleccion, strlen(GestorDeCategorias::CATEGORIA)) : '';

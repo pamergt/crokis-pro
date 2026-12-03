@@ -145,13 +145,13 @@ class EscalasDeServicioTest extends TestCase
         $this->assertSame(['28', '30', '32', '34', '36', '38', '40'], TipoProducto::Overol->tallas());
         $this->assertSame(['Ajustable', 'Talla única', 'S/M', 'L/XL'], TipoProducto::Gorra->tallas());
 
-        foreach ([TipoProducto::Delantal, TipoProducto::BolsaManta, TipoProducto::Toalla, TipoProducto::Taza, TipoProducto::Llavero, TipoProducto::Otro] as $sinTallas) {
+        foreach ([TipoProducto::Delantal, TipoProducto::BolsaManta, TipoProducto::Toalla, TipoProducto::Taza, TipoProducto::Llavero, TipoProducto::Impreso, TipoProducto::Otro] as $sinTallas) {
             $this->assertFalse($sinTallas->llevaTallas(), $sinTallas->value);
             $this->assertNull($sinTallas->etiquetaDeTallas());
         }
 
         $this->assertSame('Tallas de overol', TipoProducto::Overol->etiquetaDeTallas());
-        $this->assertCount(11, TipoProducto::cases());
+        $this->assertCount(12, TipoProducto::cases());
     }
 
     /**

@@ -18,10 +18,23 @@ enum TipoProducto: string
     case Toalla = 'toalla';
     case Taza = 'taza';
     case Llavero = 'llavero';
+    case Impreso = 'impreso';
     case Otro = 'otro';
 
     /** Tallas de prenda (playera, polo y sudadero). */
     private const TALLAS_DE_PRENDA = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+    /** Técnicas de imprenta: sus servicios son impresos, no prendas. */
+    private const TECNICAS_GRAFICAS = ['offset', 'digital', 'gran_formato', 'acabados'];
+
+    /**
+     * El tipo que conviene al crear un servicio de esa técnica: material impreso para las de imprenta, o
+     * nulo si la técnica no dice nada (el tipo lo elige la persona).
+     */
+    public static function sugeridoPara(?string $claveDeTecnica): ?self
+    {
+        return in_array($claveDeTecnica, self::TECNICAS_GRAFICAS, true) ? self::Impreso : null;
+    }
 
     public function etiqueta(): string
     {
@@ -36,6 +49,7 @@ enum TipoProducto: string
             self::Toalla => 'Toalla',
             self::Taza => 'Taza',
             self::Llavero => 'Llavero',
+            self::Impreso => 'Material impreso',
             self::Otro => 'Otro producto',
         };
     }
