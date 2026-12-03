@@ -30,6 +30,9 @@ final class Plaza
     /** @var array<string, int> clave de la técnica → id */
     public array $tecnicas = [];
 
+    /** @var list<array{uuid: string, nombre: string, existencia: int, reorden: int, unidad: string}> */
+    public array $insumosPorReponer = [];
+
     public function __construct(
         public readonly Sucursal $sucursal,
         public readonly Taller $taller,

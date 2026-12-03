@@ -28,8 +28,8 @@ final class PlanDePedidos
         'listo_para_entregar' => [[8, 16], [0, 3]],
     ];
 
-    /** A quién se le atrasa primero un pedido en curso. */
-    private const ORDEN_DE_ATRASOS = ['en_produccion', 'listo', 'listo_para_entregar', 'aprobado', 'recibido'];
+    /** A quién se le atrasa el pedido, en vueltas: unos en producción, otros ya listos o aprobados. */
+    private const COLA_DE_ATRASOS = ['en_produccion', 'listo', 'en_produccion', 'aprobado', 'listo_para_entregar', 'en_produccion'];
 
     private const NOTAS = [
         'Entregar antes de las 10 de la mañana.',
@@ -158,14 +158,20 @@ final class PlanDePedidos
 
         // Los atrasados: la fecha de entrega ya pasó y el pedido sigue sin entregarse.
         $porAtrasar = (int) $v['atrasados'];
+        $atrasados = [];
 
-        foreach (self::ORDEN_DE_ATRASOS as $estado) {
-            foreach ($huecos as $posicion => $hueco) {
-                if ($porAtrasar > 0 && $hueco['estado'] === $estado) {
-                    $atraso = $azar->entre(1, (int) $v['maximo_atraso']);
-                    $huecos[$posicion]['entregaHace'] = $atraso;
-                    $huecos[$posicion]['creadoHace'] = max($hueco['creadoHace'], $atraso + $azar->entre(5, 9));
-                    $porAtrasar--;
+        for ($vuelta = 0; $vuelta < 20 && $porAtrasar > 0; $vuelta++) {
+            foreach (self::COLA_DE_ATRASOS as $estado) {
+                foreach ($huecos as $posicion => $hueco) {
+                    if ($porAtrasar > 0 && $hueco['estado'] === $estado && ! isset($atrasados[$posicion])) {
+                        $atraso = $azar->entre(1, (int) $v['maximo_atraso']);
+                        $huecos[$posicion]['entregaHace'] = $atraso;
+                        $huecos[$posicion]['creadoHace'] = max($hueco['creadoHace'], $atraso + $azar->entre(5, 9));
+                        $atrasados[$posicion] = true;
+                        $porAtrasar--;
+
+                        break;
+                    }
                 }
             }
         }
