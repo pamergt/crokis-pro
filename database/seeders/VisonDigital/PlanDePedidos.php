@@ -40,6 +40,25 @@ final class PlanDePedidos
         'Cliente nuevo: confirmar el arte final antes de producir.',
     ];
 
+    /**
+     * Qué productos pide cada tipo de cliente (1 = lo más típico). Una empresa pide de todo; un
+     * colegio, uniformes y sudaderos; una persona, lo que se regala. Lo que no está en la lista casi no se pide.
+     *
+     * @var array<string, array<string, float>>
+     */
+    private const AFINIDAD = [
+        'persona' => ['taza' => 1, 'playera' => 1, 'gorra' => 0.8, 'sudadero' => 0.5, 'polo' => 0.3],
+        'colegio' => ['playera' => 1, 'sudadero' => 1, 'polo' => 0.8, 'bolsa_manta' => 0.6, 'gorra' => 0.5, 'taza' => 0.4],
+        'evento' => ['playera' => 1, 'gorra' => 0.8, 'sudadero' => 0.5, 'bolsa_manta' => 0.5, 'taza' => 0.3],
+        'institucion' => ['polo' => 1, 'playera' => 0.8, 'bolsa_manta' => 0.6, 'taza' => 0.6, 'gorra' => 0.5],
+    ];
+
+    /** Lo más que pide de una vez, por tipo de cliente: una persona o un negocio chico no encargan por mayor. */
+    private const TOPE_DE_PIEZAS = ['persona' => 48, 'institucion' => 300];
+
+    /** Tope de un negocio propio de la sucursal (no de una cadena). */
+    private const TOPE_DE_NEGOCIO_CHICO = 150;
+
     private const UBICACIONES = ['Pecho completo', 'Pecho izquierdo', 'Espalda', 'Frente y espalda', 'Manga izquierda'];
 
     /** @var array<string, list<int>> tallas → reparto base */
@@ -88,11 +107,11 @@ final class PlanDePedidos
     {
         $v = $plaza->sucursal->volumen;
         $azar = $plaza->azar;
-        $cantidad = (int) $v['pedidos'] - array_sum($v['en_curso']) - count($v['listo_para_entregar']) - (int) $v['borradores'] - (int) $v['rechazados'];
+        $enCurso = array_sum($v['en_curso']) + count($v['listo_para_entregar']);
+        $cantidad = (int) $v['pedidos'] - $enCurso - (int) $v['borradores'] - (int) $v['rechazados'];
         $pedidos = [];
 
-        for ($i = 0; $i < $cantidad; $i++) {
-            $tramo = (int) $azar->ponderado($v['tendencia']);
+        foreach ($this->tramos($v, $cantidad, $enCurso) as $tramo) {
             $plazo = $azar->entre($v['plazo'][0], $v['plazo'][1]);
             $creadoHace = $azar->entre((3 - $tramo) * 30 + 1, (3 - $tramo) * 30 + 30);
             $entregaHace = $creadoHace - $plazo;
@@ -114,9 +133,9 @@ final class PlanDePedidos
                 estado: 'entregado_en_taller',
                 cliente: $cliente,
                 renglones: $this->renglones($plaza, $cliente),
-                creado: $plaza->dia($creadoHace, $azar->entre(8, 17), $azar->entre(0, 59)),
-                entrega: $plaza->hoy()->subDays($entregaHace),
-                entregadoAt: $plaza->dia($entregadoHace, $azar->entre(9, 17), $azar->entre(0, 59)),
+                creado: $plaza->diaLaboral($creadoHace, $azar->entre(8, 17), $azar->entre(0, 59)),
+                entrega: Calendario::habil($plaza->hoy()->subDays($entregaHace), -1),
+                entregadoAt: $plaza->diaLaboral($entregadoHace, $azar->entre(9, 16), $azar->entre(0, 59)),
                 formaDeEntrega: $azar->chance((float) $v['domicilio']) ? 'domicilio' : 'taller',
                 creadoPorId: $this->quienLoCreo($plaza),
             );
@@ -129,6 +148,36 @@ final class PlanDePedidos
         }
 
         return $pedidos;
+    }
+
+    /**
+     * En qué tramo de un mes (0 = el más viejo, 3 = el más nuevo) cae cada pedido entregado. Lo que
+     * está en curso ya cuenta en el último tramo, así que ahí se entregó menos; la tendencia sale
+     * de todos los pedidos registrados, no solo de los entregados.
+     *
+     * @param  array<string, mixed>  $v
+     * @return list<int>
+     */
+    private function tramos(array $v, int $entregados, int $enCurso): array
+    {
+        $registrados = (int) $v['pedidos'] - (int) $v['borradores'] - (int) $v['rechazados'];
+        $pesos = array_values($v['tendencia']);
+        $ultimo = min($entregados, max((int) round($pesos[3] * $registrados * 0.4), (int) round($pesos[3] * $registrados) - $enCurso));
+        $resto = $entregados - $ultimo;
+        $anteriores = array_slice($pesos, 0, 3);
+        $tramos = [];
+        $asignados = 0;
+
+        foreach ($anteriores as $tramo => $peso) {
+            $cuantos = (int) floor($resto * $peso / array_sum($anteriores));
+            $tramos = [...$tramos, ...array_fill(0, $cuantos, $tramo)];
+            $asignados += $cuantos;
+        }
+
+        // Lo que sobra del redondeo va al tramo más nuevo de los anteriores.
+        $tramos = [...$tramos, ...array_fill(0, $resto - $asignados, 2), ...array_fill(0, $ultimo, 3)];
+
+        return $tramos;
     }
 
     /**
@@ -185,8 +234,8 @@ final class PlanDePedidos
                 estado: $hueco['estado'],
                 cliente: $cliente,
                 renglones: $this->renglones($plaza, $cliente),
-                creado: $plaza->dia($hueco['creadoHace'], $azar->entre(8, 17), $azar->entre(0, 59)),
-                entrega: $plaza->hoy()->subDays($hueco['entregaHace']),
+                creado: $plaza->diaLaboral($hueco['creadoHace'], $azar->entre(8, 17), $azar->entre(0, 59)),
+                entrega: Calendario::habil($plaza->hoy()->subDays($hueco['entregaHace']), $hueco['entregaHace'] > 0 ? -1 : 1),
                 entregadoAt: null,
                 formaDeEntrega: ($hueco['envio'][0] ?? ($azar->chance((float) $v['domicilio']) ? 'domicilio' : 'taller')),
                 creadoPorId: $this->quienLoCreo($plaza),
@@ -225,8 +274,8 @@ final class PlanDePedidos
                 estado: $estado,
                 cliente: $cliente,
                 renglones: $this->renglones($plaza, $cliente),
-                creado: $plaza->dia($creadoHace, 11, $azar->entre(0, 59)),
-                entrega: $plaza->hoy()->subDays(-$azar->entre(10, 20)),
+                creado: $plaza->diaLaboral($creadoHace, 11, $azar->entre(0, 59)),
+                entrega: Calendario::habil($plaza->hoy()->subDays(-$azar->entre(10, 20)), 1),
                 entregadoAt: null,
                 formaDeEntrega: 'taller',
                 creadoPorId: $this->quienLoCreo($plaza),
@@ -287,8 +336,11 @@ final class PlanDePedidos
         $azar = $plaza->azar;
         $pesos = [];
 
+        $afinidad = self::AFINIDAD[$cliente->tipo] ?? null;
+
         foreach ($plaza->servicios as $nombre => $servicio) {
-            $pesos[$nombre] = $servicio->peso * ($v['pesos'][$servicio->tecnica] ?? 1);
+            $pesos[$nombre] = $servicio->peso * ($v['pesos'][$servicio->tecnica] ?? 1)
+                * ($afinidad === null ? 1 : ($afinidad[$servicio->tipo] ?? 0.1));
         }
 
         $renglones = [];
@@ -311,6 +363,9 @@ final class PlanDePedidos
         if ($escala !== 1.0) {
             $cantidad = max(6, (int) (round($cantidad * $escala / 6) * 6));
         }
+
+        $tope = self::TOPE_DE_PIEZAS[$cliente->tipo] ?? ($cliente->tipo === 'empresa' && ! $cliente->esDeCadena ? self::TOPE_DE_NEGOCIO_CHICO : null);
+        $cantidad = $tope === null ? $cantidad : max(6, min($cantidad, $tope));
 
         $catalogo = $servicio->precioPara($cantidad);
         $especial = $cliente->preciosEspeciales[$servicio->nombre] ?? null;

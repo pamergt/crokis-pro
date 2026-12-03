@@ -81,7 +81,7 @@ final class Cobros
 
         foreach ($pagos as [$tipo, $monto, $momento, $concepto]) {
             // Nunca antes de que exista el pedido ni después de hoy.
-            $momento = ($momento ?? $pedido->creado)->max($pedido->creado)->min($plaza->ahora);
+            $momento = Calendario::habil(($momento ?? $pedido->creado)->max($pedido->creado)->min($plaza->ahora), -1);
             $forma = $this->medio($pedido->cliente->tipo, $pedido->cliente->formaPago, $azar);
 
             $filas[] = [

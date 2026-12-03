@@ -43,7 +43,7 @@ final class Pedidos
     {
         $tallerId = $plaza->taller->getKey();
         $planeados = $this->plan->planear($plaza);
-        $agenda = new AgendaDeProduccion($plaza, (float) $plaza->sucursal->volumen['sobrecarga']);
+        $agenda = new AgendaDeProduccion($plaza, (float) $plaza->sucursal->volumen['sobrecarga'], (float) $plaza->sucursal->volumen['rendimiento']);
 
         $cronologias = [];
         $filas = [];
@@ -108,6 +108,12 @@ final class Pedidos
         $this->guardarArte($plaza, $planeados);
 
         foreach ($planeados as $pedido) {
+            if ($pedido->entregadoAt !== null && $pedido->entregadoAt >= $plaza->ahora->subDays(28)) {
+                foreach ($pedido->renglones as $renglon) {
+                    $plaza->piezasPorTecnica[$renglon->servicio->tecnica] = ($plaza->piezasPorTecnica[$renglon->servicio->tecnica] ?? 0) + $renglon->cantidad;
+                }
+            }
+
             $plaza->pedidos[] = new PedidoSembrado(
                 $pedido->id, $pedido->uuid, $pedido->numero, $pedido->cliente->nombre, $pedido->estado,
                 $pedido->entrega, $pedido->creado, $pedido->totalCentavos(), $pedido->creadoPorId,

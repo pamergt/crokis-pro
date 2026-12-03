@@ -22,6 +22,7 @@ final class AgendaDeProduccion
     public function __construct(
         private readonly Plaza $plaza,
         private readonly float $sobrecarga,
+        private readonly float $rendimiento,
     ) {}
 
     /**
@@ -92,26 +93,23 @@ final class AgendaDeProduccion
     private function enCurso(PedidoPlaneado $pedido, Cronologia $cronologia, MaquinaSembrada $maquina, int $horas): array
     {
         $hoy = $this->plaza->hoy();
-        $trozos = $this->trozos($horas, $maquina);
         $filas = [];
+        $restante = $horas;
 
         if ($pedido->atrasado) {
             $trabado = $this->habil($pedido->entrega->subDays($this->azar()->entre(1, 3)), -1)->max($cronologia->produccion->startOfDay());
-            $primero = array_shift($trozos);
+            $primero = min($horas, max(2, $maquina->capacidadDelDia(2)));
             $filas[] = $this->fila($maquina, $trabado, $primero, 'en_curso', $this->operarioPrincipal(), $cronologia->produccion);
-        } elseif ($this->azar()->chance(0.45) && count($trozos) > 1) {
-            $hecho = array_shift($trozos);
+            $restante -= $primero;
+        } elseif ($horas > 3 && $this->azar()->chance(0.45)) {
+            $hecho = (int) ceil($horas * 0.35);
             $filas[] = $this->fila($maquina, $this->habil($hoy->subDay(), -1), $hecho, 'terminada', $this->operarioLibre(), $cronologia->produccion, $hoy->subDay()->setTime(17, 0));
+            $restante -= $hecho;
         }
 
-        $desde = $hoy;
-
-        foreach ($trozos as $posicion => $trozo) {
-            foreach ($this->colocar($maquina, $desde, $trozo) as [$dia, $partes]) {
-                $estado = $dia->equalTo($hoy) && ! $pedido->atrasado && $posicion === 0 ? 'en_curso' : 'pendiente';
-                $filas[] = $this->fila($maquina, $dia, $partes, $estado, $this->operarioPrincipal(), $cronologia->produccion);
-                $desde = $dia;
-            }
+        foreach ($this->colocar($maquina, $hoy, $restante) as $posicion => [$dia, $partes]) {
+            $estado = $posicion === 0 && $dia->equalTo($hoy) && ! $pedido->atrasado ? 'en_curso' : 'pendiente';
+            $filas[] = $this->fila($maquina, $dia, $partes, $estado, $this->operarioPrincipal(), $cronologia->produccion);
         }
 
         return $filas;
@@ -133,7 +131,8 @@ final class AgendaDeProduccion
             $tope = (int) floor($maquina->capacidadDelDia($dia->dayOfWeekIso) * $this->sobrecarga);
             $libre = $tope - ($this->carga[$maquina->id][$clave] ?? 0);
 
-            if ($libre >= 1) {
+            // No se parte un trabajo en pedacitos de una hora: si el día casi no tiene lugar, se pasa al siguiente.
+            if ($libre >= min($horas, 3)) {
                 $parte = min($horas, $libre);
                 $this->carga[$maquina->id][$clave] = ($this->carga[$maquina->id][$clave] ?? 0) + $parte;
                 $partes[] = [$dia, $parte];
@@ -163,28 +162,28 @@ final class AgendaDeProduccion
                 continue;
             }
 
-            $nominales = $renglon->cantidad / max(1, $maquina->piezasPorHora);
-            $horas[$renglon->servicio->tecnica] = ($horas[$renglon->servicio->tecnica] ?? 0) + (int) ceil($nominales * $this->azar()->entre(14, 22) / 10);
+            $horas[$renglon->servicio->tecnica] = ($horas[$renglon->servicio->tecnica] ?? 0)
+                + (int) ceil($renglon->cantidad / max(1, $maquina->piezasPorHora * $this->rendimiento));
         }
 
-        return array_map(static fn (int $h): int => max(1, $h), $horas);
+        // Cada técnica lleva además su preparación: montar marcos, cargar el diseño, probar.
+        return array_map(fn (int $h): int => max(1, $h + $this->azar()->entre(1, 3)), $horas);
     }
 
     /**
-     * Una máquina activa de la técnica; la primera que se declaró es la que más se usa.
+     * Una máquina activa de la técnica, con más probabilidad la que más horas da por semana.
      */
     private function maquinaPara(string $tecnica): ?MaquinaSembrada
     {
-        $activas = array_values(array_filter(
-            $this->plaza->maquinas,
-            static fn (MaquinaSembrada $maquina): bool => $maquina->activa && $maquina->tecnica === $tecnica,
-        ));
+        $pesos = [];
 
-        if ($activas === []) {
-            return null;
+        foreach ($this->plaza->maquinas as $posicion => $maquina) {
+            if ($maquina->activa && $maquina->tecnica === $tecnica) {
+                $pesos[$posicion] = $maquina->capacidadSemanal();
+            }
         }
 
-        return $this->azar()->chance(0.7) ? $activas[0] : $this->azar()->uno($activas);
+        return $pesos === [] ? null : $this->plaza->maquinas[$this->azar()->ponderado($pesos)];
     }
 
     /**
@@ -218,6 +217,9 @@ final class AgendaDeProduccion
      */
     private function fila(?MaquinaSembrada $maquina, ?CarbonImmutable $fecha, int $horas, string $estado, ?int $responsable, CarbonImmutable $creado, ?CarbonImmutable $cierre = null): array
     {
+        // Lo terminado y lo trabado pasó antes; lo pendiente, después: el domingo no se trabaja.
+        $fecha = $fecha === null ? null : $this->habil($fecha, $estado === 'pendiente' ? 1 : -1);
+
         return [
             'taller_id' => $this->plaza->taller->getKey(),
             'maquina_id' => $maquina?->id,

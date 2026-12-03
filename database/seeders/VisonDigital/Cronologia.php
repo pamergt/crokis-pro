@@ -32,7 +32,7 @@ final readonly class Cronologia
         $pasos = [];
 
         if ($pedido->fueAprobado()) {
-            $pasos['aprobado'] = $creado->addMinutes($azar->entre(180, 600));
+            $pasos['aprobado'] = Calendario::laboral($creado->addMinutes($azar->entre(180, 600)), $azar);
         }
 
         $mockups = self::mockups($plaza, $pedido);
@@ -54,15 +54,15 @@ final readonly class Cronologia
         $ultimoPrevio = $pasos === [] ? $creado : max($pasos);
 
         if ($pedido->entroAProduccion()) {
-            $pasos['produccion'] = $ultimoPrevio->addMinutes($azar->entre(120, 1200));
+            $pasos['produccion'] = Calendario::laboral($ultimoPrevio->addMinutes($azar->entre(120, 1200)), $azar);
         }
 
         if (in_array($pedido->estado, ['listo', 'listo_para_entregar', 'entregado_en_taller'], true)) {
-            $pasos['listo'] = $pasos['produccion']->addDays($azar->entre(1, 4))->setTime($azar->entre(15, 17), $azar->entre(0, 59));
+            $pasos['listo'] = Calendario::laboral($pasos['produccion']->addDays($azar->entre(1, 4))->setTime($azar->entre(15, 17), $azar->entre(0, 59)), $azar);
         }
 
         if (in_array($pedido->estado, ['listo_para_entregar', 'entregado_en_taller'], true)) {
-            $pasos['listoParaEntregar'] = $pasos['listo']->addMinutes($azar->entre(60, 1200));
+            $pasos['listoParaEntregar'] = Calendario::laboral($pasos['listo']->addMinutes($azar->entre(60, 1200)), $azar);
         }
 
         if ($pedido->entregadoAt !== null) {
@@ -99,7 +99,8 @@ final readonly class Cronologia
         $requiere = array_reduce($pedido->renglones, static fn (bool $pide, RenglonPlaneado $renglon): bool => $pide || $renglon->servicio->requiereMockup, false);
         $creado = $pedido->creado;
 
-        $enviado = $creado->addMinutes($azar->entre(600, 1800));
+        $laboral = static fn (CarbonImmutable $momento): CarbonImmutable => Calendario::laboral($momento, $azar);
+        $enviado = $laboral($creado->addMinutes($azar->entre(600, 1800)));
         $nueva = static fn (int $version, string $estado, CarbonImmutable $envio, ?CarbonImmutable $aprobado = null, ?CarbonImmutable $rechazado = null): array => [
             'version' => $version, 'estado' => $estado, 'enviado' => $envio, 'aprobado' => $aprobado, 'rechazado' => $rechazado,
         ];
@@ -108,15 +109,15 @@ final readonly class Cronologia
             $pedido->estado === 'recibido' => $requiere && $azar->chance(0.4) ? [$nueva(1, 'esperando_aprobacion', $enviado)] : [],
             $pedido->estado === 'aprobado' => match (true) {
                 $requiere && $azar->chance(0.5) => [$nueva(1, 'esperando_aprobacion', $enviado)],
-                $requiere || $azar->chance(0.2) => [$nueva(1, 'aprobado', $enviado, $enviado->addMinutes($azar->entre(360, 2160)))],
+                $requiere || $azar->chance(0.2) => [$nueva(1, 'aprobado', $enviado, $laboral($enviado->addMinutes($azar->entre(360, 2160))))],
                 default => [],
             },
             $pedido->entroAProduccion() && ($requiere || $azar->chance(0.3)) => $azar->chance(0.15)
                 ? [
-                    $nueva(1, 'rechazado', $enviado, null, $enviado->addMinutes($azar->entre(240, 1200))),
-                    $nueva(2, 'aprobado', $enviado->addMinutes($azar->entre(1500, 2200)), $enviado->addMinutes($azar->entre(2300, 3600))),
+                    $nueva(1, 'rechazado', $enviado, null, $laboral($enviado->addMinutes($azar->entre(240, 1200)))),
+                    $nueva(2, 'aprobado', $laboral($enviado->addMinutes($azar->entre(1500, 2200))), $laboral($enviado->addMinutes($azar->entre(2300, 3600)))),
                 ]
-                : [$nueva(1, 'aprobado', $enviado, $enviado->addMinutes($azar->entre(360, 2160)))],
+                : [$nueva(1, 'aprobado', $enviado, $laboral($enviado->addMinutes($azar->entre(360, 2160))))],
             default => [],
         };
     }

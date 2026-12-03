@@ -30,6 +30,9 @@ final class Plaza
     /** @var array<string, int> clave de la técnica → id */
     public array $tecnicas = [];
 
+    /** @var array<string, int> técnica → piezas de los pedidos entregados en las últimas cuatro semanas */
+    public array $piezasPorTecnica = [];
+
     /** @var list<array{uuid: string, nombre: string, existencia: int, reorden: int, unidad: string}> */
     public array $insumosPorReponer = [];
 
@@ -50,5 +53,13 @@ final class Plaza
     public function dia(int $dias, int $hora = 10, int $minuto = 0): CarbonImmutable
     {
         return $this->hoy()->subDays($dias)->setTime($hora, $minuto)->min($this->ahora);
+    }
+
+    /** Como `dia()`, pero si cae en domingo, cuando las sucursales cierran, va al sábado anterior. */
+    public function diaLaboral(int $dias, int $hora = 10, int $minuto = 0): CarbonImmutable
+    {
+        $dia = $this->dia($dias, $hora, $minuto);
+
+        return $dia->dayOfWeekIso === 7 ? $dia->subDay() : $dia;
     }
 }

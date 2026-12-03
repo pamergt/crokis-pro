@@ -22,7 +22,11 @@ final readonly class PersonalDeSucursal
         public array $nombres,
     ) {}
 
-    /** Quienes reciben los avisos del taller: gerencia, dirección y, si hay, la regional. */
+    /**
+     * Quienes reciben los avisos del taller: gerencia, dirección y, si hay, la regional.
+     *
+     * @return list<int>
+     */
     public function destinatariosDeAvisos(): array
     {
         return array_values(array_filter([$this->gerente, $this->direccion, $this->regional]));
