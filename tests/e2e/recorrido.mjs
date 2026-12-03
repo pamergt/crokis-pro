@@ -4,7 +4,8 @@
 //
 //   node tests/e2e/recorrido.mjs <correo> [ruta-inicial] [--ancho=1440] [--alto=900] [--max=45]
 //
-// Variables: APP_BASE (por defecto http://127.0.0.1:8000), DEMO_PASSWORD (CrokisDemo2026) y
+// Variables: APP_BASE (por defecto http://127.0.0.1:8000), DEMO_PASSWORD (CrokisDemo2026), SUCURSAL (la sucursal a la que
+// entrar con cuentas de varias; por defecto la primera) y
 // LARAVEL_LOG (storage/logs/laravel.log: de ahí se lee el código de verificación con MAIL_MAILER=log).
 // Requiere `playwright` instalado (`npm i --no-save playwright && npx playwright install chromium`).
 import fs from 'node:fs';
@@ -55,6 +56,13 @@ async function iniciarSesion() {
     fs.writeFileSync(estado, JSON.stringify(await contexto.storageState()));
 }
 
+// Con acceso a varias sucursales aparece «Elegí tu taller»: se entra a la que diga SUCURSAL (o a la primera).
+async function elegirSucursal() {
+    if (!pagina.url().includes('/talleres')) return;
+    const boton = process.env.SUCURSAL ? pagina.locator(`button:has-text("${process.env.SUCURSAL}")`).first() : pagina.locator('form[action$="/talleres"] button[type=submit]').first();
+    await Promise.all([pagina.waitForNavigation(), boton.click()]);
+}
+
 if (fs.existsSync(estado)) {
     await contexto.addCookies(JSON.parse(fs.readFileSync(estado, 'utf8')).cookies);
     await pagina.goto(`${BASE}${inicio}`);
@@ -62,6 +70,8 @@ if (fs.existsSync(estado)) {
 } else {
     await iniciarSesion();
 }
+await pagina.goto(`${BASE}${inicio}`);
+await elegirSucursal();
 
 const cola = [inicio];
 const vistas = new Set();

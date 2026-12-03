@@ -39,7 +39,7 @@ Todo lo que se pudo decidir con criterio de producto ya está decidido y constru
 
 | Qué | Nota |
 |---|---|
-| **Plan Multitaller** | Está oculto. Los reportes consolidados y la cuenta con varios talleres propios no están definidos. |
+| **Plan Multitaller / empresas con varias sucursales** | Hoy hay plan oculto (hasta 5 talleres, Q 599 al mes), la pantalla «Todas las sucursales» y la copia de catálogo entre sucursales propias. Siguen sin definirse: clientes compartidos entre sucursales, traslados de inventario, derivar pedidos a otra sucursal, reportes consolidados con exportación, catálogo central con precios por sucursal, facturación única del grupo y el plan para más de 5 sucursales. Ver `docs/demo-vison-digital.md`, secciones 6 y 7. |
 | **Portal del cliente del taller** | Hoy los clientes no inician sesión: el taller registra por ellos la aprobación del mockup. Sería otro producto. |
 | **WhatsApp automático** | Hoy se abre un enlace con el mensaje listo; una integración real necesita una cuenta de WhatsApp Business y un proveedor. |
 | **Integración con transportistas** | Hoy las fases del envío se mueven a mano. Cada transportista exige contrato y credenciales. |
@@ -57,3 +57,16 @@ Todo lo que se pudo decidir con criterio de producto ya está decidido y constru
 - Textos finales de las **plantillas de correo** (Configuración → Correos).
 - Un **taller piloto** para probar de punta a punta antes de abrir.
 - Invitar al **equipo interno real** de Crokis (Super-admin y Soporte).
+
+## 6. Visón Digital (demostración)
+
+Se preparó una demostración para presentar el producto a Visón Digital (guía en `docs/demo-vison-digital.md`). No hay información pública de la empresa, así que **todo lo siguiente es un supuesto a confirmar**:
+
+| Qué | Supuesto de la demo | Qué se necesita |
+|---|---|---|
+| **Perfil de la empresa** | Impresión digital y personalización textil y promocional, con cuatro sucursales: Zona 10 (matriz), Mixco, Villa Nueva y Quetzaltenango. | Cuántas sucursales son de verdad, cómo se llaman, dónde están y qué técnicas trabaja cada una. |
+| **Personas, clientes y catálogo** | Inventados; no corresponden a nadie real. | Si quieren partir de sus datos reales, un ejemplo de su catálogo y de sus clientes. |
+| **Marca** | La demo usa la marca de Crokis. | Logo y colores, y decidir si el sistema admite marca por empresa. |
+| **Cobro del grupo** | Una suscripción por sucursal, todas en el plan Multitaller. | Si quieren una sola factura del grupo y si necesitan factura electrónica (FEL). |
+| **Más de cinco sucursales** | El plan Multitaller llega a 5. | Cuántas sucursales prevén, para definir el plan. |
+| **Cuenta y roles** | Una dueña de las cuatro, un gerente regional de tres, y gerentes, ventas y operarios por sucursal. | Quién ve qué en su organización y si faltan roles. |
