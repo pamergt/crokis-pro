@@ -62,8 +62,18 @@ class DemoVisonDigitalSeeder extends Seeder
     /** Plan que tienen todas las sucursales. */
     public const PLAN = 'multi';
 
+    /**
+     * Variante del azar de cada sucursal: con la misma sucursal y la misma variante siempre salen los
+     * mismos datos. Se escogieron para que la historia de la demostración se vea en los reportes
+     * (Zona 10 crece un poco, Mixco crece fuerte, Villa Nueva cae por su capacidad y Quetzaltenango
+     * se recupera). Si se cambian los volúmenes o los perfiles, hay que volver a escoger.
+     *
+     * @var array<string, int>
+     */
+    private const VARIANTES = ['zona10' => 16, 'mixco' => 20, 'villanueva' => 9, 'xela' => 19];
+
     /** Cuántos días atrás se dieron de alta las sucursales en Crokis. */
-    private const DIAS_DE_ALTA = 128;
+    private const DIAS_DE_ALTA = 140;
 
     /**
      * Las sucursales: perfil del taller, técnicas que trabaja y su volumen de operación.
@@ -104,7 +114,7 @@ class DemoVisonDigitalSeeder extends Seeder
                 'listo_para_entregar' => [['domicilio', 'por_empacar', 'mensajero', 'propio'], ['domicilio', 'en_transito', 'nacional', 'guatex'], ['taller']],
                 'borradores' => 2,
                 'rechazados' => 2,
-                'tendencia' => [0.23, 0.25, 0.26, 0.26],
+                'tendencia' => [0.22, 0.24, 0.26, 0.28],
                 'plazo' => [6, 11],
                 'puntualidad' => 0.90,
                 'domicilio' => 0.20,
@@ -142,7 +152,7 @@ class DemoVisonDigitalSeeder extends Seeder
                 'listo_para_entregar' => [['domicilio', 'guia_generada', 'nacional', 'cargo'], ['taller']],
                 'borradores' => 1,
                 'rechazados' => 1,
-                'tendencia' => [0.14, 0.21, 0.30, 0.35],
+                'tendencia' => [0.12, 0.20, 0.30, 0.38],
                 'plazo' => [6, 10],
                 'puntualidad' => 0.88,
                 'domicilio' => 0.18,
@@ -180,7 +190,7 @@ class DemoVisonDigitalSeeder extends Seeder
                 'listo_para_entregar' => [['domicilio', 'por_empacar', 'mensajero', 'moto'], ['taller']],
                 'borradores' => 1,
                 'rechazados' => 1,
-                'tendencia' => [0.27, 0.26, 0.24, 0.23],
+                'tendencia' => [0.26, 0.27, 0.25, 0.22],
                 'plazo' => [9, 16],
                 'puntualidad' => 0.62,
                 'domicilio' => 0.12,
@@ -191,7 +201,7 @@ class DemoVisonDigitalSeeder extends Seeder
                 'escala_de_cantidades' => 2.0,
                 'rendimiento' => 0.07,
                 'pesos' => ['serigrafia' => 1.3],
-                'sobrecarga' => 1.6,
+                'sobrecarga' => 2.2,
                 'uso_de_capacidad' => 1.12,
                 'sobrepago' => false,
                 'gastos' => 0.53,
@@ -218,7 +228,7 @@ class DemoVisonDigitalSeeder extends Seeder
                 'listo_para_entregar' => [['domicilio', 'en_transito', 'nacional', 'guatex']],
                 'borradores' => 1,
                 'rechazados' => 1,
-                'tendencia' => [0.25, 0.25, 0.25, 0.25],
+                'tendencia' => [0.23, 0.24, 0.25, 0.28],
                 'plazo' => [7, 12],
                 'puntualidad' => 0.94,
                 'domicilio' => 0.30,
@@ -296,7 +306,7 @@ class DemoVisonDigitalSeeder extends Seeder
             $taller = $this->crearTaller($sucursal, $nit, $ahora, $alta->addDays(match ($clave) {
                 'zona10' => 0, 'mixco' => 5, 'villanueva' => 8, default => 14,
             }));
-            $plaza = new Plaza($sucursal, $taller, $ahora, new Azar("visondigital|{$clave}"));
+            $plaza = new Plaza($sucursal, $taller, $ahora, new Azar("visondigital|{$clave}|v".self::VARIANTES[$clave]));
             $plaza->tecnicas = $tecnicas;
             $plaza->personal = $equipo->vincular($taller, $sucursal, $plaza->azar);
 

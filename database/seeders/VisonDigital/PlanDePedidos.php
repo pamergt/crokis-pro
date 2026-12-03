@@ -111,16 +111,12 @@ final class PlanDePedidos
         $cantidad = (int) $v['pedidos'] - $enCurso - (int) $v['borradores'] - (int) $v['rechazados'];
         $pedidos = [];
 
-        foreach ($this->tramos($v, $cantidad, $enCurso) as $tramo) {
+        foreach ($this->tramos($v, $cantidad) as $tramo) {
+            // El tramo es la ventana en la que se entregó (la misma de los reportes: 30 días y los 30 anteriores);
+            // el pedido se hizo el plazo de producción antes.
             $plazo = $azar->entre($v['plazo'][0], $v['plazo'][1]);
-            $creadoHace = $azar->entre((3 - $tramo) * 30 + 1, (3 - $tramo) * 30 + 30);
-            $entregaHace = $creadoHace - $plazo;
-
-            // Un pedido del último tramo no puede entregarse en el futuro.
-            if ($entregaHace < 1) {
-                $entregaHace = $azar->entre(1, 3);
-                $creadoHace = $entregaHace + $plazo;
-            }
+            $entregaHace = $azar->entre((3 - $tramo) * 30 + 1, (3 - $tramo) * 30 + 30);
+            $creadoHace = $entregaHace + $plazo;
 
             $tarde = ! $azar->chance((float) $v['puntualidad']);
             $retraso = $tarde ? $azar->entre(1, 5) : 0;
@@ -151,31 +147,34 @@ final class PlanDePedidos
     }
 
     /**
-     * En qué tramo de un mes (0 = el más viejo, 3 = el más nuevo) cae cada pedido entregado. Lo que
-     * está en curso ya cuenta en el último tramo, así que ahí se entregó menos; la tendencia sale
-     * de todos los pedidos registrados, no solo de los entregados.
+     * En qué tramo de un mes (0 = el más viejo, 3 = el más nuevo) cae cada pedido entregado. La
+     * tendencia de la sucursal es la forma de sus entregas mes a mes: es lo que muestran los
+     * reportes («completados» y «ventas» comparan los últimos 30 días contra los 30 anteriores),
+     * así que cada peso reparte directamente los pedidos entregados.
      *
      * @param  array<string, mixed>  $v
      * @return list<int>
      */
-    private function tramos(array $v, int $entregados, int $enCurso): array
+    private function tramos(array $v, int $entregados): array
     {
-        $registrados = (int) $v['pedidos'] - (int) $v['borradores'] - (int) $v['rechazados'];
         $pesos = array_values($v['tendencia']);
-        $ultimo = min($entregados, max((int) round($pesos[3] * $registrados * 0.4), (int) round($pesos[3] * $registrados) - $enCurso));
-        $resto = $entregados - $ultimo;
-        $anteriores = array_slice($pesos, 0, 3);
-        $tramos = [];
+        $total = array_sum($pesos);
+        $cuantos = [];
         $asignados = 0;
 
-        foreach ($anteriores as $tramo => $peso) {
-            $cuantos = (int) floor($resto * $peso / array_sum($anteriores));
-            $tramos = [...$tramos, ...array_fill(0, $cuantos, $tramo)];
-            $asignados += $cuantos;
+        foreach ($pesos as $tramo => $peso) {
+            $cuantos[$tramo] = (int) floor($entregados * $peso / $total);
+            $asignados += $cuantos[$tramo];
         }
 
-        // Lo que sobra del redondeo va al tramo más nuevo de los anteriores.
-        $tramos = [...$tramos, ...array_fill(0, $resto - $asignados, 2), ...array_fill(0, $ultimo, 3)];
+        // Lo que sobra del redondeo va al tramo más nuevo.
+        $cuantos[count($pesos) - 1] += $entregados - $asignados;
+
+        $tramos = [];
+
+        foreach ($cuantos as $tramo => $cuantosEnElTramo) {
+            $tramos = [...$tramos, ...array_fill(0, $cuantosEnElTramo, $tramo)];
+        }
 
         return $tramos;
     }

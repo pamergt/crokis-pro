@@ -44,7 +44,8 @@ final class Envios
 
         $peso = round($pedido->totalDePiezas() * 0.22, 2);
         $inicio = $cronologia->listoParaEntregar;
-        $fin = $entregado ? $pedido->entregadoAt : $plaza->ahora->subMinutes(30)->max($inicio->addMinute());
+        // (un envío en marcha termina a lo más ahora: ningún evento de su historial cae en el futuro)
+        $fin = $entregado ? $pedido->entregadoAt : $plaza->ahora->subMinutes(30)->max($inicio->addMinute())->min($plaza->ahora);
 
         $envio = [
             'taller_id' => $plaza->taller->getKey(),
