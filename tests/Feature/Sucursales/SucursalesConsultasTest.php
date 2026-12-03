@@ -63,7 +63,6 @@ class SucursalesConsultasTest extends PruebaDeSucursales
         app(ConsolidadoDeSucursales::class)->para($persona, RangoDeReporte::Dias30);
         $consultas = DB::getQueryLog();
         DB::disableQueryLog();
-        fwrite(STDERR, 'CONSULTAS '.count($consultas)."\n".implode("\n", array_map(fn ($c) => substr($c['query'], 0, 150), $consultas))."\n");
 
         return count($consultas);
     }
