@@ -31,8 +31,8 @@ trait PreparaCopiaDeCatalogo
     {
         $this->crearListasGlobales();
 
-        $this->destino = $this->crearTaller(['nombre' => 'Visón Digital · Zona 10']);
-        $this->origen = $this->crearTaller(['nombre' => 'Visón Digital · Centro']);
+        $this->destino = $this->crearTaller(['nombre' => 'Visión Digital · Zona 10']);
+        $this->origen = $this->crearTaller(['nombre' => 'Visión Digital · Centro']);
         $this->persona = $this->duenoDe($this->destino);
         $this->crearMiembro($this->origen, $rolEnElOrigen, usuario: $this->persona);
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 /**
  * Un renglón de un pedido por sembrar: un servicio, cuántas piezas y a cuánto.

@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use App\Models\Plataforma\Taller;
 use App\Models\Seguridad\Usuario;
@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 final class Avisos
 {
     /** Marca de las filas de la bitácora sembradas por esta demostración. */
-    public const MARCA = 'visondigital';
+    public const MARCA = 'visiondigital';
 
     /**
      * Tickets abiertos: sucursal → asunto, tema, estado, quién escribe (rol), minutos desde que
@@ -28,14 +28,14 @@ final class Avisos
      * @var array<string, list<array{0: string, 1: string, 2: string, 3: string, 4: int, 5: list<array{0: string, 1: int, 2: string}>}>>
      */
     private const TICKETS = [
-        'villanueva' => [[
-            'La carga de la semana no refleja la prensa nueva', 'produccion', 'abierto', 'gerente', 3 * 60,
+        'planta' => [[
+            'La carga de la semana no refleja la laminadora nueva', 'produccion', 'abierto', 'gerente', 3 * 60,
             [
-                ['taller', 0, 'Buenos días. Compramos una segunda prensa de calor y la agregamos en Máquinas, pero en Producción → Carga la capacidad de transfer sigue igual. ¿Hay que hacer algo más?'],
+                ['taller', 0, 'Buenos días. Compramos una segunda laminadora y la agregamos en Máquinas, pero en Producción → Carga la capacidad de acabados sigue igual. ¿Hay que hacer algo más?'],
                 ['taller', 4, 'Estamos con varios pedidos atrasados y necesitamos ver bien cuántas horas nos quedan.'],
             ],
         ]],
-        'xela' => [[
+        'vistahermosa' => [[
             '¿Cómo repito un pedido de un cliente?', 'pedidos', 'en_progreso', 'gerente', 26 * 60,
             [
                 ['taller', 0, 'Un cliente nos pide lo mismo que la vez pasada. ¿Hay manera de copiar el pedido anterior sin escribirlo todo de nuevo?'],
@@ -218,7 +218,8 @@ final class Avisos
 
     private function tickets(Plaza $plaza): void
     {
-        $asignado = Usuario::query()->where('correo', 'ana@crokis.com')->value('id');
+        // Quien atiende en Crokis: Soporte de la demostración (`DemoEquipoCrokisSeeder`) o, en una base con la demo general, Ana.
+        $asignado = Usuario::query()->where('correo', 'carlos@crokis.com')->value('id') ?? Usuario::query()->where('correo', 'ana@crokis.com')->value('id');
 
         foreach (self::TICKETS[$plaza->sucursal->clave] ?? [] as [$asunto, $tema, $estado, , $minutos, $hilo]) {
             $inicio = $plaza->ahora->subMinutes($minutos);

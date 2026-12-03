@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 /**
  * Una máquina ya sembrada: lo que hace falta para programarle trabajos.
@@ -11,6 +11,7 @@ final readonly class MaquinaSembrada
         public int $id,
         public string $nombre,
         public string $tecnica,
+        public string $tipo,
         public int $cantidad,
         public int $piezasPorHora,
         public int $horasPorSemana,

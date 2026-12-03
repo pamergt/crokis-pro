@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 /**
  * NIT de prueba con dígito verificador válido (módulo 11, «K» cuando da 10).

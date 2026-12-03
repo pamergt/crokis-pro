@@ -39,7 +39,7 @@ Todo lo que se pudo decidir con criterio de producto ya está decidido y constru
 
 | Qué | Nota |
 |---|---|
-| **Plan Multitaller / empresas con varias sucursales** | Hoy hay plan oculto (hasta 5 talleres, Q 599 al mes), la pantalla «Todas las sucursales» y la copia de catálogo entre sucursales propias. Siguen sin definirse: clientes compartidos entre sucursales, traslados de inventario, derivar pedidos a otra sucursal, reportes consolidados con exportación, catálogo central con precios por sucursal, facturación única del grupo y el plan para más de 5 sucursales. Ver `docs/demo-vison-digital.md`, secciones 6 y 7. |
+| **Plan Multitaller / empresas con varias sucursales** | Hoy hay un plan oculto (hasta 5 talleres, Q 599 al mes) **que no se hace cumplir**: cada sucursal tiene su propia suscripción y paga el precio completo del plan. Hay pantalla «Todas las sucursales» y copia de catálogo entre sucursales propias. Siguen sin definirse: clientes compartidos, traslados de inventario, **derivar pedidos de una sucursal a otra**, reportes consolidados con exportación, catálogo central con precios por sucursal y la facturación única del grupo. Propuesta de cobro en `docs/modelo-de-cobro.md`. |
 | **Portal del cliente del taller** | Hoy los clientes no inician sesión: el taller registra por ellos la aprobación del mockup. Sería otro producto. |
 | **WhatsApp automático** | Hoy se abre un enlace con el mensaje listo; una integración real necesita una cuenta de WhatsApp Business y un proveedor. |
 | **Integración con transportistas** | Hoy las fases del envío se mueven a mano. Cada transportista exige contrato y credenciales. |
@@ -58,15 +58,15 @@ Todo lo que se pudo decidir con criterio de producto ya está decidido y constru
 - Un **taller piloto** para probar de punta a punta antes de abrir.
 - Invitar al **equipo interno real** de Crokis (Super-admin y Soporte).
 
-## 6. Visón Digital (demostración)
+## 6. Visión Digital (demostración)
 
-Se preparó una demostración para presentar el producto a Visón Digital (guía en `docs/demo-vison-digital.md`). No hay información pública de la empresa, así que **todo lo siguiente es un supuesto a confirmar**:
+Se preparó una demostración para presentar el producto a Visión Digital (guía en `docs/demo-vision-digital.md`). Con lo que se encontró en su sitio público (`visiondigital.com.gt`) se armó la demo; lo demás es un supuesto a confirmar:
 
-| Qué | Supuesto de la demo | Qué se necesita |
+| Qué | Estado | Qué se necesita |
 |---|---|---|
-| **Perfil de la empresa** | Impresión digital y personalización textil y promocional, con cuatro sucursales: Zona 10 (matriz), Mixco, Villa Nueva y Quetzaltenango. | Cuántas sucursales son de verdad, cómo se llaman, dónde están y qué técnicas trabaja cada una. |
-| **Personas, clientes y catálogo** | Inventados; no corresponden a nadie real. | Si quieren partir de sus datos reales, un ejemplo de su catálogo y de sus clientes. |
-| **Marca** | La demo usa la marca de Crokis. | Logo y colores, y decidir si el sistema admite marca por empresa. |
-| **Cobro del grupo** | Una suscripción por sucursal, todas en el plan Multitaller. | Si quieren una sola factura del grupo y si necesitan factura electrónica (FEL). |
-| **Más de cinco sucursales** | El plan Multitaller llega a 5. | Cuántas sucursales prevén, para definir el plan. |
-| **Cuenta y roles** | Una dueña de las cuatro, un gerente regional de tres, y gerentes, ventas y operarios por sucursal. | Quién ve qué en su organización y si faltan roles. |
+| **Perfil de la empresa** | Litografía, imprenta digital y librería, con **tres tiendas** (Cayalá, Las Majadas y Vista Hermosa) y una **planta litográfica** (zona 12). Nombres, direcciones y teléfono son los públicos. | Confirmar con la empresa qué sucursales siguen vigentes, qué produce cada tienda y sus horarios (los de la demo son supuestos). |
+| **Equipos, personas, clientes y precios** | Inventados (salvo tres precios públicos: tarjetas, stickers y photobook). | Un ejemplo real de catálogo, equipos y flujo de trabajo, si se quiere mostrar con sus datos. |
+| **Marca** | Logo y magenta `#E3007E` de la empresa en la demo. El logo no está en el repositorio (es público): se coloca en `storage/app/private/demo/visiondigital-logo.png`. | Autorización de la empresa para mostrar su marca en la presentación. |
+| **Tiendas que envían trabajo a la planta** | **No existe**: un pedido se produce en la sucursal que lo recibe. Es lo primero que una empresa así va a pedir. | Decidir si se construye «derivar pedido a otra sucursal» (con seguimiento de vuelta) y cómo se cobra. |
+| **Librería y tienda en línea** | Lo que Crokis hace es producción por pedido; la venta de útiles al detalle (punto de venta) y su tienda en línea quedan fuera. | Confirmar si el alcance es solo la imprenta. |
+| **Modelo de cobro** | Pendiente de decisión. Propuesta por sucursal con descuento por escalón: `docs/modelo-de-cobro.md`. | Decidir el modelo y construir la cuenta de empresa con factura consolidada. |

@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use App\Enums\FaseDeEnvio;
 use Carbon\CarbonImmutable;
@@ -42,7 +42,7 @@ final class Envios
         $nacional = $modo === 'nacional';
         $entregado = $fase === FaseDeEnvio::Entregado;
 
-        $peso = round($pedido->totalDePiezas() * 0.22, 2);
+        $peso = $pedido->pesoEnKilos();
         $inicio = $cronologia->listoParaEntregar;
         // (un envío en marcha termina a lo más ahora: ningún evento de su historial cae en el futuro)
         $fin = $entregado ? $pedido->entregadoAt : $plaza->ahora->subMinutes(30)->max($inicio->addMinute())->min($plaza->ahora);

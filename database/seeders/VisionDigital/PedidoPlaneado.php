@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use Carbon\CarbonImmutable;
 
@@ -54,6 +54,14 @@ final class PedidoPlaneado
     public function totalDePiezas(): int
     {
         return array_sum(array_map(static fn (RenglonPlaneado $renglon): int => $renglon->cantidad, $this->renglones));
+    }
+
+    /** Lo que pesa lo que se entrega, en kilos: los gramos por pieza de cada servicio, con un mínimo de 100 g de empaque. */
+    public function pesoEnKilos(): float
+    {
+        $gramos = array_sum(array_map(static fn (RenglonPlaneado $renglon): int => $renglon->cantidad * $renglon->servicio->gramos, $this->renglones));
+
+        return max(0.1, round($gramos / 1000, 2));
     }
 
     public function esADomicilio(): bool

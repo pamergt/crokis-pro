@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use Illuminate\Support\Str;
 
@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
  * de quién, de qué y en qué estado están hoy. Todo se calcula contra el día de
  * la siembra, así que la demostración nunca queda vieja.
  *
- * El volumen, la tendencia (cuánto se vendió en cada mes), los atrasos de hoy
+ * El volumen (cuántos pedidos se entregaron en cada mes), los atrasos de hoy
  * y la forma de entrega salen de `Sucursal::$volumen`. Todavía no escribe nada
  * en la base: eso lo hace `Pedidos`.
  */
@@ -34,35 +34,48 @@ final class PlanDePedidos
     private const NOTAS = [
         'Entregar antes de las 10 de la mañana.',
         'El cliente pide factura a nombre de la empresa.',
-        'Confirmar tallas por WhatsApp antes de cortar.',
-        'Empacar por docena y rotular cada caja.',
+        'Confirmar el arte final por correo antes de imprimir.',
+        'Sacar una prueba de color antes de tirar todo el pedido.',
+        'Empacar en cajas de 500 y rotular cada una.',
         'Es para un evento: no se puede mover la fecha.',
         'Cliente nuevo: confirmar el arte final antes de producir.',
     ];
 
     /**
-     * Qué productos pide cada tipo de cliente (1 = lo más típico). Una empresa pide de todo; un
-     * colegio, uniformes y sudaderos; una persona, lo que se regala. Lo que no está en la lista casi no se pide.
+     * Qué servicios pide cada tipo de cliente (1 = lo más típico). Una empresa pide de todo; un
+     * colegio, fotocopias, tarjetas y material para sus actividades; una persona, lo que usa o regala.
+     * Lo que no está en la lista casi no se pide.
      *
      * @var array<string, array<string, float>>
      */
     private const AFINIDAD = [
-        'persona' => ['taza' => 1, 'playera' => 1, 'gorra' => 0.8, 'sudadero' => 0.5, 'polo' => 0.3],
-        'colegio' => ['playera' => 1, 'sudadero' => 1, 'polo' => 0.8, 'bolsa_manta' => 0.6, 'gorra' => 0.5, 'taza' => 0.4],
-        'evento' => ['playera' => 1, 'gorra' => 0.8, 'sudadero' => 0.5, 'bolsa_manta' => 0.5, 'taza' => 0.3],
-        'institucion' => ['polo' => 1, 'playera' => 0.8, 'bolsa_manta' => 0.6, 'taza' => 0.6, 'gorra' => 0.5],
+        'persona' => [
+            'Currículums' => 1, 'Fotocopias' => 1, 'Papel fotográfico' => 1, 'Photobooks' => 0.9, 'Encuadernado y anillado' => 0.8,
+            'Stickers cuadrados y redondos' => 0.7, 'Laminados' => 0.7, 'Tarjetas de presentación' => 0.6, 'Tarjetas PVC' => 0.3, 'Afiches' => 0.3,
+        ],
+        'colegio' => [
+            'Fotocopias' => 1, 'Bifoliares' => 0.8, 'Volantes' => 0.8, 'Encuadernado y anillado' => 0.7, 'Tarjetas PVC' => 0.7, 'Trifoliares' => 0.6,
+            'Afiches' => 0.6, 'Entradas' => 0.6, 'Laminados' => 0.6, 'Agendas' => 0.5, 'Block de notas' => 0.5, 'Calendarios de pared' => 0.4, 'Photobooks' => 0.4,
+            'Volantes en offset' => 0.4, 'Bifoliares en offset' => 0.3,
+        ],
+        'evento' => [
+            'Entradas' => 1, 'Afiches' => 1, 'Volantes' => 1, 'Lonas publicitarias' => 0.8, 'Stickers cuadrados y redondos' => 0.6, 'Tarjetas PVC' => 0.6,
+            'Afiches en offset' => 0.5, 'Volantes en offset' => 0.5, 'Impresión UV en material rígido' => 0.3, 'Photobooks' => 0.3,
+        ],
+        'institucion' => [
+            'Trifoliares' => 1, 'Bifoliares' => 0.8, 'Hojas membretadas' => 0.8, 'Calendarios de pared' => 0.8, 'Volantes' => 0.7, 'Block de notas' => 0.7,
+            'Afiches' => 0.6, 'Agendas' => 0.6, 'Tarjetas de presentación' => 0.6, 'Trifoliares en offset' => 0.5, 'Lonas publicitarias' => 0.4,
+        ],
     ];
 
-    /** Lo más que pide de una vez, por tipo de cliente: una persona o un negocio chico no encargan por mayor. */
-    private const TOPE_DE_PIEZAS = ['persona' => 48, 'institucion' => 300];
+    /** Qué parte de la cantidad habitual pide, por tipo de cliente: una persona o un negocio chico no encargan por mayor. */
+    private const FACTOR_DE_CANTIDAD = ['persona' => 0.3, 'institucion' => 0.8];
 
-    /** Tope de un negocio propio de la sucursal (no de una cadena). */
-    private const TOPE_DE_NEGOCIO_CHICO = 150;
+    /** Lo mismo para un negocio propio de la sucursal (no de una cadena). */
+    private const FACTOR_DE_NEGOCIO_CHICO = 0.5;
 
-    private const UBICACIONES = ['Pecho completo', 'Pecho izquierdo', 'Espalda', 'Frente y espalda', 'Manga izquierda'];
-
-    /** @var array<string, list<int>> tallas → reparto base */
-    private array $pesosDeTallas = [];
+    /** La compra mínima de la sucursal: ningún pedido baja de Q 50. */
+    private const COMPRA_MINIMA_CENTAVOS = 5_000;
 
     /**
      * @return list<PedidoPlaneado> en orden de creación, ya numerados
@@ -98,8 +111,8 @@ final class PlanDePedidos
     }
 
     /**
-     * La mayoría: pedidos ya entregados, repartidos en cuatro tramos de un mes
-     * según la tendencia de la sucursal (de más viejo a más nuevo).
+     * La mayoría: pedidos ya entregados, los de cada uno de los últimos cuatro meses
+     * (`entregados`, de más viejo a más nuevo, con los tramos de 30 días de los reportes).
      *
      * @return list<PedidoPlaneado>
      */
@@ -107,11 +120,9 @@ final class PlanDePedidos
     {
         $v = $plaza->sucursal->volumen;
         $azar = $plaza->azar;
-        $enCurso = array_sum($v['en_curso']) + count($v['listo_para_entregar']);
-        $cantidad = (int) $v['pedidos'] - $enCurso - (int) $v['borradores'] - (int) $v['rechazados'];
         $pedidos = [];
 
-        foreach ($this->tramos($v, $cantidad) as $tramo) {
+        foreach ($this->tramos($v['entregados']) as $tramo) {
             // El tramo es la ventana en la que se entregó (la misma de los reportes: 30 días y los 30 anteriores);
             // el pedido se hizo el plazo de producción antes.
             $plazo = $azar->entre($v['plazo'][0], $v['plazo'][1]);
@@ -124,14 +135,25 @@ final class PlanDePedidos
             $entregadoHace = max(1, $entregaHace - $retraso + $adelanto);
 
             $cliente = $this->cliente($plaza);
+            $renglones = $this->renglones($plaza, $cliente);
+            $creado = $plaza->momentoLaboral($creadoHace, $azar);
+            $entregado = $plaza->momentoLaboral($entregadoHace, $azar, 9, 17);
+
+            // Un adelanto en un plazo corto deja la entrega el mismo día en que se hizo el pedido, y a veces antes de
+            // la hora: nunca se entrega antes de crearse, así que el pedido se hizo el día hábil anterior a las 10:00.
+            if ($entregado <= $creado) {
+                $creado = $entregado->subDay()->setTime(10, 0);
+                $creado = $creado->dayOfWeekIso === 7 ? $creado->subDay() : $creado;
+            }
+
             $pedido = new PedidoPlaneado(
                 uuid: (string) Str::uuid7(),
                 estado: 'entregado_en_taller',
                 cliente: $cliente,
-                renglones: $this->renglones($plaza, $cliente),
-                creado: $plaza->diaLaboral($creadoHace, $azar->entre(8, 17), $azar->entre(0, 59)),
+                renglones: $renglones,
+                creado: $creado,
                 entrega: Calendario::habil($plaza->hoy()->subDays($entregaHace), -1),
-                entregadoAt: $plaza->diaLaboral($entregadoHace, $azar->entre(9, 16), $azar->entre(0, 59)),
+                entregadoAt: $entregado,
                 formaDeEntrega: $azar->chance((float) $v['domicilio']) ? 'domicilio' : 'taller',
                 creadoPorId: $this->quienLoCreo($plaza),
             );
@@ -147,33 +169,19 @@ final class PlanDePedidos
     }
 
     /**
-     * En qué tramo de un mes (0 = el más viejo, 3 = el más nuevo) cae cada pedido entregado. La
-     * tendencia de la sucursal es la forma de sus entregas mes a mes: es lo que muestran los
-     * reportes («completados» y «ventas» comparan los últimos 30 días contra los 30 anteriores),
-     * así que cada peso reparte directamente los pedidos entregados.
+     * En qué tramo de un mes (0 = el más viejo, 3 = el más nuevo) cae cada pedido entregado. Es la
+     * forma de las entregas mes a mes: lo que muestran los reportes («completados» y «ventas» comparan
+     * los últimos 30 días contra los 30 anteriores).
      *
-     * @param  array<string, mixed>  $v
+     * @param  list<int>  $porMes  pedidos entregados en cada tramo
      * @return list<int>
      */
-    private function tramos(array $v, int $entregados): array
+    private function tramos(array $porMes): array
     {
-        $pesos = array_values($v['tendencia']);
-        $total = array_sum($pesos);
-        $cuantos = [];
-        $asignados = 0;
-
-        foreach ($pesos as $tramo => $peso) {
-            $cuantos[$tramo] = (int) floor($entregados * $peso / $total);
-            $asignados += $cuantos[$tramo];
-        }
-
-        // Lo que sobra del redondeo va al tramo más nuevo.
-        $cuantos[count($pesos) - 1] += $entregados - $asignados;
-
         $tramos = [];
 
-        foreach ($cuantos as $tramo => $cuantosEnElTramo) {
-            $tramos = [...$tramos, ...array_fill(0, $cuantosEnElTramo, $tramo)];
+        foreach ($porMes as $tramo => $cuantos) {
+            $tramos = [...$tramos, ...array_fill(0, $cuantos, $tramo)];
         }
 
         return $tramos;
@@ -233,7 +241,7 @@ final class PlanDePedidos
                 estado: $hueco['estado'],
                 cliente: $cliente,
                 renglones: $this->renglones($plaza, $cliente),
-                creado: $plaza->diaLaboral($hueco['creadoHace'], $azar->entre(8, 17), $azar->entre(0, 59)),
+                creado: $plaza->momentoLaboral($hueco['creadoHace'], $azar),
                 entrega: Calendario::habil($plaza->hoy()->subDays($hueco['entregaHace']), $hueco['entregaHace'] > 0 ? -1 : 1),
                 entregadoAt: null,
                 formaDeEntrega: ($hueco['envio'][0] ?? ($azar->chance((float) $v['domicilio']) ? 'domicilio' : 'taller')),
@@ -326,6 +334,7 @@ final class PlanDePedidos
     /**
      * Uno, dos o tres renglones con servicios de la sucursal, cantidades
      * típicas, el precio de catálogo para esa cantidad y, a veces, uno especial.
+     * Si el total no llega a la compra mínima, el primer renglón crece hasta alcanzarla.
      *
      * @return non-empty-list<RenglonPlaneado>
      */
@@ -339,7 +348,7 @@ final class PlanDePedidos
 
         foreach ($plaza->servicios as $nombre => $servicio) {
             $pesos[$nombre] = $servicio->peso * ($v['pesos'][$servicio->tecnica] ?? 1)
-                * ($afinidad === null ? 1 : ($afinidad[$servicio->tipo] ?? 0.1));
+                * ($afinidad === null ? 1 : ($afinidad[$nombre] ?? 0.1));
         }
 
         $renglones = [];
@@ -350,104 +359,64 @@ final class PlanDePedidos
             $renglones[] = $this->renglon($plaza, $plaza->servicios[$nombre], $cliente);
         }
 
+        $total = static fn (array $renglones): int => array_sum(array_map(static fn (RenglonPlaneado $renglon): int => $renglon->totalCentavos(), $renglones));
+
+        for ($vuelta = 0; $vuelta < 6 && $total($renglones) < self::COMPRA_MINIMA_CENTAVOS; $vuelta++) {
+            $primero = $renglones[0];
+            $faltan = self::COMPRA_MINIMA_CENTAVOS - ($total($renglones) - $primero->totalCentavos());
+            $cantidad = $this->redondear(max($primero->cantidad + 1, (int) ceil($faltan / max(1, $primero->precioAplicadoCentavos()))), true);
+            $renglones[0] = $this->renglon($plaza, $primero->servicio, $cliente, $cantidad);
+        }
+
         return $renglones;
     }
 
-    private function renglon(Plaza $plaza, ServicioDelCatalogo $servicio, ClienteSembrado $cliente): RenglonPlaneado
+    private function renglon(Plaza $plaza, ServicioDelCatalogo $servicio, ClienteSembrado $cliente, ?int $cantidad = null): RenglonPlaneado
     {
         $azar = $plaza->azar;
-        $escala = (float) $plaza->sucursal->volumen['escala_de_cantidades'];
-        $cantidad = $azar->enDeclive($servicio->cantidades, 0.4);
 
-        if ($escala !== 1.0) {
-            $cantidad = max(6, (int) (round($cantidad * $escala / 6) * 6));
+        if ($cantidad === null) {
+            $escala = (float) $plaza->sucursal->volumen['escala_de_cantidades'];
+            $factor = self::FACTOR_DE_CANTIDAD[$cliente->tipo] ?? ($cliente->tipo === 'empresa' && ! $cliente->esDeCadena ? self::FACTOR_DE_NEGOCIO_CHICO : 1.0);
+            $cantidad = max($servicio->minimo, $this->redondear((int) round($azar->enDeclive($servicio->cantidades, 0.4) * $escala * $factor)));
         }
-
-        $tope = self::TOPE_DE_PIEZAS[$cliente->tipo] ?? ($cliente->tipo === 'empresa' && ! $cliente->esDeCadena ? self::TOPE_DE_NEGOCIO_CHICO : null);
-        $cantidad = $tope === null ? $cantidad : max(6, min($cantidad, $tope));
 
         $catalogo = $servicio->precioPara($cantidad);
         $especial = $cliente->preciosEspeciales[$servicio->nombre] ?? null;
 
         // Un precio acordado solo se aplica si le conviene al cliente; fuera de eso, a veces se negocia uno puntual.
         if ($especial === null && $azar->chance(0.06)) {
-            $especial = intdiv($catalogo * (100 - $azar->uno([5, 8, 10])), 50) * 50;
+            $especial = max(1, intdiv($catalogo * (100 - $azar->uno([5, 8, 10])), 100));
         }
 
         return new RenglonPlaneado(
             servicio: $servicio,
             descripcion: $azar->uno($servicio->descripciones),
-            tecnicaDetalle: $this->tecnicaDetalle($servicio),
+            tecnicaDetalle: $servicio->detalle,
             cantidad: $cantidad,
             precioUnitarioCentavos: $catalogo,
             precioEspecialCentavos: $especial !== null && $especial < $catalogo ? $especial : null,
-            especificacion: $this->especificacion($servicio, $azar),
-            tallas: $this->tallas($servicio, $cantidad, $azar),
+            especificacion: $servicio->valores,
+            tallas: [],
         );
     }
 
-    private function tecnicaDetalle(ServicioDelCatalogo $servicio): string
+    /**
+     * Una cantidad de impresos «redonda»: de 1 en 1 hasta 19, de 5 en 5 hasta 49, de 10 en 10 hasta 199,
+     * de 50 en 50 hasta 999, de 100 en 100 hasta 4,999 y de 500 en 500 de ahí en adelante.
+     */
+    private function redondear(int $cantidad, bool $haciaArriba = false): int
     {
-        return match ($servicio->tecnica) {
-            'serigrafia' => 'Serigrafía · '.$servicio->valores['tintas'],
-            'bordado' => 'Bordado · '.Str::lower(str_replace('Hasta ', '', $servicio->valores['hilos'])),
-            'dtf' => 'Transfer DTF',
-            'sublimacion' => 'Sublimación',
-            default => 'Vinil de corte',
+        $paso = match (true) {
+            $cantidad >= 5_000 => 500,
+            $cantidad >= 1_000 => 100,
+            $cantidad >= 200 => 50,
+            $cantidad >= 50 => 10,
+            $cantidad >= 20 => 5,
+            default => 1,
         };
-    }
+        $veces = $haciaArriba ? ceil($cantidad / $paso) : round($cantidad / $paso);
 
-    /**
-     * Lo del servicio, con la ubicación del arte variada de vez en cuando.
-     *
-     * @return array<string, string>
-     */
-    private function especificacion(ServicioDelCatalogo $servicio, Azar $azar): array
-    {
-        $valores = $servicio->valores;
-
-        if (isset($valores['ubicacion']) && $azar->chance(0.4)) {
-            $valores['ubicacion'] = $azar->uno(self::UBICACIONES);
-        }
-
-        return $valores;
-    }
-
-    /**
-     * Reparte las piezas entre las tallas del servicio, con más en las del medio.
-     *
-     * @return array<string, int>
-     */
-    private function tallas(ServicioDelCatalogo $servicio, int $cantidad, Azar $azar): array
-    {
-        $tallas = $servicio->tallas;
-
-        if ($tallas === []) {
-            return [];
-        }
-
-        if (count($tallas) === 1) {
-            return [$tallas[0] => $cantidad];
-        }
-
-        $centro = (count($tallas) - 1) / 2 + 0.3;
-        $pesos = [];
-
-        foreach ($tallas as $posicion => $talla) {
-            $pesos[$talla] = exp(-(($posicion - $centro) ** 2) / 2.2) * (0.8 + $azar->decimal() * 0.4);
-        }
-
-        $total = array_sum($pesos);
-        $reparto = [];
-        $restante = $cantidad;
-        $ultima = array_key_last($pesos);
-
-        foreach ($pesos as $talla => $peso) {
-            $piezas = $talla === $ultima ? $restante : min($restante, (int) round($cantidad * $peso / $total));
-            $reparto[(string) $talla] = $piezas;
-            $restante -= $piezas;
-        }
-
-        return array_filter($reparto, static fn (int $piezas): bool => $piezas > 0);
+        return max($paso, (int) ($veces * $paso));
     }
 }

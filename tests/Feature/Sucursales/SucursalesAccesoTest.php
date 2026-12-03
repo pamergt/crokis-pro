@@ -24,8 +24,8 @@ class SucursalesAccesoTest extends PruebaDeSucursales
     {
         parent::setUp();
 
-        $this->centro = $this->sucursal('Visón Centro');
-        $this->norte = $this->sucursal('Visón Norte');
+        $this->centro = $this->sucursal('Visión Centro');
+        $this->norte = $this->sucursal('Visión Norte');
     }
 
     /**
@@ -52,7 +52,7 @@ class SucursalesAccesoTest extends PruebaDeSucursales
             ->assertSee('Sucursales')
             ->assertSee('Cargando tus sucursales…')
             ->assertSeeLivewire(Sucursales::class)
-            ->assertDontSee('Visón Norte');
+            ->assertDontSee('Visión Norte');
     }
 
     public function test_con_una_sola_sucursal_la_ruta_responde_404(): void
@@ -68,7 +68,7 @@ class SucursalesAccesoTest extends PruebaDeSucursales
         $persona = $this->persona([
             [$this->centro, ClaveRol::Dueno],
             [$this->norte, ClaveRol::Gerente, EstadoMembresia::Desactivado],
-            [$this->sucursal('Visón Sur'), ClaveRol::Gerente, EstadoMembresia::Pendiente],
+            [$this->sucursal('Visión Sur'), ClaveRol::Gerente, EstadoMembresia::Pendiente],
         ]);
 
         $this->entrarComo($persona, $this->centro)->get('/sucursales')->assertNotFound();
@@ -76,7 +76,7 @@ class SucursalesAccesoTest extends PruebaDeSucursales
 
     public function test_una_sucursal_pausada_no_cuenta_para_tener_varias(): void
     {
-        $pausada = $this->sucursal('Visón Sur');
+        $pausada = $this->sucursal('Visión Sur');
         $pausada->forceFill(['estado' => 'suspendido'])->save();
         $persona = $this->persona([[$this->centro, ClaveRol::Dueno], [$pausada, ClaveRol::Dueno]]);
 
@@ -126,7 +126,7 @@ class SucursalesAccesoTest extends PruebaDeSucursales
 
     public function test_con_varios_talleres_pero_solo_uno_sin_pausar_el_menu_no_ofrece_las_sucursales(): void
     {
-        $pausada = $this->sucursal('Visón Sur');
+        $pausada = $this->sucursal('Visión Sur');
         $pausada->forceFill(['estado' => 'suspendido'])->save();
         $persona = $this->persona([[$this->centro, ClaveRol::Dueno], [$pausada, ClaveRol::Dueno]]);
 
@@ -173,7 +173,7 @@ class SucursalesAccesoTest extends PruebaDeSucursales
 
     public function test_cada_tarjeta_trae_su_formulario_de_entrar_salvo_la_actual_y_las_pausadas(): void
     {
-        $pausada = $this->sucursal('Visón Sur');
+        $pausada = $this->sucursal('Visión Sur');
         $persona = $this->persona([[$this->centro, ClaveRol::Dueno], [$this->norte, ClaveRol::Dueno], [$pausada, ClaveRol::Dueno]]);
         $pausada->forceFill(['estado' => 'suspendido'])->save();
 
@@ -205,8 +205,8 @@ class SucursalesAccesoTest extends PruebaDeSucursales
 
     public function test_ver_reportes_no_sirve_con_una_sucursal_ajena_pausada_o_sin_permiso(): void
     {
-        $pausada = $this->sucursal('Visón Sur');
-        $ventas = $this->sucursal('Visón Este');
+        $pausada = $this->sucursal('Visión Sur');
+        $ventas = $this->sucursal('Visión Este');
         $persona = $this->persona([[$this->centro, ClaveRol::Dueno], [$this->norte, ClaveRol::Gerente], [$pausada, ClaveRol::Dueno], [$ventas, ClaveRol::Ventas]]);
         $pausada->forceFill(['estado' => 'suspendido'])->save();
         $ajena = $this->sucursal('Taller de otra persona');
@@ -220,7 +220,7 @@ class SucursalesAccesoTest extends PruebaDeSucursales
 
     public function test_el_boton_ver_reportes_solo_sale_donde_el_rol_puede_verlos(): void
     {
-        $persona = $this->persona([[$this->centro, ClaveRol::Dueno], [$this->norte, ClaveRol::Dueno], [$this->sucursal('Visón Este'), ClaveRol::Ventas]]);
+        $persona = $this->persona([[$this->centro, ClaveRol::Dueno], [$this->norte, ClaveRol::Dueno], [$this->sucursal('Visión Este'), ClaveRol::Ventas]]);
 
         $this->pantalla($persona, $this->centro)
             ->assertSeeHtml("verReportes('{$this->norte->uuid}')")

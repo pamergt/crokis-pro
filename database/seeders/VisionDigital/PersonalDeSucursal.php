@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 /**
  * Las personas de una sucursal por rol, con sus ids. El operario principal es

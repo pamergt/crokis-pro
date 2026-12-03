@@ -40,7 +40,7 @@ class CopiaDeCatalogoPantallaTest extends TestCase
     /**
      * Una segunda sucursal posible, para que la ventana no preseleccione el origen.
      */
-    private function agregarOtraSucursal(string $nombre = 'Visón Digital · Mixco'): void
+    private function agregarOtraSucursal(string $nombre = 'Visión Digital · Mixco'): void
     {
         $this->crearMiembro($this->crearTaller(['nombre' => $nombre]), ClaveRol::Ventas, usuario: $this->persona);
     }
@@ -99,8 +99,8 @@ class CopiaDeCatalogoPantallaTest extends TestCase
         $pantalla
             ->assertSet('origen', '')
             ->assertSee('Elegí la sucursal y te mostramos qué se va a copiar')
-            ->assertSee('Visón Digital · Centro')
-            ->assertSee('Visón Digital · Mixco')
+            ->assertSee('Visión Digital · Centro')
+            ->assertSee('Visión Digital · Mixco')
             ->assertDontSee('Vas a copiar');
         $this->assertTrue($this->confirmarDeshabilitado($pantalla));
 
@@ -110,7 +110,7 @@ class CopiaDeCatalogoPantallaTest extends TestCase
         $this->assertFalse($this->confirmarDeshabilitado($pantalla));
 
         // La otra sucursal no tiene catálogo.
-        $pantalla->set('origen', $this->enPlataforma(fn () => Taller::query()->where('nombre', 'Visón Digital · Mixco')->value('uuid')))
+        $pantalla->set('origen', $this->enPlataforma(fn () => Taller::query()->where('nombre', 'Visión Digital · Mixco')->value('uuid')))
             ->assertSee('Esa sucursal todavía no tiene catálogo')
             ->assertDontSee('3 servicios en 3 categorías');
         $this->assertTrue($this->confirmarDeshabilitado($pantalla));
@@ -193,8 +193,8 @@ class CopiaDeCatalogoPantallaTest extends TestCase
             ->assertHasNoErrors()
             ->assertSet('copiando', false)
             ->assertSet('origen', '')
-            ->assertSet('aviso', 'Copiaste 3 servicios de Visón Digital · Centro. Se crearon 3 categorías nuevas.')
-            ->assertSee('Copiaste 3 servicios de Visón Digital · Centro.')
+            ->assertSet('aviso', 'Copiaste 3 servicios de Visión Digital · Centro. Se crearon 3 categorías nuevas.')
+            ->assertSee('Copiaste 3 servicios de Visión Digital · Centro.')
             ->assertSee('Playera serigrafía 1 color')
             ->assertSee('Gorra bordada')
             ->assertDontSee('Sucursal de origen')
@@ -211,7 +211,7 @@ class CopiaDeCatalogoPantallaTest extends TestCase
 
         $pantalla->call('abrirCopia')->call('copiar')
             ->assertSet('copiando', false)
-            ->assertSet('aviso', 'No copiaste nada: lo de Visón Digital · Centro ya estaba aquí.');
+            ->assertSet('aviso', 'No copiaste nada: lo de Visión Digital · Centro ya estaba aquí.');
 
         $this->assertSame($despues, $this->conteos($this->destino));
     }

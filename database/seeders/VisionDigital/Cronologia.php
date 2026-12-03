@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use Carbon\CarbonImmutable;
 
@@ -32,7 +32,7 @@ final readonly class Cronologia
         $pasos = [];
 
         if ($pedido->fueAprobado()) {
-            $pasos['aprobado'] = Calendario::laboral($creado->addMinutes($azar->entre(180, 600)), $azar);
+            $pasos['aprobado'] = Calendario::laboral($creado->addMinutes($azar->entre(180, 600)), $azar, $plaza->sucursal);
         }
 
         $mockups = self::mockups($plaza, $pedido);
@@ -54,15 +54,15 @@ final readonly class Cronologia
         $ultimoPrevio = $pasos === [] ? $creado : max($pasos);
 
         if ($pedido->entroAProduccion()) {
-            $pasos['produccion'] = Calendario::laboral($ultimoPrevio->addMinutes($azar->entre(120, 1200)), $azar);
+            $pasos['produccion'] = Calendario::laboral($ultimoPrevio->addMinutes($azar->entre(120, 1200)), $azar, $plaza->sucursal);
         }
 
         if (in_array($pedido->estado, ['listo', 'listo_para_entregar', 'entregado_en_taller'], true)) {
-            $pasos['listo'] = Calendario::laboral($pasos['produccion']->addDays($azar->entre(1, 4))->setTime($azar->entre(15, 17), $azar->entre(0, 59)), $azar);
+            $pasos['listo'] = Calendario::laboral($pasos['produccion']->addDays($azar->entre(1, 4))->setTime($azar->entre(14, 16), $azar->entre(0, 59)), $azar, $plaza->sucursal);
         }
 
         if (in_array($pedido->estado, ['listo_para_entregar', 'entregado_en_taller'], true)) {
-            $pasos['listoParaEntregar'] = Calendario::laboral($pasos['listo']->addMinutes($azar->entre(60, 1200)), $azar);
+            $pasos['listoParaEntregar'] = Calendario::laboral($pasos['listo']->addMinutes($azar->entre(60, 1200)), $azar, $plaza->sucursal);
         }
 
         if ($pedido->entregadoAt !== null) {
@@ -88,8 +88,8 @@ final readonly class Cronologia
     }
 
     /**
-     * Las versiones del mockup según el estado del pedido: un servicio que lo
-     * pide lo tiene aprobado antes de producir; algunas versiones se rechazan.
+     * Las versiones del mockup (la prueba de arte) según el estado del pedido: un servicio que
+     * lo pide lo tiene aprobado antes de producir; algunas versiones se rechazan.
      *
      * @return list<array{version: int, estado: string, enviado: CarbonImmutable, aprobado: ?CarbonImmutable, rechazado: ?CarbonImmutable}>
      */
@@ -99,7 +99,7 @@ final readonly class Cronologia
         $requiere = array_reduce($pedido->renglones, static fn (bool $pide, RenglonPlaneado $renglon): bool => $pide || $renglon->servicio->requiereMockup, false);
         $creado = $pedido->creado;
 
-        $laboral = static fn (CarbonImmutable $momento): CarbonImmutable => Calendario::laboral($momento, $azar);
+        $laboral = static fn (CarbonImmutable $momento): CarbonImmutable => Calendario::laboral($momento, $azar, $plaza->sucursal);
         $enviado = $laboral($creado->addMinutes($azar->entre(600, 1800)));
         $nueva = static fn (int $version, string $estado, CarbonImmutable $envio, ?CarbonImmutable $aprobado = null, ?CarbonImmutable $rechazado = null): array => [
             'version' => $version, 'estado' => $estado, 'enviado' => $envio, 'aprobado' => $aprobado, 'rechazado' => $rechazado,

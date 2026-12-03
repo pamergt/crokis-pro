@@ -12,7 +12,7 @@ use RuntimeException;
 
 /**
  * El equipo interno de Crokis para una demostración con una base limpia (por ejemplo, la de
- * Visón Digital): un Super-admin y una persona de Soporte. Idempotente; no corre en producción.
+ * Visión Digital): un Super-admin y una persona de Soporte. Idempotente; no corre en producción.
  *
  *   php artisan db:seed --class='Database\Seeders\DemoEquipoCrokisSeeder'
  */

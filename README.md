@@ -57,7 +57,7 @@ Solo se siembran en entorno `local`. Contraseña de todas: `CrokisDemo2026`.
 | `julio@crokis.com` | Super-admin del panel |
 | `carlos@crokis.com` | Soporte del panel |
 
-**Demostración para una empresa con varias sucursales** (Visón Digital, datos de prueba): `php artisan crokis:demo-vison [--fresh]` siembra cuatro sucursales con su equipo, catálogo, pedidos y reportes, en el plan Multitaller. Cuentas, guion de presentación y cómo cambiar los datos por los reales: [`docs/demo-vison-digital.md`](docs/demo-vison-digital.md). Entra con `direccion@visondigital.demo` (las cuatro sucursales) o `regional@visondigital.demo`.
+**Demostración para una empresa con varias sucursales** (Visión Digital, datos de prueba): `php artisan crokis:demo-vision [--fresh]` siembra cuatro sucursales con su equipo, catálogo, pedidos y reportes, en el plan Multitaller. Cuentas, guion de presentación y cómo cambiar los datos por los reales: [`docs/demo-vision-digital.md`](docs/demo-vision-digital.md). Entra con `direccion@visiondigital.demo` (las cuatro sucursales) o `regional@visiondigital.demo`.
 
 El primer ingreso desde un navegador pide un **código de 6 dígitos** que llega por correo. En local, con `MAIL_MAILER=log`, el correo queda en `storage/logs/laravel.log`; con Docker, usá Mailpit (`MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`) y abrí <http://localhost:8025>.
 

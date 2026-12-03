@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +22,7 @@ final class Pedidos
 
     private const MOTIVOS_DE_RECHAZO = [
         'El cliente consiguió un precio menor con otro proveedor.',
-        'El cliente pospuso el evento y canceló el pedido.',
+        'El cliente pospuso la campaña y canceló el pedido.',
         'No se pudo cumplir la fecha que pedía el cliente.',
     ];
 
@@ -43,7 +43,7 @@ final class Pedidos
     {
         $tallerId = $plaza->taller->getKey();
         $planeados = $this->plan->planear($plaza);
-        $agenda = new AgendaDeProduccion($plaza, (float) $plaza->sucursal->volumen['sobrecarga'], (float) $plaza->sucursal->volumen['rendimiento']);
+        $agenda = new AgendaDeProduccion($plaza, (float) $plaza->sucursal->volumen['sobrecarga'], $plaza->sucursal->volumen['rendimiento']);
 
         $cronologias = [];
         $filas = [];
@@ -329,8 +329,8 @@ final class Pedidos
 
         foreach ($conArte as $pedido) {
             $nombre = 'logo-'.str($pedido->cliente->nombre)->slug().'.svg';
-            $contenido = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><rect width="200" height="120" rx="12" fill="#E4F1F2"/>'
-                .'<circle cx="60" cy="60" r="28" fill="#0E7480"/><text x="100" y="68" font-family="Poppins, sans-serif" font-size="12" font-weight="600" fill="#12333A">'
+            $contenido = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><rect width="200" height="120" rx="12" fill="#FBE3F0"/>'
+                .'<circle cx="60" cy="60" r="28" fill="#E3007E"/><text x="100" y="68" font-family="Poppins, sans-serif" font-size="12" font-weight="600" fill="#3B0A27">'
                 .e($pedido->cliente->nombre).'</text></svg>';
             $ruta = "pedidos/{$pedido->uuid}/demo-".md5($nombre).'.svg';
 

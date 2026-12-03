@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use App\Enums\EstadoDeInsumo;
 use App\Services\Inventario\Cantidades;
@@ -9,8 +9,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * El inventario de cada sucursal con sus movimientos de las últimas semanas.
  * Cada insumo parte de un conteo físico y las entradas y salidas lo llevan, sin
- * bajar nunca de cero, hasta la existencia de hoy: Xela termina con varios
- * insumos por reponer y Villa Nueva con un par.
+ * bajar nunca de cero, hasta la existencia de hoy: Vista Hermosa termina con
+ * varios insumos por reponer (y uno agotado) y la planta con un par.
+ *
+ * Las categorías y unidades son las de las listas cerradas de Crokis (papel, planchas,
+ * laminado y demás van en «Consumibles»; el papel se cuenta por resmas o paquetes en
+ * «unidades»): sin una categoría propia para papel, el nombre dice cómo viene empacado.
  */
 final class Existencias
 {
@@ -23,28 +27,35 @@ final class Existencias
      * @var array<string, array{0: string, 1: string, 2: int, 3: int, 4: string}>
      */
     private const INSUMOS = [
-        'Playera blanca algodón talla M' => ['prendas', 'unidades', 100, 2_250, 'Textiles del Sur'],
-        'Playera negra algodón talla L' => ['prendas', 'unidades', 80, 2_350, 'Textiles del Sur'],
-        'Polo piqué blanco talla M' => ['prendas', 'unidades', 60, 4_800, 'Textiles del Sur'],
-        'Gorra 5 paneles negra' => ['prendas', 'unidades', 40, 3_100, 'Gorras GT'],
-        'Taza cerámica blanca 11 oz' => ['prendas', 'unidades', 60, 1_150, 'Sublimados GT'],
-        'Termo blanco 20 oz sublimable' => ['prendas', 'unidades', 24, 5_200, 'Sublimados GT'],
-        'Tinta plastisol blanca' => ['tintas', 'galones', 8, 38_500, 'Insumos Serigráficos'],
-        'Tinta plastisol negra' => ['tintas', 'galones', 5, 35_000, 'Insumos Serigráficos'],
-        'Base transparente' => ['tintas', 'galones', 4, 29_000, 'Insumos Serigráficos'],
-        'Emulsión fotosensible' => ['consumibles', 'litros', 3, 16_500, 'Insumos Serigráficos'],
-        'Hilo poliéster negro' => ['hilos', 'conos', 15, 2_600, 'Hilos Centroamérica'],
-        'Hilo poliéster blanco' => ['hilos', 'conos', 15, 2_600, 'Hilos Centroamérica'],
-        'Estabilizador de bordado' => ['consumibles', 'rollos', 4, 14_500, 'Hilos Centroamérica'],
-        'Film DTF 60 cm' => ['films_transfers', 'rollos', 3, 72_000, 'DTF Guate'],
-        'Polvo adhesivo DTF' => ['films_transfers', 'kilos', 2, 21_000, 'DTF Guate'],
-        'Tinta DTF blanca' => ['tintas', 'litros', 2, 31_000, 'DTF Guate'],
-        'Papel de sublimación' => ['consumibles', 'rollos', 2, 39_500, 'Sublimados GT'],
-        'Tinta de sublimación CMYK' => ['tintas', 'litros', 3, 42_000, 'Sublimados GT'],
-        'Vinil textil blanco' => ['vinil', 'rollos', 2, 48_000, 'Vinilos Zona 9'],
-        'Vinil textil negro' => ['vinil', 'rollos', 2, 46_000, 'Vinilos Zona 9'],
-        'Vinil reflectivo plata' => ['vinil', 'rollos', 2, 64_000, 'Vinilos Zona 9'],
-        'Cinta térmica' => ['consumibles', 'rollos', 5, 5_500, 'Sublimados GT'],
+        'Papel bond 75 g carta (resma de 500 hojas)' => ['papel', 'unidades', 40, 2_700, 'Papelera del Centro'],
+        'Papel bond 90 g carta (resma de 500 hojas)' => ['papel', 'unidades', 20, 3_600, 'Papelera del Centro'],
+        'Papel couché 150 g (paquete de 500 hojas)' => ['papel', 'unidades', 12, 8_900, 'Papelera del Centro'],
+        'Papel couché 300 g (paquete de 250 hojas)' => ['papel', 'unidades', 8, 12_500, 'Papelera del Centro'],
+        'Cartulina 12 pt (paquete de 250 hojas)' => ['papel', 'unidades', 8, 9_800, 'Papelera del Centro'],
+        'Papel fotográfico satinado (paquete de 100 hojas)' => ['papel', 'unidades', 6, 11_000, 'Papelera del Centro'],
+        'Papel couché 150 g, pliegos 52 × 74 cm (resma de 500)' => ['papel', 'unidades', 10, 46_000, 'Papelera del Centro'],
+        'Cartulina dúplex 350 g (paquete de 100 pliegos)' => ['papel', 'unidades', 5, 24_000, 'Papelera del Centro'],
+        'Plancha offset de aluminio 52 × 74 cm' => ['consumibles', 'unidades', 60, 5_800, 'Suministros Gráficos Norte'],
+        'Tinta offset negra' => ['tintas', 'kilos', 12, 4_800, 'Suministros Gráficos Norte'],
+        'Tinta offset cian' => ['tintas', 'kilos', 8, 5_600, 'Suministros Gráficos Norte'],
+        'Tinta offset magenta' => ['tintas', 'kilos', 8, 5_600, 'Suministros Gráficos Norte'],
+        'Tinta offset amarilla' => ['tintas', 'kilos', 8, 5_400, 'Suministros Gráficos Norte'],
+        'Solución de fuente para offset' => ['consumibles', 'litros', 20, 3_200, 'Suministros Gráficos Norte'],
+        'Tóner negro' => ['tintas', 'unidades', 4, 38_000, 'Tóner y Más'],
+        'Tóner cian' => ['tintas', 'unidades', 3, 42_000, 'Tóner y Más'],
+        'Tóner magenta' => ['tintas', 'unidades', 3, 42_000, 'Tóner y Más'],
+        'Tóner amarillo' => ['tintas', 'unidades', 3, 42_000, 'Tóner y Más'],
+        'Tinta para plotter CMYK' => ['tintas', 'litros', 4, 31_000, 'Suministros Gráficos Norte'],
+        'Tinta UV para impresora de cama plana' => ['tintas', 'litros', 3, 78_000, 'Suministros Gráficos Norte'],
+        'Película de laminado mate 65 cm × 100 m' => ['films_transfers', 'rollos', 3, 29_000, 'Acabados Gráficos'],
+        'Película de laminado brillante 65 cm × 100 m' => ['films_transfers', 'rollos', 3, 27_500, 'Acabados Gráficos'],
+        'Foil dorado 64 cm × 120 m' => ['films_transfers', 'rollos', 3, 18_500, 'Acabados Gráficos'],
+        'Foil holográfico 64 cm × 120 m' => ['films_transfers', 'rollos', 2, 24_000, 'Acabados Gráficos'],
+        'Vinil adhesivo blanco 1.22 m × 50 m' => ['vinil', 'rollos', 3, 52_000, 'Rotulación y Vinil'],
+        'Lona front 13 oz 1.60 m × 50 m' => ['consumibles', 'rollos', 2, 135_000, 'Rotulación y Vinil'],
+        'PVC blanco 0.76 mm (paquete de 100)' => ['consumibles', 'unidades', 4, 14_500, 'Acabados Gráficos'],
+        'Pegamento hotmelt para encuadernar' => ['consumibles', 'kilos', 5, 6_500, 'Acabados Gráficos'],
+        'Anillos plásticos para encuadernar (caja de 100)' => ['consumibles', 'unidades', 4, 4_200, 'Acabados Gráficos'],
     ];
 
     /**
@@ -53,27 +64,28 @@ final class Existencias
      * @var array<string, array<string, int>>
      */
     private const EXISTENCIAS = [
-        'zona10' => [
-            'Playera blanca algodón talla M' => 260, 'Playera negra algodón talla L' => 190, 'Polo piqué blanco talla M' => 120,
-            'Gorra 5 paneles negra' => 110, 'Tinta plastisol blanca' => 22, 'Tinta plastisol negra' => 14, 'Hilo poliéster negro' => 45,
-            'Hilo poliéster blanco' => 42, 'Film DTF 60 cm' => 8, 'Polvo adhesivo DTF' => 7, 'Papel de sublimación' => 6,
-            'Tinta de sublimación CMYK' => 8, 'Vinil textil blanco' => 6, 'Vinil reflectivo plata' => 5,
+        'planta' => [
+            'Papel couché 150 g, pliegos 52 × 74 cm (resma de 500)' => 22, 'Cartulina dúplex 350 g (paquete de 100 pliegos)' => 4, 'Papel couché 150 g (paquete de 500 hojas)' => 26,
+            'Papel couché 300 g (paquete de 250 hojas)' => 14, 'Plancha offset de aluminio 52 × 74 cm' => 140, 'Tinta offset negra' => 30, 'Tinta offset cian' => 18,
+            'Tinta offset magenta' => 5, 'Tinta offset amarilla' => 16, 'Solución de fuente para offset' => 42, 'Película de laminado mate 65 cm × 100 m' => 8,
+            'Foil dorado 64 cm × 120 m' => 7, 'Foil holográfico 64 cm × 120 m' => 4, 'Vinil adhesivo blanco 1.22 m × 50 m' => 6, 'Lona front 13 oz 1.60 m × 50 m' => 5,
+            'Tinta para plotter CMYK' => 9, 'Tinta UV para impresora de cama plana' => 8,
         ],
-        'mixco' => [
-            'Taza cerámica blanca 11 oz' => 240, 'Termo blanco 20 oz sublimable' => 60, 'Papel de sublimación' => 7,
-            'Tinta de sublimación CMYK' => 2, 'Vinil textil blanco' => 5, 'Vinil reflectivo plata' => 4, 'Vinil textil negro' => 4,
-            'Hilo poliéster negro' => 38, 'Hilo poliéster blanco' => 30, 'Estabilizador de bordado' => 9,
-            'Polo piqué blanco talla M' => 90, 'Gorra 5 paneles negra' => 80,
+        'majadas' => [
+            'Papel bond 75 g carta (resma de 500 hojas)' => 120, 'Papel bond 90 g carta (resma de 500 hojas)' => 48, 'Papel couché 150 g (paquete de 500 hojas)' => 34,
+            'Papel couché 300 g (paquete de 250 hojas)' => 18, 'Cartulina 12 pt (paquete de 250 hojas)' => 22, 'Papel fotográfico satinado (paquete de 100 hojas)' => 16,
+            'Tóner negro' => 10, 'Tóner cian' => 7, 'Tóner magenta' => 7, 'Tóner amarillo' => 7, 'Película de laminado mate 65 cm × 100 m' => 6,
+            'PVC blanco 0.76 mm (paquete de 100)' => 9, 'Pegamento hotmelt para encuadernar' => 12,
         ],
-        'villanueva' => [
-            'Playera blanca algodón talla M' => 320, 'Playera negra algodón talla L' => 70, 'Polo piqué blanco talla M' => 150,
-            'Tinta plastisol blanca' => 6, 'Tinta plastisol negra' => 12, 'Base transparente' => 7, 'Emulsión fotosensible' => 6,
-            'Film DTF 60 cm' => 7, 'Polvo adhesivo DTF' => 5, 'Tinta DTF blanca' => 5, 'Cinta térmica' => 12,
+        'cayala' => [
+            'Papel bond 75 g carta (resma de 500 hojas)' => 95, 'Papel bond 90 g carta (resma de 500 hojas)' => 40, 'Papel couché 150 g (paquete de 500 hojas)' => 30,
+            'Cartulina 12 pt (paquete de 250 hojas)' => 20, 'Papel fotográfico satinado (paquete de 100 hojas)' => 22, 'Tóner negro' => 8, 'Tóner cian' => 6,
+            'Tóner magenta' => 6, 'Tóner amarillo' => 5, 'Película de laminado brillante 65 cm × 100 m' => 5, 'Anillos plásticos para encuadernar (caja de 100)' => 10,
         ],
-        'xela' => [
-            'Hilo poliéster negro' => 9, 'Hilo poliéster blanco' => 12, 'Gorra 5 paneles negra' => 0, 'Taza cerámica blanca 11 oz' => 35,
-            'Polo piqué blanco talla M' => 70, 'Termo blanco 20 oz sublimable' => 30, 'Estabilizador de bordado' => 6,
-            'Papel de sublimación' => 4, 'Tinta de sublimación CMYK' => 6, 'Vinil textil blanco' => 4, 'Vinil reflectivo plata' => 3,
+        'vistahermosa' => [
+            'Papel bond 75 g carta (resma de 500 hojas)' => 55, 'Papel bond 90 g carta (resma de 500 hojas)' => 26, 'Papel couché 150 g (paquete de 500 hojas)' => 8,
+            'Cartulina 12 pt (paquete de 250 hojas)' => 0, 'Papel fotográfico satinado (paquete de 100 hojas)' => 6, 'Tóner negro' => 6, 'Tóner cian' => 2,
+            'Tóner magenta' => 4, 'Tóner amarillo' => 4, 'Película de laminado mate 65 cm × 100 m' => 4,
         ],
     ];
 
@@ -202,7 +214,7 @@ final class Existencias
                 default => 'consumo_pedido',
             };
 
-            $movimiento('salida', $cantidad, $motivo, $motivo === 'consumo_pedido' ? null : ($motivo === 'merma' ? 'Se dañó en producción' : 'Prueba de color para un cliente'), $motivo === 'consumo_pedido' ? $pedido?->id : null, $azar->chance(0.8) ? $personal->gerente : $personal->operarios[0], $dias);
+            $movimiento('salida', $cantidad, $motivo, $motivo === 'consumo_pedido' ? null : ($motivo === 'merma' ? 'Merma del ajuste y la producción' : 'Prueba de color para un cliente'), $motivo === 'consumo_pedido' ? $pedido?->id : null, $azar->chance(0.8) ? $personal->gerente : $personal->operarios[0], $dias);
         }
 
         // Lo que falta (o sobra) para llegar a la existencia de hoy se anota al final.

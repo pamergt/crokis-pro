@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use App\Models\Plataforma\Taller;
 use Carbon\CarbonImmutable;
@@ -61,5 +61,20 @@ final class Plaza
         $dia = $this->dia($dias, $hora, $minuto);
 
         return $dia->dayOfWeekIso === 7 ? $dia->subDay() : $dia;
+    }
+
+    /**
+     * Un momento al azar dentro del horario de atención de la sucursal, `$dias` días antes de hoy
+     * (si cae en domingo, al sábado anterior). Entre `$desde` y `$hasta` se acota la hora, sin salirse del horario.
+     */
+    public function momentoLaboral(int $dias, Azar $azar, int $desde = 0, int $hasta = 24): CarbonImmutable
+    {
+        $dia = $this->hoy()->subDays($dias);
+        $dia = $dia->dayOfWeekIso === 7 ? $dia->subDay() : $dia;
+        [$abre, $cierra] = $this->sucursal->horasDeAtencion($dia->dayOfWeekIso);
+        $abre = max($abre, $desde);
+        $cierra = min($cierra, $hasta);
+
+        return $dia->setTime($azar->entre($abre, max($abre, $cierra - 1)), $azar->entre(0, 59))->min($this->ahora);
     }
 }

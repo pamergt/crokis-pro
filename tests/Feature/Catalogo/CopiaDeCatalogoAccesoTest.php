@@ -56,7 +56,7 @@ class CopiaDeCatalogoAccesoTest extends TestCase
                 ->assertOk()
                 ->assertSet('copiando', true)
                 ->assertSee('Sucursal de origen')
-                ->assertSee('Visón Digital · Centro');
+                ->assertSee('Visión Digital · Centro');
         }
     }
 
@@ -117,21 +117,21 @@ class CopiaDeCatalogoAccesoTest extends TestCase
     {
         $ajeno = $this->crearTaller(['nombre' => 'Taller de otra empresa']);
         $this->crearMiembro($ajeno, ClaveRol::Dueno); // otra persona
-        $desactivada = $this->crearTaller(['nombre' => 'Visón Digital · Antigua']);
+        $desactivada = $this->crearTaller(['nombre' => 'Visión Digital · Antigua']);
         $this->crearMiembro($desactivada, ClaveRol::Dueno, EstadoMembresia::Desactivado, usuario: $this->persona);
-        $suspendida = $this->crearTaller(['nombre' => 'Visón Digital · Escuintla']);
+        $suspendida = $this->crearTaller(['nombre' => 'Visión Digital · Escuintla']);
         $this->crearMiembro($suspendida, ClaveRol::Dueno, usuario: $this->persona);
         $this->enPlataforma(fn () => $suspendida->forceFill(['estado' => 'suspendido'])->save());
-        $this->crearMiembro($this->crearTaller(['nombre' => 'Visón Digital · Mixco']), ClaveRol::Gerente, usuario: $this->persona);
+        $this->crearMiembro($this->crearTaller(['nombre' => 'Visión Digital · Mixco']), ClaveRol::Gerente, usuario: $this->persona);
 
         $this->pantalla($this->persona)
             ->call('abrirCopia')
-            ->assertSee('Visón Digital · Centro')
-            ->assertSee('Visón Digital · Mixco')
+            ->assertSee('Visión Digital · Centro')
+            ->assertSee('Visión Digital · Mixco')
             ->assertDontSee('Taller de otra empresa')
-            ->assertDontSee('Visón Digital · Antigua')
-            ->assertDontSee('Visón Digital · Escuintla')
-            ->assertDontSee('Visón Digital · Zona 10</option>', false);
+            ->assertDontSee('Visión Digital · Antigua')
+            ->assertDontSee('Visión Digital · Escuintla')
+            ->assertDontSee('Visión Digital · Zona 10</option>', false);
     }
 
     public function test_una_sucursal_ajena_no_se_puede_elegir_ni_leer_ni_copiar(): void
@@ -142,7 +142,7 @@ class CopiaDeCatalogoAccesoTest extends TestCase
         $this->crearMiembro($this->origen, ClaveRol::Ventas, usuario: $otraPersona);
 
         // Dos orígenes posibles, para que la ventana no preseleccione uno.
-        $this->crearMiembro($this->crearTaller(['nombre' => 'Visón Digital · Mixco']), ClaveRol::Ventas, usuario: $this->persona);
+        $this->crearMiembro($this->crearTaller(['nombre' => 'Visión Digital · Mixco']), ClaveRol::Ventas, usuario: $this->persona);
 
         $this->pantalla($this->persona)
             ->call('abrirCopia')

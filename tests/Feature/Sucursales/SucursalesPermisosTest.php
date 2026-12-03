@@ -37,10 +37,10 @@ class SucursalesPermisosTest extends PruebaDeSucursales
     {
         parent::setUp();
 
-        $this->centro = $this->sucursal('Visón Centro');
-        $this->norte = $this->sucursal('Visón Norte');
-        $this->sur = $this->sucursal('Visón Sur');
-        $this->este = $this->sucursal('Visón Este');
+        $this->centro = $this->sucursal('Visión Centro');
+        $this->norte = $this->sucursal('Visión Norte');
+        $this->sur = $this->sucursal('Visión Sur');
+        $this->este = $this->sucursal('Visión Este');
         $this->persona = $this->persona([
             [$this->centro, ClaveRol::Dueno],
             [$this->norte, ClaveRol::Ventas],
@@ -80,7 +80,7 @@ class SucursalesPermisosTest extends PruebaDeSucursales
 
     public function test_el_dueno_ve_todas_las_cifras(): void
     {
-        $centro = $this->fila('Visón Centro')->cifras;
+        $centro = $this->fila('Visión Centro')->cifras;
 
         $this->assertSame(100_000, $centro->ventasCentavos);
         $this->assertSame(1, $centro->completados);
@@ -94,7 +94,7 @@ class SucursalesPermisosTest extends PruebaDeSucursales
 
     public function test_ventas_solo_ve_pedidos_en_su_sucursal(): void
     {
-        $norte = $this->fila('Visón Norte')->cifras;
+        $norte = $this->fila('Visión Norte')->cifras;
 
         $this->assertNull($norte->ventasCentavos);
         $this->assertNull($norte->completados, 'Sin `reportes.ver` no hay reportes de ninguna clase.');
@@ -109,7 +109,7 @@ class SucursalesPermisosTest extends PruebaDeSucursales
 
     public function test_el_operario_no_ve_ninguna_cifra_pero_si_su_tarjeta(): void
     {
-        $sur = $this->fila('Visón Sur');
+        $sur = $this->fila('Visión Sur');
 
         $this->assertSame(EstadoDeSucursal::Normal, $sur->estado);
         $this->assertSame('Operario', $sur->rol);
@@ -121,7 +121,7 @@ class SucursalesPermisosTest extends PruebaDeSucursales
 
     public function test_sin_ver_precios_se_ven_los_completados_pero_no_las_ventas(): void
     {
-        $este = $this->fila('Visón Este')->cifras;
+        $este = $this->fila('Visión Este')->cifras;
 
         $this->assertNull($este->ventasCentavos);
         $this->assertNull($este->ventasAnterioresCentavos);
@@ -160,11 +160,11 @@ class SucursalesPermisosTest extends PruebaDeSucursales
 
     public function test_un_plan_sin_reportes_deja_las_ventas_en_raya_con_su_nota(): void
     {
-        $sinReportes = $this->sucursal('Visón Oriente', conReportes: false);
+        $sinReportes = $this->sucursal('Visión Oriente', conReportes: false);
         $this->crearMiembro($sinReportes, ClaveRol::Dueno, usuario: $this->persona);
         $this->venta($sinReportes, '2026-09-02 10:00:00', 900_000);
 
-        $fila = $this->fila('Visón Oriente');
+        $fila = $this->fila('Visión Oriente');
 
         $this->assertNull($fila->cifras->ventasCentavos);
         $this->assertNull($fila->cifras->completados);

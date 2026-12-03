@@ -34,7 +34,7 @@ class SucursalesConsultasTest extends PruebaDeSucursales
         $this->contexto()->usarPlataforma();
 
         for ($i = 1; $i <= $sucursales; $i++) {
-            $taller = $this->sucursal("Visón {$i}");
+            $taller = $this->sucursal("Visión {$i}");
             $talleres[] = $taller;
 
             for ($pedido = 0; $pedido < $pedidosPorSucursal; $pedido++) {
@@ -100,7 +100,7 @@ class SucursalesConsultasTest extends PruebaDeSucursales
 
         DB::flushQueryLog();
         DB::enableQueryLog();
-        Livewire::withoutLazyLoading()->test(Sucursales::class)->assertSee('Visón 5');
+        Livewire::withoutLazyLoading()->test(Sucursales::class)->assertSee('Visión 5');
         $total = count(DB::getQueryLog());
         DB::disableQueryLog();
 

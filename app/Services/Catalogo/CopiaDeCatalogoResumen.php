@@ -91,7 +91,7 @@ final readonly class CopiaDeCatalogoResumen
     }
 
     /**
-     * El aviso de éxito: «Copiaste 8 servicios de Visón Digital · Zona 10. Se crearon 2 categorías nuevas.»
+     * El aviso de éxito: «Copiaste 8 servicios de Visión Digital · Zona 10. Se crearon 2 categorías nuevas.»
      */
     public function aviso(): string
     {

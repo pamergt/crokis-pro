@@ -1,13 +1,13 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
  * Los clientes de cada sucursal. Cada taller tiene sus propios registros, pero
- * las cadenas (supermercados, farmacias, un colegio con varias sedes…) aparecen
+ * las cadenas (restaurantes, clínicas, farmacias, un colegio con varias sedes…) aparecen
  * con el mismo nombre y el mismo NIT en varias sucursales, con un contacto
  * distinto en cada una. Las cadenas tienen precios especiales acordados con la
  * empresa, iguales en todas las sucursales donde se vende ese servicio.
@@ -23,16 +23,16 @@ final class Clientes
      * @var array<string, array{0: string, 1: string, 2: list<string>, 3: array<string, int>}>
      */
     public const CADENAS = [
-        'Supermercados La Canasta' => ['empresa', 'credito_30', ['zona10', 'mixco', 'villanueva', 'xela'], ['Camiseta serigrafía 1 tinta' => 4000, 'Gorra bordada' => 6200, 'Polo bordado en pecho' => 9800]],
-        'Farmacias Salud Total' => ['empresa', 'credito_30', ['zona10', 'mixco', 'villanueva'], ['Polo bordado en pecho' => 9600, 'Camisa de uniforme bordada' => 14500]],
-        'Cooperativa Ahorro Chapín' => ['institucion', 'credito_60', ['zona10', 'mixco', 'xela'], ['Polo bordado en pecho' => 9700, 'Taza sublimada 11 oz' => 3600]],
-        'Restaurantes El Fogón Chapín' => ['empresa', 'anticipo_50', ['zona10', 'mixco', 'villanueva'], ['Delantal bordado' => 9200, 'Camiseta full color DTF' => 7600]],
-        'Colegio Liceo San Gabriel' => ['colegio', 'anticipo_70', ['zona10', 'villanueva', 'xela'], ['Camiseta serigrafía 3 tintas' => 6600, 'Sudadero con transfer DTF' => 15000]],
-        'Construmás Ferreterías' => ['empresa', 'contado', ['zona10', 'mixco', 'villanueva', 'xela'], ['Uniforme con vinil de corte' => 15800, 'Chaleco con vinil reflectivo' => 6000]],
-        'Clínicas Vida Plena' => ['empresa', 'anticipo_50', ['zona10', 'mixco', 'xela'], ['Camisa de uniforme bordada' => 14200, 'Polo bordado en pecho' => 9900]],
-        'Café Grano de Oro' => ['empresa', 'contado', ['zona10', 'mixco', 'villanueva', 'xela'], ['Taza sublimada 11 oz' => 3700, 'Delantal bordado' => 9300, 'Termo sublimado 20 oz' => 10300]],
-        'Combustibles Ruta Norte' => ['empresa', 'credito_60', ['zona10', 'villanueva', 'xela'], ['Uniforme con vinil de corte' => 15500, 'Gorra bordada' => 6300]],
-        'Transportes Guate Rápido' => ['empresa', 'anticipo_50', ['zona10', 'mixco', 'villanueva'], ['Chaleco con vinil reflectivo' => 6100, 'Camiseta serigrafía 1 tinta' => 4100]],
+        'Restaurantes Fogón del Roble' => ['empresa', 'anticipo_50', ['cayala', 'majadas', 'vistahermosa', 'planta'], ['Menús' => 980, 'Volantes' => 52, 'Portavasos' => 88, 'Cajas para alimentos' => 640]],
+        'Clínicas Bienestar Integral' => ['empresa', 'credito_30', ['cayala', 'majadas', 'planta'], ['Hojas membretadas' => 85, 'Tarjetas de presentación' => 55, 'Trifoliares' => 160]],
+        'Colegios Aprender y Crecer' => ['colegio', 'anticipo_70', ['majadas', 'vistahermosa', 'planta'], ['Agendas' => 5400, 'Tarjetas PVC' => 1100, 'Calendarios de pared' => 1050, 'Bifoliares' => 135]],
+        'Bufete Cifuentes y Asociados' => ['empresa', 'credito_30', ['cayala', 'majadas', 'planta'], ['Hojas membretadas' => 80, 'Tarjetas de presentación' => 52, 'Currículums' => 280]],
+        'Inmobiliaria Techo Firme' => ['empresa', 'anticipo_50', ['cayala', 'majadas', 'vistahermosa', 'planta'], ['Lonas publicitarias' => 22500, 'Afiches' => 1000, 'Volantes' => 50, 'Trifoliares' => 150]],
+        'Café Tostadero El Cerro' => ['empresa', 'contado', ['cayala', 'majadas', 'vistahermosa'], ['Stickers cuadrados y redondos' => 2300, 'Etiquetas' => 80, 'Menús' => 1000]],
+        'Cooperativa de Ahorro Futuro' => ['institucion', 'credito_60', ['cayala', 'majadas', 'planta'], ['Calendarios de pared' => 1100, 'Block de notas' => 1600, 'Agendas' => 5600]],
+        'Constructora Cimiento Verde' => ['empresa', 'credito_60', ['majadas', 'planta'], ['Lonas publicitarias' => 21500, 'Planos' => 700, 'Hojas membretadas en offset' => 44]],
+        'Agencia de Publicidad Prisma Creativa' => ['empresa', 'credito_30', ['cayala', 'planta'], ['Volantes en offset' => 33, 'Afiches en offset' => 160, 'Impresión con foil' => 240, 'Tarjetas troqueladas' => 120]],
+        'Farmacias Vital Plus' => ['empresa', 'credito_30', ['cayala', 'majadas', 'vistahermosa', 'planta'], ['Etiquetas' => 78, 'Bifoliares en offset' => 80, 'Volantes en offset' => 34]],
     ];
 
     /**
@@ -41,50 +41,50 @@ final class Clientes
      * @var array<string, array<string, string>>
      */
     private const LOCALES = [
-        'zona10' => [
-            'Agencia Creativa Pixel' => 'empresa', 'Despacho Contable Ríos & Asociados' => 'empresa', 'Inmobiliaria Casa Segura' => 'empresa',
-            'Hotel Boutique Los Cerezos' => 'empresa', 'Panadería La Espiga' => 'empresa', 'Clínica Dental Sonrisas' => 'empresa',
-            'Estudio Fotográfico Lente Mágico' => 'empresa', 'Constructora Piedra Viva' => 'empresa', 'Gimnasio Fuerza Total' => 'empresa',
-            'Barbería El Corte Fino' => 'empresa', 'Agencia de Viajes Rumbo Sur' => 'empresa', 'Librería El Saber' => 'empresa',
+        'planta' => [
+            'Agencia de Publicidad Rayo Creativo' => 'empresa', 'Distribuidora Alimenticia Los Cedros' => 'empresa', 'Industrias Plásticas del Centro' => 'empresa',
+            'Constructora Roca Firme' => 'empresa', 'Laboratorios Fármacos del Sur' => 'empresa', 'Embotelladora Aguas del Valle' => 'empresa',
+            'Panificadora La Masa de Oro' => 'empresa', 'Empacadora Frutas del Trópico' => 'empresa', 'Importadora Ferretera El Buen Precio' => 'empresa',
+            'Hotel Boutique Casa Jacaranda' => 'empresa', 'Restaurante La Parrilla del Abuelo' => 'empresa', 'Bufete Mejía y Asociados' => 'empresa',
+            'Inmobiliaria Horizonte Verde' => 'empresa', 'Transportes y Logística Ruta 14' => 'empresa', 'Academia de Idiomas Babel' => 'empresa',
+            'Colegio Bilingüe Los Pinos' => 'colegio', 'Liceo Cristiano Esperanza' => 'colegio', 'Instituto Mixto Nueva Generación' => 'colegio',
+            'Colegio Santa Teresita del Valle' => 'colegio', 'Maratón Ciudad Capital 10K' => 'evento', 'Festival Gastronómico Sabores del País' => 'evento',
+            'Feria Empresarial del Sur' => 'evento', 'Torneo Intercolegial de Fútbol' => 'evento', 'Asociación Pro Niñez Guatemalteca' => 'institucion',
+            'Fundación Manos Unidas' => 'institucion', 'Parroquia Nuestra Señora de la Paz' => 'institucion',
+        ],
+        'majadas' => [
+            'Despacho Contable Ríos y Asociados' => 'empresa', 'Hotel Boutique Los Cerezos' => 'empresa', 'Panadería La Espiga' => 'empresa',
+            'Clínica Dental Sonrisas' => 'empresa', 'Estudio Fotográfico Lente Mágico' => 'empresa', 'Constructora Piedra Viva' => 'empresa',
+            'Gimnasio Fuerza Total' => 'empresa', 'Barbería El Corte Fino' => 'empresa', 'Agencia de Viajes Rumbo Sur' => 'empresa',
+            'Librería El Saber' => 'empresa', 'Consultores Asociados del Pacífico' => 'empresa', 'Restaurante Sabor de Antaño' => 'empresa',
             'Colegio Bilingüe Horizontes' => 'colegio', 'Colegio Santa Lucía' => 'colegio', 'Instituto Experimental Los Álamos' => 'colegio',
             'Liga Juvenil de Baloncesto' => 'evento', 'Club Deportivo Los Halcones' => 'evento', 'Torneo Corporativo de Fútbol 7' => 'evento',
             'Carrera 10K Ciudad Viva' => 'evento', 'Asociación Pro Niños del Valle' => 'institucion', 'Parroquia San José Obrero' => 'institucion',
-            'Mónica Alvarado' => 'persona', 'Pablo Reyes' => 'persona', 'Lucía Fuentes' => 'persona', 'Gustavo Barrera' => 'persona',
+            'Mónica Alvarado' => 'persona', 'Pablo Reyes' => 'persona', 'Lucía Fuentes' => 'persona',
         ],
-        'mixco' => [
-            'Distribuidora Los Pinos' => 'empresa', 'Pastelería Dulce Tentación' => 'empresa', 'Taller Automotriz Los Hermanos' => 'empresa',
-            'Veterinaria Mundo Animal' => 'empresa', 'Salón de Belleza Glamour' => 'empresa', 'Tienda Don Chepe' => 'empresa',
-            'Papelería El Estudiante' => 'empresa', 'Lavandería Burbujas' => 'empresa',
-            'Colegio Mixqueño del Valle' => 'colegio', 'Escuela Nuevo Amanecer' => 'colegio', 'Colegio Cristiano Emanuel' => 'colegio',
-            'Club de Ciclismo Montaña Viva' => 'evento', 'Academia de Karate Kyoto' => 'evento', 'Fiestas Patronales Bosques de San Nicolás' => 'evento',
-            'Asociación de Vecinos Villa Hermosa' => 'institucion',
+        'cayala' => [
+            'Café Sal y Luna' => 'empresa', 'Boutique Flor de Lis' => 'empresa', 'Estudio de Yoga Respira' => 'empresa', 'Joyería Brillo Eterno' => 'empresa',
+            'Floristería Pétalo Fino' => 'empresa', 'Despacho de Arquitectos Linde' => 'empresa', 'Clínica de Estética Aura' => 'empresa',
+            'Agencia de Viajes Brújula' => 'empresa', 'Panadería Artesanal Miga Dorada' => 'empresa', 'Galería de Arte Trazo' => 'empresa',
+            'Planeadora de Bodas Nupcias Doradas' => 'empresa', 'Colegio Bilingüe Pequeños Pasos' => 'colegio', 'Academia de Danza Compás' => 'colegio',
+            'Club de Corredores Cayalá Run' => 'evento', 'Asociación de Padres del Colegio Alameda' => 'institucion',
+            'Gustavo Barrera' => 'persona', 'Andrea Solís' => 'persona', 'Javier Estrada' => 'persona', 'Carolina Paz' => 'persona',
+        ],
+        'vistahermosa' => [
+            'Tienda de Mascotas Patitas' => 'empresa', 'Salón de Belleza Glamour' => 'empresa', 'Veterinaria Mundo Animal' => 'empresa',
+            'Lavandería Burbujas' => 'empresa', 'Papelería El Estudiante' => 'empresa', 'Pastelería Dulce Tentación' => 'empresa',
+            'Taller Automotriz Los Hermanos' => 'empresa', 'Colegio Cristiano Emanuel' => 'colegio', 'Escuela Nuevo Amanecer' => 'colegio',
+            'Club de Ciclismo Montaña Viva' => 'evento', 'Academia de Karate Kyoto' => 'evento', 'Asociación de Vecinos Villa Hermosa' => 'institucion',
             'Verónica Samayoa' => 'persona', 'Rodrigo Ajanel' => 'persona', 'Gladys Morán' => 'persona',
-        ],
-        'villanueva' => [
-            'Maquilas Textiles del Sur' => 'empresa', 'Distribuidora de Bebidas El Manantial' => 'empresa', 'Ferretería El Tornillo Feliz' => 'empresa',
-            'Industrias Plásticas Vinueva' => 'empresa', 'Comedor Doña Mary' => 'empresa', 'Mecánica Rápida VN' => 'empresa',
-            'Panificadora El Trigal' => 'empresa', 'Tortillería La Abuela' => 'empresa',
-            'Colegio Luz del Saber' => 'colegio', 'Liceo Cristiano Betania' => 'colegio',
-            'Liga de Fútbol Amateur VN' => 'evento', 'Club de Atletismo Los Pumas' => 'evento', 'Feria de Emprendedores del Sur' => 'evento',
-            'Iglesia Evangélica Camino Nuevo' => 'institucion',
-            'Hilda Orozco' => 'persona', 'Marvin Tepaz' => 'persona',
-        ],
-        'xela' => [
-            'Textiles Altiplano' => 'empresa', 'Hotel Posada Altense' => 'empresa', 'Comercial Los Altos' => 'empresa',
-            'Cafetería Café Altense' => 'empresa', 'Farmacia El Cerro' => 'empresa',
-            'Colegio Bilingüe Quetzal' => 'colegio', 'Instituto Cristiano Sión' => 'colegio',
-            'Maratón Ciudad de los Altos' => 'evento', 'Club de Fútbol Quetzal FC' => 'evento', 'Peña Ciclista Altense' => 'evento',
-            'Asociación Cultural Tradiciones del Altiplano' => 'institucion',
-            'Rigoberto Tzoc' => 'persona', 'Delia Pérez' => 'persona',
         ],
     ];
 
     /** Zonas y ciudad con que se inventan las direcciones de los clientes de cada sucursal. */
     private const LUGARES = [
-        'zona10' => [['zona 4', 'zona 9', 'zona 10', 'zona 13', 'zona 14', 'zona 15'], 'Ciudad de Guatemala'],
-        'mixco' => [['zona 1', 'zona 2', 'zona 3', 'zona 4', 'zona 5'], 'Mixco'],
-        'villanueva' => [['zona 1', 'zona 2', 'zona 3', 'zona 4', 'zona 6', 'zona 12'], 'Villa Nueva'],
-        'xela' => [['zona 1', 'zona 2', 'zona 3', 'zona 5', 'zona 7'], 'Quetzaltenango'],
+        'planta' => [['zona 4', 'zona 9', 'zona 10', 'zona 11', 'zona 12', 'zona 13', 'zona 21'], 'Ciudad de Guatemala'],
+        'majadas' => [['zona 7', 'zona 11', 'zona 12', 'zona 13', 'zona 14'], 'Ciudad de Guatemala'],
+        'cayala' => [['zona 10', 'zona 13', 'zona 14', 'zona 15', 'zona 16'], 'Ciudad de Guatemala'],
+        'vistahermosa' => [['zona 10', 'zona 14', 'zona 15', 'zona 16'], 'Ciudad de Guatemala'],
     ];
 
     private const NOMBRES = ['Marvin', 'Sonia', 'Edwin', 'Claudia', 'Néstor', 'Ingrid', 'Walter', 'Dora', 'Estuardo', 'Mirna', 'Otto', 'Karina', 'Gerson', 'Lidia', 'Rubén', 'Yesenia', 'Álvaro', 'Patricia', 'Cristian', 'Beatriz', 'Josué', 'Fabiola', 'Henry', 'Carmen', 'Selvin', 'Maribel', 'Elmer', 'Rosario'];

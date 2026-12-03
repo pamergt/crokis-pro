@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use App\Enums\EstadoSuscripcion;
 use App\Models\Plataforma\Factura;
@@ -24,7 +24,7 @@ final class Suscripcion
     private const MESES_FACTURADOS = 3;
 
     /** Últimos cuatro dígitos de las tarjetas de demostración de cada sucursal. */
-    private const TARJETAS = ['zona10' => '4417', 'mixco' => '5521', 'villanueva' => '4188', 'xela' => '4032'];
+    private const TARJETAS = ['cayala' => '4417', 'majadas' => '5521', 'vistahermosa' => '4032', 'planta' => '4188'];
 
     public function sembrar(Plaza $plaza, Plan $plan): void
     {

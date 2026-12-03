@@ -159,7 +159,7 @@ class CopiaDeCatalogoTest extends TestCase
 
         $previa = $this->copia()->vistaPrevia($this->persona, $this->origen->uuid);
 
-        $this->assertSame('Visón Digital · Centro', $previa->origen);
+        $this->assertSame('Visión Digital · Centro', $previa->origen);
         $this->assertSame(3, $previa->categorias);
         $this->assertSame(3, $previa->servicios);
         $this->assertSame(3, $previa->categoriasNuevas);
@@ -264,7 +264,7 @@ class CopiaDeCatalogoTest extends TestCase
         $this->assertSame(3, $segunda->categoriasSaltadas());
         $this->assertSame($despues, [$this->servicios($this->destino), $this->categorias($this->destino), $this->conteos($this->destino)]);
         $this->assertSame($registros, $this->enPlataforma(fn () => RegistroAuditoria::query()->where('evento', 'catalogo.copiado')->count()), 'una copia que no cambia nada no se anota');
-        $this->assertSame('No copiaste nada: lo de Visón Digital · Centro ya estaba aquí.', $segunda->aviso());
+        $this->assertSame('No copiaste nada: lo de Visión Digital · Centro ya estaba aquí.', $segunda->aviso());
     }
 
     public function test_si_algo_falla_a_la_mitad_no_queda_nada(): void
@@ -312,10 +312,10 @@ class CopiaDeCatalogoTest extends TestCase
         $this->assertSame($this->destino->id, $registro->taller_id);
         $this->assertSame($this->persona->id, $registro->usuario_id);
         $this->assertSame('taller', $registro->categoria);
-        $this->assertSame('Copió el catálogo de «Visón Digital · Centro»', $registro->descripcion);
+        $this->assertSame('Copió el catálogo de «Visión Digital · Centro»', $registro->descripcion);
         $this->assertSame('Creó 2 servicios y 2 categorías nuevas. Saltó 1 servicio que ya existía.', $registro->detalle);
         $this->assertEquals([
-            'origen' => ['uuid' => $this->origen->uuid, 'nombre' => 'Visón Digital · Centro'],
+            'origen' => ['uuid' => $this->origen->uuid, 'nombre' => 'Visión Digital · Centro'],
             'categorias_creadas' => 2,
             'servicios_creados' => 2,
             'categorias_saltadas' => 1,
@@ -341,7 +341,7 @@ class CopiaDeCatalogoTest extends TestCase
             }
         }
 
-        $this->assertSame([['uuid' => $this->origen->uuid, 'nombre' => 'Visón Digital · Centro']], $this->copia()->origenes($this->persona));
+        $this->assertSame([['uuid' => $this->origen->uuid, 'nombre' => 'Visión Digital · Centro']], $this->copia()->origenes($this->persona));
     }
 
     public function test_hace_falta_catalogo_ver_en_la_sucursal_de_origen(): void
@@ -399,7 +399,7 @@ class CopiaDeCatalogoTest extends TestCase
 
     public function test_un_origen_sin_catalogo_no_tiene_nada_que_copiar(): void
     {
-        $vacio = $this->crearTaller(['nombre' => 'Visón Digital · Mixco']);
+        $vacio = $this->crearTaller(['nombre' => 'Visión Digital · Mixco']);
         $this->crearMiembro($vacio, ClaveRol::Ventas, usuario: $this->persona);
 
         $this->enElDestino();
@@ -413,7 +413,7 @@ class CopiaDeCatalogoTest extends TestCase
 
     public function test_un_origen_con_categorias_pero_sin_servicios_copia_las_categorias(): void
     {
-        $soloCategorias = $this->crearTaller(['nombre' => 'Visón Digital · Mixco']);
+        $soloCategorias = $this->crearTaller(['nombre' => 'Visión Digital · Mixco']);
         $this->crearMiembro($soloCategorias, ClaveRol::Ventas, usuario: $this->persona);
         $this->crearCategoria($soloCategorias, 'Vinil', 'vinil');
 
@@ -421,7 +421,7 @@ class CopiaDeCatalogoTest extends TestCase
         $resumen = $this->copia()->copiar($this->persona, $soloCategorias->uuid);
 
         $this->assertSame('1 categoría sin servicios', $resumen->titular());
-        $this->assertSame('Copiaste 1 categoría de Visón Digital · Mixco.', $resumen->aviso());
+        $this->assertSame('Copiaste 1 categoría de Visión Digital · Mixco.', $resumen->aviso());
         $this->assertSame([['nombre' => 'Vinil', 'tecnica' => 'vinil', 'orden' => 1, 'caracteristicas' => ['vinil', 'nombres']]], $this->categorias($this->destino));
     }
 
@@ -438,6 +438,6 @@ class CopiaDeCatalogoTest extends TestCase
 
         $resumen = $this->copia()->copiar($this->persona, $this->origen->uuid);
 
-        $this->assertSame('Copiaste 3 servicios de Visón Digital · Centro. Se crearon 3 categorías nuevas.', $resumen->aviso());
+        $this->assertSame('Copiaste 3 servicios de Visión Digital · Centro. Se crearon 3 categorías nuevas.', $resumen->aviso());
     }
 }

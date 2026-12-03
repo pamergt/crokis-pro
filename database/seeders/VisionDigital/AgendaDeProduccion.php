@@ -1,8 +1,9 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * Los trabajos de producción de los pedidos de una sucursal: lo ya terminado
@@ -19,10 +20,28 @@ final class AgendaDeProduccion
     /** @var array<int, array<string, int>> máquina → día (AAAA-MM-DD) → horas ya programadas */
     private array $carga = [];
 
+    /** Horas de preparación que pide cada técnica antes de producir: placas y registro, perfil de color, material. */
+    private const PREPARACION = ['offset' => [2, 4], 'digital' => [0, 1], 'gran_formato' => [0, 2], 'acabados' => [0, 1]];
+
+    /** Rendimiento que se supone si una técnica no lo trae. */
+    private const RENDIMIENTO_BASE = 0.2;
+
+    /** Qué parte de las piezas por hora de una máquina de acabado rinde en un pedido (cortar, plegar y laminar piden sus vueltas). */
+    private const RENDIMIENTO_DE_ACABADO = 0.25;
+
+    /** De los pedidos que están en producción, qué parte ya avanzó en los días de esta semana que pasaron. */
+    private const AVANCE_DE_LA_SEMANA = 0.7;
+
+    /** El tipo de máquina en que se hacen las planchas de los trabajos offset. */
+    private const PLANCHAS = 'Procesadora de planchas (CTP)';
+
+    /**
+     * @param  array<string, float>  $rendimiento  técnica → qué parte de las piezas por hora de la máquina rinde de verdad
+     */
     public function __construct(
         private readonly Plaza $plaza,
         private readonly float $sobrecarga,
-        private readonly float $rendimiento,
+        private readonly array $rendimiento,
     ) {}
 
     /**
@@ -37,7 +56,7 @@ final class AgendaDeProduccion
                 return [];
             }
 
-            $horas = $this->horasPorTecnica($pedido);
+            $horas = $this->horasPorMaquina($pedido);
 
             return [$this->fila(null, null, $horas === [] ? 4 : max($horas), 'pendiente', null, $cronologia->aprobado ?? $pedido->creado)];
         }
@@ -48,8 +67,8 @@ final class AgendaDeProduccion
 
         $filas = [];
 
-        foreach ($this->horasPorTecnica($pedido) as $tecnica => $horas) {
-            $maquina = $this->maquinaPara($tecnica);
+        foreach ($this->horasPorMaquina($pedido) as $tipo => $horas) {
+            $maquina = $this->maquinaPara($tipo);
 
             if ($maquina === null) {
                 continue;
@@ -101,10 +120,14 @@ final class AgendaDeProduccion
             $primero = min($horas, max(2, $maquina->capacidadDelDia(2)));
             $filas[] = $this->fila($maquina, $trabado, $primero, 'en_curso', $this->operarioPrincipal(), $cronologia->produccion);
             $restante -= $primero;
-        } elseif ($horas > 3 && $this->azar()->chance(0.45)) {
-            $hecho = (int) ceil($horas * 0.35);
-            $filas[] = $this->fila($maquina, $this->habil($hoy->subDay(), -1), $hecho, 'terminada', $this->operarioLibre(), $cronologia->produccion, $hoy->subDay()->setTime(17, 0));
-            $restante -= $hecho;
+        }
+
+        // Lo que ya se hizo en lo que va de la semana, desde que el pedido entró a producción.
+        if ($restante > 3 && $this->azar()->chance(self::AVANCE_DE_LA_SEMANA)) {
+            foreach ($this->colocarAtras($maquina, $cronologia, $hoy, (int) ceil($restante * $this->azar()->entre(25, 45) / 100)) as [$dia, $partes]) {
+                $filas[] = $this->fila($maquina, $dia, $partes, 'terminada', $this->operarioLibre(), $cronologia->produccion, $dia->setTime(17, 0));
+                $restante -= $partes;
+            }
         }
 
         foreach ($this->colocar($maquina, $hoy, $restante) as $posicion => [$dia, $partes]) {
@@ -113,6 +136,33 @@ final class AgendaDeProduccion
         }
 
         return $filas;
+    }
+
+    /**
+     * Reparte `$horas` ya trabajadas en los días de esta semana anteriores a hoy (sin pasar antes de que el
+     * pedido entrara a producción), en los que todavía había lugar.
+     *
+     * @return list<array{0: CarbonImmutable, 1: int}>
+     */
+    private function colocarAtras(MaquinaSembrada $maquina, Cronologia $cronologia, CarbonImmutable $hoy, int $horas): array
+    {
+        $partes = [];
+        $dia = $hoy->startOfWeek(CarbonInterface::MONDAY)->max($cronologia->produccion->startOfDay());
+
+        for (; $horas > 0 && $dia->lessThan($hoy); $dia = $dia->addDay()) {
+            $clave = $dia->toDateString();
+            $tope = (int) floor($maquina->capacidadDelDia($dia->dayOfWeekIso) * $this->sobrecarga);
+            $libre = $tope - ($this->carga[$maquina->id][$clave] ?? 0);
+
+            if ($libre > 0 && $libre >= min($horas, 2, $tope)) {
+                $parte = min($horas, $libre);
+                $this->carga[$maquina->id][$clave] = ($this->carga[$maquina->id][$clave] ?? 0) + $parte;
+                $partes[] = [$dia, $parte];
+                $horas -= $parte;
+            }
+        }
+
+        return $partes;
     }
 
     /**
@@ -132,7 +182,7 @@ final class AgendaDeProduccion
             $libre = $tope - ($this->carga[$maquina->id][$clave] ?? 0);
 
             // No se parte un trabajo en pedacitos de una hora: si el día casi no tiene lugar, se pasa al siguiente.
-            if ($libre >= min($horas, 3)) {
+            if ($libre > 0 && $libre >= min($horas, 3, $tope)) {
                 $parte = min($horas, $libre);
                 $this->carga[$maquina->id][$clave] = ($this->carga[$maquina->id][$clave] ?? 0) + $parte;
                 $partes[] = [$dia, $parte];
@@ -146,44 +196,106 @@ final class AgendaDeProduccion
     }
 
     /**
-     * Horas que pide cada técnica del pedido: piezas entre lo que rinde la
-     * máquina, con holgura para preparar, secar y revisar.
+     * Horas que pide cada tipo de máquina en el pedido: piezas entre lo que rinde la máquina
+     * (por el esfuerzo del servicio), más la preparación de cada técnica. Un pedido con
+     * litografía offset pasa antes por la procesadora de planchas, si la sucursal la tiene.
      *
-     * @return array<string, int>
+     * @return array<string, int> tipo de máquina → horas
      */
-    private function horasPorTecnica(PedidoPlaneado $pedido): array
+    private function horasPorMaquina(PedidoPlaneado $pedido): array
     {
         $horas = [];
+        $tecnicas = [];
+        $conPlanchas = 0;
 
         foreach ($pedido->renglones as $renglon) {
-            $maquina = $this->maquinaPara($renglon->servicio->tecnica);
+            $servicio = $renglon->servicio;
+            $maquina = $this->maquinaPara($servicio->maquina);
 
             if ($maquina === null) {
                 continue;
             }
 
-            $horas[$renglon->servicio->tecnica] = ($horas[$renglon->servicio->tecnica] ?? 0)
-                + (int) ceil($renglon->cantidad / max(1, $maquina->piezasPorHora * $this->rendimiento));
-        }
+            $rendimiento = $this->rendimiento[$servicio->tecnica] ?? self::RENDIMIENTO_BASE;
+            $tecnicas[$maquina->tipo] = $servicio->tecnica;
+            $horas[$maquina->tipo] = ($horas[$maquina->tipo] ?? 0)
+                + (int) ceil($servicio->esfuerzo * $renglon->cantidad / max(1, $maquina->piezasPorHora * $rendimiento));
 
-        // Cada técnica lleva además su preparación: montar marcos, cargar el diseño, probar.
-        return array_map(fn (int $h): int => max(1, $h + $this->azar()->entre(1, 3)), $horas);
-    }
-
-    /**
-     * Una máquina activa de la técnica, con más probabilidad la que más horas da por semana.
-     */
-    private function maquinaPara(string $tecnica): ?MaquinaSembrada
-    {
-        $pesos = [];
-
-        foreach ($this->plaza->maquinas as $posicion => $maquina) {
-            if ($maquina->activa && $maquina->tecnica === $tecnica) {
-                $pesos[$posicion] = $maquina->capacidadSemanal();
+            if ($servicio->tecnica === 'offset') {
+                $conPlanchas++;
             }
         }
 
-        return $pesos === [] ? null : $this->plaza->maquinas[$this->azar()->ponderado($pesos)];
+        // Cada tipo de máquina lleva además su preparación.
+        foreach ($horas as $tipo => $h) {
+            [$minimo, $maximo] = self::PREPARACION[$tecnicas[$tipo]] ?? [0, 1];
+            $horas[$tipo] = max(1, $h + $this->azar()->entre($minimo, $maximo));
+        }
+
+        if ($conPlanchas > 0 && $this->maquinaPara(self::PLANCHAS) !== null) {
+            $horas[self::PLANCHAS] = min(3, $conPlanchas);
+        }
+
+        return [...$horas, ...$this->horasDeAcabado($pedido, $horas)];
+    }
+
+    /**
+     * Lo que el pedido pasa por acabados después de imprimir (cortar, plegar, laminar, encuadernar):
+     * solo en los tipos de máquina que la sucursal tiene. Se suman las piezas de los renglones que pasan por ahí.
+     *
+     * @param  array<string, int>  $yaPedidas  las horas de impresión, para no repetir un tipo de máquina
+     * @return array<string, int> tipo de máquina → horas
+     */
+    private function horasDeAcabado(PedidoPlaneado $pedido, array $yaPedidas): array
+    {
+        $piezas = [];
+
+        foreach ($pedido->renglones as $renglon) {
+            foreach ($renglon->servicio->despues as $tipo) {
+                $piezas[$tipo] = ($piezas[$tipo] ?? 0) + $renglon->cantidad;
+            }
+        }
+
+        $horas = [];
+
+        foreach ($piezas as $tipo => $cantidad) {
+            $maquina = $this->maquinaPara($tipo);
+
+            if ($maquina === null || isset($yaPedidas[$maquina->tipo])) {
+                continue;
+            }
+
+            $horas[$maquina->tipo] = max(1, (int) ceil($cantidad / max(1, $maquina->piezasPorHora * self::RENDIMIENTO_DE_ACABADO)));
+        }
+
+        return $horas;
+    }
+
+    /**
+     * La máquina activa de ese tipo; si está parada, otra activa de su técnica (la sucursal se
+     * las arregla con lo que tiene). Sin ninguna, el trabajo no se programa.
+     */
+    private function maquinaPara(string $tipo): ?MaquinaSembrada
+    {
+        $tecnica = null;
+
+        foreach ($this->plaza->maquinas as $maquina) {
+            if ($maquina->tipo === $tipo) {
+                $tecnica = $maquina->tecnica;
+
+                if ($maquina->activa) {
+                    return $maquina;
+                }
+            }
+        }
+
+        foreach ($this->plaza->maquinas as $maquina) {
+            if ($maquina->activa && $maquina->tecnica === $tecnica && $tecnica !== null) {
+                return $maquina;
+            }
+        }
+
+        return null;
     }
 
     /**

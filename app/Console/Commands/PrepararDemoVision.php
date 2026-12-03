@@ -6,24 +6,24 @@ use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
 
 /**
- * Deja la base lista para la demostración a Visón Digital: roles, catálogos, el equipo interno de
+ * Deja la base lista para la demostración a Visión Digital: roles, catálogos, el equipo interno de
  * Crokis y las sucursales de la empresa con sus datos. Solo fuera de producción.
  *
- *   php artisan crokis:demo-vison              agrega la demostración a la base actual (idempotente)
- *   php artisan crokis:demo-vison --fresh      antes vacía y recrea TODA la base (pide confirmación)
+ *   php artisan crokis:demo-vision              agrega la demostración a la base actual (idempotente)
+ *   php artisan crokis:demo-vision --fresh      antes vacía y recrea TODA la base (pide confirmación)
  */
-class PrepararDemoVison extends Command implements Isolatable
+class PrepararDemoVision extends Command implements Isolatable
 {
-    protected $signature = 'crokis:demo-vison {--fresh : Vacía y recrea toda la base antes de sembrar}';
+    protected $signature = 'crokis:demo-vision {--fresh : Vacía y recrea toda la base antes de sembrar}';
 
-    protected $description = 'Prepara la base con la demostración de Visón Digital (varias sucursales)';
+    protected $description = 'Prepara la base con la demostración de Visión Digital (varias sucursales)';
 
     /** Lo que se siembra, en orden. */
     private const SEMILLAS = [
         'RolesYPermisosSeeder',
         'CatalogosSeeder',
         'DemoEquipoCrokisSeeder',
-        'DemoVisonDigitalSeeder',
+        'DemoVisionDigitalSeeder',
     ];
 
     public function handle(): int
@@ -49,7 +49,7 @@ class PrepararDemoVison extends Command implements Isolatable
         }
 
         $this->newLine();
-        $this->components->info('Lista. Cuentas en docs/demo-vison-digital.md (contraseña CrokisDemo2026).');
+        $this->components->info('Lista. Cuentas en docs/demo-vision-digital.md (contraseña CrokisDemo2026).');
 
         return self::SUCCESS;
     }

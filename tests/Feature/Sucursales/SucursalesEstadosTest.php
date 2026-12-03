@@ -38,9 +38,9 @@ class SucursalesEstadosTest extends PruebaDeSucursales
     {
         parent::setUp();
 
-        $this->centro = $this->sucursal('Visón Centro');
-        $this->norte = $this->sucursal('Visón Norte');
-        $this->sur = $this->sucursal('Visón Sur');
+        $this->centro = $this->sucursal('Visión Centro');
+        $this->norte = $this->sucursal('Visión Norte');
+        $this->sur = $this->sucursal('Visión Sur');
         $this->persona = $this->persona([[$this->centro, ClaveRol::Dueno], [$this->norte, ClaveRol::Gerente], [$this->sur, ClaveRol::Dueno]]);
     }
 
@@ -73,7 +73,7 @@ class SucursalesEstadosTest extends PruebaDeSucursales
             ->assertSeeInOrder(['Ventas', 'Q 0'])
             ->assertSeeInOrder(['Atrasados', '0', 'Todo va a tiempo'])
             ->assertSeeInOrder(['Stock bajo', '0', 'Sin alertas de stock'])
-            ->assertSee('Visón Norte')
+            ->assertSee('Visión Norte')
             ->assertDontSee('Los totales cuentan solo las sucursales');
     }
 
@@ -81,7 +81,7 @@ class SucursalesEstadosTest extends PruebaDeSucursales
 
     public function test_una_sucursal_pausada_se_muestra_atenuada_sin_entrar_ni_cifras_y_fuera_de_los_totales(): void
     {
-        $pausada = $this->sucursal('Visón Antigua');
+        $pausada = $this->sucursal('Visión Antigua');
         $this->crearMiembro($pausada, ClaveRol::Dueno, usuario: $this->persona);
         $this->venta($pausada, '2026-09-02 10:00:00', 9_000_000);
         $this->venta($this->centro, '2026-09-02 10:00:00', 100_000);
@@ -96,7 +96,7 @@ class SucursalesEstadosTest extends PruebaDeSucursales
         $this->assertSame(EstadoDeSucursal::Pausada, $fila->estado);
         $this->assertNull($fila->cifras);
         $this->assertSame(100_000, $consolidado->totales->ventasCentavos, 'Sus Q 90,000 no entran al total.');
-        $this->assertSame(['Visón Centro', 'Visón Norte', 'Visón Sur', 'Visón Antigua'], array_map(static fn (FilaDeSucursal $f): string => $f->nombre, $consolidado->sucursales), 'Las pausadas van al final.');
+        $this->assertSame(['Visión Centro', 'Visión Norte', 'Visión Sur', 'Visión Antigua'], array_map(static fn (FilaDeSucursal $f): string => $f->nombre, $consolidado->sucursales), 'Las pausadas van al final.');
         $this->assertTrue($consolidado->parcial);
 
         // Ni siquiera se entra a su ámbito para leerla.
@@ -107,7 +107,7 @@ class SucursalesEstadosTest extends PruebaDeSucursales
         $this->trabajarEn($this->centro, $this->persona);
 
         Livewire::withoutLazyLoading()->test(Sucursales::class)
-            ->assertSee('Visón Antigua')
+            ->assertSee('Visión Antigua')
             ->assertSee('Cuenta pausada')
             ->assertSee('no cuenta en los totales del grupo')
             ->assertDontSeeHtml('name="taller" value="'.$pausada->uuid.'"')
@@ -140,7 +140,7 @@ class SucursalesEstadosTest extends PruebaDeSucursales
         Livewire::withoutLazyLoading()->test(Sucursales::class)
             ->assertSee('No pudimos cargar esta sucursal.')
             ->assertSee('Volver a intentar')
-            ->assertSee('Visón Centro')
+            ->assertSee('Visión Centro')
             ->assertSee('Q 1,500')
             ->assertSeeHtml('name="taller" value="'.$this->norte->uuid.'"');
     }
@@ -174,7 +174,7 @@ class SucursalesEstadosTest extends PruebaDeSucursales
             ->call('$refresh')
             ->assertDontSee('No pudimos cargar tus sucursales')
             ->assertSee('Ventas por sucursal')
-            ->assertSee('Visón Norte');
+            ->assertSee('Visión Norte');
 
         Exceptions::assertReported(QueryException::class);
     }
@@ -184,8 +184,8 @@ class SucursalesEstadosTest extends PruebaDeSucursales
     public function test_nunca_aparece_una_sucursal_que_no_es_de_la_persona(): void
     {
         $ajena = $this->sucursal('Taller de otra persona');
-        $desactivada = $this->sucursal('Visón Antigua');
-        $pendiente = $this->sucursal('Visón Escuintla');
+        $desactivada = $this->sucursal('Visión Antigua');
+        $pendiente = $this->sucursal('Visión Escuintla');
         $this->crearMiembro($desactivada, ClaveRol::Dueno, EstadoMembresia::Desactivado, usuario: $this->persona);
         $this->crearMiembro($pendiente, ClaveRol::Gerente, EstadoMembresia::Pendiente, usuario: $this->persona);
 
@@ -199,7 +199,7 @@ class SucursalesEstadosTest extends PruebaDeSucursales
         $consolidado = $this->consolidado();
 
         $this->assertSame(
-            ['Visón Centro', 'Visón Norte', 'Visón Sur'],
+            ['Visión Centro', 'Visión Norte', 'Visión Sur'],
             array_map(static fn (FilaDeSucursal $f): string => $f->nombre, $consolidado->sucursales),
         );
         $this->assertSame(100_000, $consolidado->totales->ventasCentavos);
@@ -210,8 +210,8 @@ class SucursalesEstadosTest extends PruebaDeSucursales
 
         Livewire::withoutLazyLoading()->test(Sucursales::class)
             ->assertDontSee('Taller de otra persona')
-            ->assertDontSee('Visón Antigua')
-            ->assertDontSee('Visón Escuintla')
+            ->assertDontSee('Visión Antigua')
+            ->assertDontSee('Visión Escuintla')
             ->assertDontSee('Q 70,000');
     }
 

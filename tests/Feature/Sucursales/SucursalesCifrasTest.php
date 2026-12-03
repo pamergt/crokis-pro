@@ -45,9 +45,9 @@ class SucursalesCifrasTest extends PruebaDeSucursales
     {
         parent::setUp();
 
-        $this->centro = $this->sucursal('Visón Centro', ['municipio_zona' => 'Zona 1']);
-        $this->norte = $this->sucursal('Visón Norte', ['municipio_zona' => 'Zona 17']);
-        $this->sur = $this->sucursal('Visón Sur', ['municipio_zona' => 'Villa Nueva']);
+        $this->centro = $this->sucursal('Visión Centro', ['municipio_zona' => 'Zona 1']);
+        $this->norte = $this->sucursal('Visión Norte', ['municipio_zona' => 'Zona 17']);
+        $this->sur = $this->sucursal('Visión Sur', ['municipio_zona' => 'Villa Nueva']);
         $this->persona = $this->persona([[$this->centro, ClaveRol::Dueno], [$this->norte, ClaveRol::Gerente], [$this->sur, ClaveRol::Dueno]]);
 
         $this->poblarCentro();
@@ -208,7 +208,7 @@ class SucursalesCifrasTest extends PruebaDeSucursales
         $consolidado = $this->consolidado();
 
         $this->assertSame(
-            ['Visón Centro', 'Visón Norte', 'Visón Sur'],
+            ['Visión Centro', 'Visión Norte', 'Visión Sur'],
             array_map(static fn (FilaDeSucursal $fila): string => $fila->nombre, $consolidado->sucursales),
         );
 
@@ -219,7 +219,7 @@ class SucursalesCifrasTest extends PruebaDeSucursales
         // Si Norte vende más, pasa al frente (el orden sale de las ventas, no del nombre).
         $this->contexto()->usarPlataforma();
         $this->venta($this->norte, '2026-09-03 10:00:00', 5_000_000);
-        $this->assertSame('Visón Norte', $this->consolidado()->sucursales[0]->nombre);
+        $this->assertSame('Visión Norte', $this->consolidado()->sucursales[0]->nombre);
     }
 
     public function test_el_periodo_cambia_las_ventas_y_su_variacion(): void
@@ -280,7 +280,7 @@ class SucursalesCifrasTest extends PruebaDeSucursales
             ->assertSee('83% del grupo')
             ->assertSee('17% del grupo')
             ->assertSee('Sucursal por sucursal')
-            ->assertSeeInOrder(['Visón Centro', 'Estás aquí', 'Zona 1 · Guatemala · Tu rol: Administrador', 'Visón Norte', 'Visón Sur'])
+            ->assertSeeInOrder(['Visión Centro', 'Estás aquí', 'Zona 1 · Guatemala · Tu rol: Administrador', 'Visión Norte', 'Visión Sur'])
             ->assertSee('Zona 17 · Guatemala · Tu rol: Gerente')
             ->assertSee('Villa Nueva · Guatemala')
             ->assertSee('Q 15,000')

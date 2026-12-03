@@ -1,10 +1,10 @@
 <?php
 
-namespace Database\Seeders\VisonDigital;
+namespace Database\Seeders\VisionDigital;
 
 /**
  * Números «al azar» que se repiten: con la misma semilla salen siempre los
- * mismos. Así la demostración de Visón Digital queda igual en cada máquina y
+ * mismos. Así la demostración de Visión Digital queda igual en cada máquina y
  * no se mueve el estado global de `mt_rand()`.
  */
 final class Azar
