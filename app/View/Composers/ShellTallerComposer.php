@@ -4,6 +4,7 @@ namespace App\View\Composers;
 
 use App\Services\Acceso\GestorSesiones;
 use App\Services\Plataforma\Planes\MoraDelTaller;
+use App\Services\Sucursales\SucursalesDeLaPersona;
 use App\Support\Navegacion\Menu;
 use App\Support\Tenencia\ContextoTaller;
 use Illuminate\Http\Request;
@@ -14,7 +15,8 @@ use Illuminate\View\View;
 /**
  * Datos del shell del workspace: quién es, en qué taller está, qué menú ve,
  * los contadores del menú y el aviso de pago vencido (solo para quien puede
- * ver la facturación; el resto solo se entera de que el taller quedó en solo lectura).
+ * ver la facturación; el resto solo se entera de que el taller quedó en solo lectura)
+ * y si hay que ofrecer «Todas las sucursales».
  */
 final class ShellTallerComposer
 {
@@ -25,6 +27,7 @@ final class ShellTallerComposer
         private readonly GestorSesiones $sesiones,
         private readonly Request $request,
         private readonly MoraDelTaller $moras,
+        private readonly SucursalesDeLaPersona $sucursales,
     ) {}
 
     public function compose(View $view): void
@@ -35,6 +38,7 @@ final class ShellTallerComposer
         $impersonando = $token?->esImpersonacion() === true;
         $taller = $this->contexto->taller();
         $mora = $taller === null ? null : $this->moras->de($taller);
+        $tieneVariosTalleres = ! $impersonando && $usuario->membresiasVigentes()->count() > 1;
 
         $view->with([
             'usuario' => $usuario,
@@ -42,7 +46,9 @@ final class ShellTallerComposer
             'rolCorto' => $rol?->nombreCorto(),
             'menu' => Menu::para('taller', $usuario),
             'insignias' => ['pedidos' => $this->pedidosActivos()],
-            'tieneVariosTalleres' => ! $impersonando && $usuario->membresiasVigentes()->count() > 1,
+            'tieneVariosTalleres' => $tieneVariosTalleres,
+            // «Todas las sucursales»: solo se pregunta cuando hay varios talleres, para no sumar una consulta a quien tiene uno.
+            'veSucursales' => $tieneVariosTalleres && $this->sucursales->disponiblePara($usuario, $this->request),
             'cobroVencido' => $mora !== null && $usuario->can('facturacion.ver') ? $mora : null,
             'soloLectura' => $mora?->soloLectura === true,
             'impersonador' => $impersonando ? $token->impersonador : null,

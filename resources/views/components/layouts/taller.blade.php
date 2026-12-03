@@ -168,6 +168,12 @@
                                     <span class="text-[13.5px] font-medium">Cambiar contraseña</span>
                                 </a>
                             @endunless
+                            @if ($veSucursales)
+                                <a href="{{ route('taller.sucursales') }}" class="flex items-center gap-[11px] px-[11px] py-[10px] rounded-[9px] no-underline text-tinta hover:text-tinta hover:bg-superficie">
+                                    <x-icono nombre="empresa" tamano="17" trazo="1.9" />
+                                    <span class="text-[13.5px] font-medium">Todas las sucursales</span>
+                                </a>
+                            @endif
                             @if ($tieneVariosTalleres)
                                 <a href="{{ route('acceso.talleres') }}" class="flex items-center gap-[11px] px-[11px] py-[10px] rounded-[9px] no-underline text-tinta hover:text-tinta hover:bg-superficie">
                                     <x-icono nombre="cambiar" tamano="17" trazo="1.9" />
